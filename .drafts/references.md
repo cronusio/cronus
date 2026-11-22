@@ -66,6 +66,8 @@
 - <https://gitverse.ru/gigachain/gigachain>
 - <https://github.com/affaan-m/JARVIS>
 - <https://github.com/deepseek-ai/dsh-superagent-prototype>
+- <https://github.com/mvschwarz/openrig>
+- <https://github.com/alibaba/open-code-review>
 
 ## Spec-Driven Development
 
@@ -92,7 +94,7 @@
 - <https://github.com/tinyhumansai/tinycortex>
 - <https://github.com/awrshift/claude-memory-kit>
 - <https://github.com/DeusData/codebase-memory-mcp>
-- <https://github.com/trailhq/Graft>
+- <https://github.com/trailhq/Trail-Code>
 - <https://github.com/thedotmack/claude-mem>
 - <https://github.com/TencentCloud/TencentDB-Agent-Memory>
 
@@ -181,6 +183,10 @@
 - <https://github.com/frankbria/ralph-claude-code>
 - <https://github.com/louislam/uptime-kuma>
 - <https://github.com/garrytan/gbrain>
+- <https://github.com/haydenschmitty/floorplan>
+- <https://github.com/KeygraphHQ/shannon>
+- <https://github.com/ayghri/i-have-adhd>
+- <https://github.com/Albert-Weasker/niubigeo>
 
 ## Audio
 
@@ -239,6 +245,7 @@
 - [APILayer Unified Suite](https://github.com/public-apis/public-apis)
 - [Saving another 100TB of RAM with math (and Rust)](https://blog.cloudflare.com/saving-100-tb-of-ram-with-math/)
 - [How we saved 100 terabytes of memory by optimizing 1.1.1.1’s DNS cache](https://blog.cloudflare.com/dns-cache-memory-optimization-1111/)
+- [Claude Opus 5.5: Anthropic Explains Why Old Prompts Slow Down New Models](https://www.gptunnel.ru/en/blog/claude-opus-5-5-prompting)
 
 ### Источники по sqlite-vec
 
