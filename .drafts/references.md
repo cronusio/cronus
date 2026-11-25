@@ -187,6 +187,10 @@
 - <https://github.com/KeygraphHQ/shannon>
 - <https://github.com/ayghri/i-have-adhd>
 - <https://github.com/Albert-Weasker/niubigeo>
+- <https://github.com/bookorbit/bookorbit>
+- <https://codeberg.org/forgejo/forgejo>
+- <https://github.com/HKUDS/RAG-Anything>
+- <https://github.com/HKUDS/CLI-Anything>
 
 ## Audio
 
