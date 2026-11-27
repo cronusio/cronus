@@ -9,13 +9,13 @@ catalog:
   react: ^19.3.1
   react-dom: ^19.3.1
   typescript: ^7.0.2
-  vite: ^8.3.8
-  "@types/react": ^19.3.2
+  vite: ^8.4.0
+  "@types/react": ^19.3.3
   "@types/react-dom": ^19.3.0
   "@vitejs/plugin-react": ^6.3.0
 
 minimumReleaseAgeExclude:
-  - vite@8.3.5
+  - vite@8.3.5 || 8.4.0
   - '@fallow-cli/darwin-arm64@3.46.0'
   - '@fallow-cli/darwin-x64@3.46.0'
   - '@fallow-cli/linux-arm64-gnu@3.46.0'
@@ -24,7 +24,7 @@ minimumReleaseAgeExclude:
   - '@fallow-cli/linux-x64-musl@3.46.0'
   - '@fallow-cli/win32-arm64-msvc@3.46.0'
   - '@fallow-cli/win32-x64-msvc@3.46.0'
-  - fallow@3.46.0
+  - fallow@3.46.0 || 3.49.0
   - '@vitest/expect@4.1.11'
   - '@vitest/mocker@5.0.5'
   - '@vitest/pretty-format@4.1.11'

@@ -97,6 +97,7 @@
 - <https://github.com/trailhq/Trail-Code>
 - <https://github.com/thedotmack/claude-mem>
 - <https://github.com/TencentCloud/TencentDB-Agent-Memory>
+- <https://github.com/vectorize-io/hindsight>
 
 ## Tools
 
@@ -191,6 +192,19 @@
 - <https://codeberg.org/forgejo/forgejo>
 - <https://github.com/HKUDS/RAG-Anything>
 - <https://github.com/HKUDS/CLI-Anything>
+- <https://github.com/webmachinelearning/webmcp>
+- <https://github.com/jingyaogong/minimind>
+- <https://github.com/citrolabs/ego-lite>
+
+## Games
+
+- <https://github.com/gamedev-skills/awesome-gamedev-agent-skills>
+- <https://github.com/nexu-io/opengame>
+
+## Video
+
+- <https://github.com/hypit-ai/hypit>
+- <https://github.com/heygen-com/hyperframes>
 
 ## Audio
 

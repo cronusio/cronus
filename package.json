@@ -21,6 +21,6 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
-    "fallow": "^3.48.0"
+    "fallow": "^3.49.0"
   }
 }
