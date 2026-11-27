@@ -252,6 +252,7 @@
 
 ### GPUI
 
+- <https://github.com/zed-industries/gpui>
 - <https://github.com/zed-industries/zed/tree/main/crates/gpui>
 - <https://github.com/zed-industries/awesome-gpui>
 
