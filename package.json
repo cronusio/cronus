@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "description": "Cronus JS/TS workspace — desktop app (Tauri) and shared UI (React).",
-  "packageManager": "pnpm@12.23.0",
+  "packageManager": "pnpm@12.25.1",
   "engines": {
     "node": ">=24"
   },
@@ -21,6 +21,6 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
-    "fallow": "^3.49.0"
+    "fallow": "^3.51.0"
   }
 }

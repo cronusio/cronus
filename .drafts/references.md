@@ -6,6 +6,7 @@
 - <https://github.com/google-gemini/gemini-cli>
 - <https://github.com/openai/codex>
 - <https://github.com/QwenLM/qwen-code>
+- <https://github.com/MoonshotAI/kimi-code>
 - <https://github.com/pingdotgg/t3code>
 - <https://github.com/XiaomiMiMo/MiMo-Code>
 - <https://github.com/openclaw/openclaw>
@@ -68,6 +69,7 @@
 - <https://github.com/deepseek-ai/dsh-superagent-prototype>
 - <https://github.com/mvschwarz/openrig>
 - <https://github.com/alibaba/open-code-review>
+- <https://github.com/Alishahryar1/free-claude-code>
 
 ## Spec-Driven Development
 
@@ -144,7 +146,6 @@
 - <https://github.com/netdata/netdata>
 - <https://github.com/Comfy-Org/ComfyUI>
 - <https://github.com/firecrawl/firecrawl>
-- <https://github.com/jamiepine/voicebox>
 - <https://github.com/rasbt/LLMs-from-scratch>
 - <https://github.com/getagentseal/codeburn>
 - <https://github.com/garrytan/gstack>
@@ -205,10 +206,12 @@
 
 - <https://github.com/hypit-ai/hypit>
 - <https://github.com/heygen-com/hyperframes>
+- <https://github.com/bradautomates/claude-video>
 
 ## Audio
 
 - <https://github.com/cjpais/Handy>
+- <https://github.com/jamiepine/voicebox>
 
 ## UI/UX
 
