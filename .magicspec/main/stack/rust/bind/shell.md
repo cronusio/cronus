@@ -2,7 +2,7 @@
 
 ## Interface
 
-Package `cronus-desktop` in `crates/cronus-desktop`, a program of the same name. The name `cronus` stays free for the later command-line program. Modules: `src/main.rs` (entry), `src/logging.rs`, `src/shell.rs` (window and content area), `src/title_strip.rs`, `src/status_bar.rs` and, as their units are built, `src/main_menu.rs` and `src/version_panel.rs`.
+Package `cronus-desktop` in `crates/cronus-desktop`, a program of the same name. The name `cronus` stays free for the later command-line program. Modules: `src/main.rs` (entry), `src/logging.rs`, `src/shell.rs` (window and content area), `src/title_strip.rs`, `src/status_bar.rs` and, as their units are built, `src/main_menu.rs`, `src/version_panel.rs` and `src/shortcuts.rs`.
 
 ## Units
 
@@ -61,13 +61,14 @@ panic = "deny"
 
 ### shell.b4 — Main window
 
-`open_main_window(cx: &mut App) -> Task<gpui::Result<WindowHandle<Shell>>>` opens the window with `window_options(cx: &App) -> WindowOptions` and activates the application. The options are: a `TitlebarOptions` with the title `Cronus` and `appears_transparent: true`, which on Windows removes the system's title strip and keeps the edges and resizing, `WindowBounds::centered(None, size(px(1280.), px(800.)), cx)`, and `window_min_size` 640 by 400. `Shell` implements `Render`: a full-size column with `theme::palette().ground` behind all of it, holding the title strip, the content area, which grows, and the status bar.
+`open_main_window(cx: &mut App) -> Task<gpui::Result<WindowHandle<Shell>>>` opens the window with `window_options(cx: &App) -> WindowOptions` and activates the application. The options are: a `TitlebarOptions` with the title `Cronus` and `appears_transparent: true`, which on Windows removes the system's title strip and keeps the edges and resizing, `WindowBounds::centered(None, size(px(1280.), px(800.)), cx)`, and `window_min_size` 640 by 400. `Shell` implements `Render`: a full-size column with `theme::palette().ground` behind all of it, holding the title strip, the content area, which grows, and the status bar. While another view takes the content area, a line stands above and below it.
 
 - Defines: Shell, open_main_window, window_options, WINDOW_TITLE
 - Visibility: interface
 - Realizes: shell.1, shell.2, shell.5
 - Accept: a `#[gpui::test]` opens `Shell` and finds by `debug_bounds` that the content area begins where the title strip ends and ends where the status bar begins; a test of `window_options` finds the title, the transparent title bar and both sizes
-- Rev: 2 — C1
+- Rev: 4 — C15
+- Was (rev 3): the lines stood in every state
 
 ### shell.b5 — Status bar
 
@@ -81,23 +82,25 @@ panic = "deny"
 
 ### shell.b6 — Title strip
 
-`TitleStrip` is a `RenderOnce` element of `theme::TITLE_STRIP_HEIGHT`, with no background or line of its own. Its empty part is marked `window_control_area(WindowControlArea::Drag)`; the three buttons at the right are marked `WindowControlArea::Min`, `Max` and `Close`, so that Windows itself hit-tests them, snap layouts and the double click included. Their glyphs are the caption glyphs of the Windows icon font `Segoe Fluent Icons`, with `Segoe MDL2 Assets` where it is absent; the middle one shows restore while the window is maximised. Each has an accessible name and the role of a button.
+`TitleStrip` is a `RenderOnce` element as high as `theme::title_strip_height` says, with no background or line of its own. Its empty part is marked `window_control_area(WindowControlArea::Drag)`; the three buttons at the right are marked `WindowControlArea::Min`, `Max` and `Close`, so that Windows itself hit-tests them, snap layouts and the double click included. Their glyphs are the caption glyphs of the Windows icon font `Segoe Fluent Icons`, with `Segoe MDL2 Assets` where it is absent; the middle one shows restore while the window is maximised. Each has an accessible name and the role of a button.
 
 - Defines: TitleStrip
 - Visibility: interface
 - Realizes: shell.8, shell.9
 - Accept: a `#[gpui::test]` finds the strip 32 pixels high with three buttons 46 wide at its right end; the running window answers `WM_NCHITTEST` over each button and over the empty part with the matching system code
-- Rev: 1 — C1
+- Rev: 2 — C8
+- Was (rev 1): the height was a constant
 
 ### shell.b7 — Main menu
 
-The button and the lists are a view of `main_menu.rs`, drawn with `deferred` and `anchored` so that they float over the content; groups and entries are constant tables. `Settings` and `Exit` dispatch actions of `actions.rs` that `Shell` handles; a placeholder dispatches nothing. Escape, a press outside and the arrow keys are handled by the list's focus.
+The button and the lists are a view of `main_menu.rs`, drawn with `deferred` and `anchored` so that they float over the content; groups and entries are constant tables, an entry with its keys where it has them. `Settings`, `Exit` and full screen dispatch actions of `actions.rs` that `Shell` handles; a placeholder dispatches nothing. Escape, a press outside and the arrow keys are handled by the list's focus, and the settings opened by their keys close the list.
 
 - Defines: MainMenu
 - Visibility: interface
 - Realizes: shell.10
 - Accept: a `#[gpui::test]` opens the menu, reaches `Settings` by pointer and by keys, chooses a placeholder and closes it in each way
-- Rev: 2 — C2
+- Rev: 3 — C10
+- Was (rev 2): no entry had keys
 - Was (rev 1): one list with the entry `Settings`
 
 ### shell.b8 — Back and forward
@@ -129,3 +132,23 @@ The logo is drawn by the program itself, not read from a file: a light letter C 
 - Realizes: shell.9
 - Accept: a `#[gpui::test]` finds the logo at the left end of the strip; a picture of the window shows it
 - Rev: 1 — C1
+
+### shell.b11 — Shortcuts
+
+`shortcuts.rs` holds each combination as it is bound and as the menu writes it, and binds those that have a feature, again after every change of the keyboard layout. Keys are named as on the United States keyboard and follow their physical place (`use_key_equivalents`).
+
+- Defines: Shortcut
+- Visibility: internal
+- Realizes: shell.13
+- Accept: a unit test finds the action behind each bound combination and a `#[gpui::test]` sends the keys; on the real window they work in a Latin and in a non-Latin layout
+- Rev: 1 — C10
+
+### shell.b12 — Clear strips
+
+What is laid over the window stays between the strips: the main menu opens below the title strip, the version panel above the status bar, and a list that opens from a field is kept off both by the margin it is fitted into the window with.
+
+- Defines: —
+- Visibility: internal
+- Realizes: shell.14
+- Accept: a `#[gpui::test]` opens the list of languages in the smallest window and finds it between the strips
+- Rev: 1 — C13

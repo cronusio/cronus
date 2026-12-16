@@ -8,12 +8,10 @@ use gpui::{
     Role, StatefulInteractiveElement as _, Styled as _, Window, WindowControlArea, div, px,
 };
 
+use crate::icons::icon;
 use crate::language::{Text, text};
 use crate::main_menu::MainMenu;
 use crate::theme;
-
-/// Icon font of Windows 11 and, for a system without it, the one of Windows 10.
-const ICON_FONTS: [&str; 2] = ["Segoe Fluent Icons", "Segoe MDL2 Assets"];
 
 #[derive(Clone, Copy)]
 enum WindowButton {
@@ -62,11 +60,11 @@ impl WindowButton {
         }
     }
 
-    fn element(self, icon_font: &'static str, cx: &App) -> impl IntoElement {
-        let palette = theme::palette();
-        let under_pointer = match self {
-            Self::Close => palette.danger,
-            _ => palette.hover,
+    fn element(self, cx: &App) -> impl IntoElement {
+        let palette = theme::palette(cx);
+        let (under_pointer, glyph_over) = match self {
+            Self::Close => (palette.danger, palette.on_danger),
+            _ => (palette.hover, palette.text_primary),
         };
 
         div()
@@ -81,32 +79,15 @@ impl WindowButton {
             .justify_center()
             .w(px(theme::WINDOW_BUTTON_WIDTH))
             .h_full()
-            .font_family(icon_font)
-            .text_size(px(theme::WINDOW_BUTTON_GLYPH))
             .text_color(palette.text_primary)
-            .hover(move |style| style.bg(under_pointer))
-            .child(self.glyph())
-    }
-}
-
-/// The font the symbols of the interface are taken from.
-pub(crate) fn icon_font(cx: &App) -> &'static str {
-    let [newer, older] = ICON_FONTS;
-    if cx
-        .text_system()
-        .all_font_names()
-        .iter()
-        .any(|name| name == newer)
-    {
-        newer
-    } else {
-        older
+            .hover(move |style| style.bg(under_pointer).text_color(glyph_over))
+            .child(icon(self.glyph(), theme::WINDOW_BUTTON_GLYPH, cx))
     }
 }
 
 /// The mark of the product: a light letter on a dark rounded square. It drags the window like the
 /// empty part of the strip.
-fn logo() -> impl IntoElement {
+fn logo(cx: &App) -> impl IntoElement {
     div()
         .debug_selector(|| "logo".into())
         .window_control_area(WindowControlArea::Drag)
@@ -122,9 +103,9 @@ fn logo() -> impl IntoElement {
                 .items_center()
                 .justify_center()
                 .size(px(theme::LOGO_SIZE))
-                .rounded(px(theme::PANEL_RADIUS))
+                .rounded(px(theme::panel_radius(cx)))
                 .bg(theme::logo_ground())
-                .text_size(px(theme::TEXT_SMALL))
+                .text_size(px(theme::text_small(cx)))
                 .font_weight(FontWeight::BOLD)
                 .text_color(theme::logo_letter())
                 .child("C"),
@@ -136,10 +117,9 @@ fn history_button(
     name: &'static str,
     label: Text,
     glyph: &'static str,
-    icon_font: &'static str,
     cx: &App,
 ) -> impl IntoElement {
-    let mut colour = theme::palette().text_secondary;
+    let mut colour = theme::palette(cx).text_secondary;
     colour.a = 0.4;
 
     div()
@@ -154,13 +134,11 @@ fn history_button(
         .justify_center()
         .w(px(theme::STRIP_BUTTON_WIDTH))
         .h_full()
-        .font_family(icon_font)
-        .text_size(px(theme::STRIP_GLYPH))
         .text_color(colour)
-        .child(glyph)
+        .child(icon(glyph, theme::STRIP_GLYPH, cx))
 }
 
-/// The strip along the top edge of the window.
+/// The strip along the top edge of the window, the same in every state of it.
 #[derive(IntoElement)]
 pub(crate) struct TitleStrip {
     menu: Entity<MainMenu>,
@@ -174,7 +152,6 @@ impl TitleStrip {
 
 impl RenderOnce for TitleStrip {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let icon_font = icon_font(cx);
         let middle = if window.is_maximized() {
             WindowButton::Restore
         } else {
@@ -186,23 +163,11 @@ impl RenderOnce for TitleStrip {
             .flex()
             .flex_none()
             .w_full()
-            .h(px(theme::TITLE_STRIP_HEIGHT))
-            .child(logo())
+            .h(px(theme::title_strip_height(cx)))
+            .child(logo(cx))
             .child(self.menu)
-            .child(history_button(
-                "Back",
-                Text::Back,
-                "\u{e72b}",
-                icon_font,
-                cx,
-            ))
-            .child(history_button(
-                "Forward",
-                Text::Forward,
-                "\u{e72a}",
-                icon_font,
-                cx,
-            ))
+            .child(history_button("Back", Text::Back, "\u{e72b}", cx))
+            .child(history_button("Forward", Text::Forward, "\u{e72a}", cx))
             .child(
                 div()
                     .debug_selector(|| "title-drag".into())
@@ -210,9 +175,9 @@ impl RenderOnce for TitleStrip {
                     .h_full()
                     .window_control_area(WindowControlArea::Drag),
             )
-            .child(WindowButton::Minimize.element(icon_font, cx))
-            .child(middle.element(icon_font, cx))
-            .child(WindowButton::Close.element(icon_font, cx))
+            .child(WindowButton::Minimize.element(cx))
+            .child(middle.element(cx))
+            .child(WindowButton::Close.element(cx))
     }
 }
 

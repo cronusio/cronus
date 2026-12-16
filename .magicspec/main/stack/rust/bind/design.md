@@ -2,35 +2,86 @@
 
 ## Interface
 
-Module `crate::theme` in `crates/cronus-desktop/src/theme.rs`. It holds constants and functions without state, all `pub(crate)`.
+Modules `crate::theme` (the sizes and the colours in use), `crate::palettes` (the colours of every theme), `crate::fonts` (the fonts carried), `crate::scroll` (long lists) and `crate::kit` (what is taken from GPUI Kit) in `crates/cronus-desktop`. They hold constants and functions without state, all `pub(crate)`.
 
 ## Units
 
 ### design.b1 — Theme values
 
-`theme::Palette` is a plain struct of `gpui::Rgba` fields, one for each name: `ground`, `surface`, `line`, `hover`, `danger`, `text_primary`, `text_secondary`. `theme::DARK` and `theme::LIGHT` hold the two variants of `Cronus`; `theme::palette() -> Palette` gives the one in use, which is `DARK` until the appearance can be chosen. Sizes are `f32` constants in logical pixels: `TITLE_STRIP_HEIGHT` 32.0, `WINDOW_BUTTON_WIDTH` 46.0, `STATUS_BAR_HEIGHT` 26.0, `STATUS_BAR_PADDING` 12.0, `MENU_ENTRY_HEIGHT` 28.0, `LINE_THICKNESS` 1.0, `TEXT_SMALL` 12.0; a size or colour is added here when the first element needs it. No font family is set. No other module writes a colour, a text size or a size of the strips of its own; the size of the window belongs to `shell`.
+`theme::Palette` is a plain struct of `gpui::Rgba` fields, one for each name of the table, and `theme::palette(cx)` gives the one in use, of the chosen theme, dark or light as the colour scheme says. Sizes are `f32` constants in logical pixels in `theme`, and those the interface file sets are functions there that answer for the running application; a size or colour is added when the first element needs it. The sizes of text other than ordinary follow the size of ordinary text. No module but these two writes a colour, and none but `theme` a text size or a size of the strips; the size of the window belongs to `shell`.
 
-- Defines: Palette, DARK, palette, TITLE_STRIP_HEIGHT, WINDOW_BUTTON_WIDTH, STATUS_BAR_HEIGHT, STATUS_BAR_PADDING, TEXT_SMALL
+- Defines: Palette, palette, title_strip_height, WINDOW_BUTTON_WIDTH, status_bar_height, STATUS_BAR_PADDING, text_small, text_status, text_code
 - Visibility: interface
 - Realizes: design.1, design.2, design.3, design.5
-- Accept: compiles; a unit test compares each value with the table, and a search of the other modules for `rgb(` and `rgba(` finds nothing
-- Rev: 2 — C1
+- Accept: compiles; a unit test compares each value of both variants of `Cronus` with the table, and a search of the other modules for `rgb(` and `rgba(` finds nothing
+- Rev: 7 — C12
+- Was (rev 6): there was no size of code
+- Was (rev 5): the status bar had the size of small text, and no font family was set
+- Was (rev 4): every size was a constant
+- Was (rev 3): the colours of `Cronus` were given by two functions in `theme`
+- Was (rev 2): there was the dark variant alone
 
 ### design.b2 — Contrast check
 
-A test-only function in the test module of `theme.rs` computes the WCAG contrast ratio of two opaque colours. The tests apply it to `text_secondary` on `chrome` and on `ground`.
+A test-only function in the test module of `palettes.rs` computes the WCAG contrast ratio of two opaque colours. The tests apply it, in every theme and variant, to the pairs design.4 names.
 
 - Defines: —
 - Visibility: internal
 - Realizes: design.4
-- Accept: both ratios are at least 4.5, and black on white gives 21
+- Accept: every ratio is at least 4.5
+- Rev: 2 — C6
+- Was (rev 1): the function stood in `theme.rs` and took text secondary on chrome and on ground
 
-### design.b3 — Colour schemes
+### design.b3 — Themes
 
-`theme::Scheme` is an enum of the four schemes; each gives a `Palette` for a dark and a light variant, as constants in `theme.rs`.
+`appearance::Theme` is an enum of the four themes, each with its name; `palettes::of(theme, variant)` gives its `Palette`, from constants in `palettes.rs`.
 
-- Defines: Scheme
+- Defines: Theme
 - Visibility: interface
 - Realizes: design.6
-- Accept: a unit test reads every palette of every variant and finds both contrast ratios at 4.5 or more
-- Rev: 1 — C1
+- Accept: a unit test reads every palette of every variant and finds the contrast ratios at 4.5 or more
+- Rev: 2 — C6
+- Was (rev 1): the enum was called `Scheme` and stood in `theme`
+
+### design.b4 — Fonts
+
+`crate::fonts` holds the names of the two fonts Cronus carries, Geist and JetBrains Mono, and hands their files to the text system at the start. The files under `assets/fonts` are compiled into the program; the licence of each family lies beside them.
+
+- Defines: FAMILY, MONO_FAMILY
+- Visibility: interface
+- Realizes: design.2
+- Accept: compiles; a picture of the real window shows its text in Geist and a path in JetBrains Mono
+- Rev: 2 — C12
+- Was (rev 1): Geist alone was carried
+
+### design.b5 — Scrolling
+
+`crate::scroll` holds `Scrolling`, the scrolling of one list: it keeps the scroll handle and puts the list in a box with its bar, which is the one of `crate::kit`. The bar is drawn after the list, from what the list measured in the same frame.
+
+- Defines: Scrolling
+- Visibility: interface
+- Realizes: design.7
+- Accept: a `#[gpui::test]` scrolls a list by its bar, both ways
+- Rev: 2 — C16
+- Was (rev 1): the bar was painted by this module
+
+### design.b6 — GPUI Kit
+
+`crate::kit` is the one module that names GPUI Kit. It sets the library up before the first window opens, gives it the pictures its controls are drawn with, and dresses what is taken from it: the scroll bar, shown always, and the drop-down `Select`, which lists any set that implements `Choice` and writes the chosen one. The theme of the library takes the colours, roundings and fonts in use whenever the appearance or the interface file changes.
+
+- Defines: Select, Choice
+- Visibility: interface
+- Realizes: design.7
+- Accept: a search of the other modules for `gpui_kit` finds nothing; a `#[gpui::test]` finds the colours of each variant in the theme of the library; pictures of the real window show the bar and the list in the colours of the theme
+- Rev: 2 — C17
+- Was (rev 1): the scroll bar was the only control taken
+
+### design.b7 — Symbols
+
+`crate::icons` draws a symbol of the Windows icon font `Segoe Fluent Icons`, or of `Segoe MDL2 Assets` where it is absent, in a box as wide and high as its size. The font draws its symbols in the middle of that box, while the line of a text is taller and leaves them above the middle of what holds them.
+
+- Defines: icon
+- Visibility: internal
+- Realizes: design.8
+- Accept: a `#[gpui::test]` finds the box of a symbol as high as its size; a picture of the real window shows the symbols of the title strip in its middle
+- Rev: 1 — C18

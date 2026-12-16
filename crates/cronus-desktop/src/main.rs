@@ -2,12 +2,21 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod actions;
+mod appearance;
+mod fonts;
+mod icons;
+mod interface;
+mod kit;
 mod language;
 mod logging;
 mod main_menu;
+mod palettes;
+mod scroll;
 mod settings;
 mod settings_page;
+mod settings_sections;
 mod shell;
+mod shortcuts;
 mod status_bar;
 mod theme;
 mod title_strip;
@@ -26,14 +35,16 @@ fn main() -> ExitCode {
     let failed = Rc::new(Cell::new(false));
     let report = Rc::clone(&failed);
     // Closing the last window ends the application, so closing needs no code here.
-    gpui_platform::application().run(move |cx: &mut App| {
-        let opening = shell::open_main_window(cx);
-        cx.spawn(async move |cx| {
-            let result = opening.await.map(drop);
-            cx.update(|cx| handle_open_result(result, &report, cx));
-        })
-        .detach();
-    });
+    gpui_platform::application()
+        .with_assets(kit::icons())
+        .run(move |cx: &mut App| {
+            let opening = shell::open_main_window(cx);
+            cx.spawn(async move |cx| {
+                let result = opening.await.map(drop);
+                cx.update(|cx| handle_open_result(result, &report, cx));
+            })
+            .detach();
+        });
 
     if failed.get() {
         ExitCode::FAILURE

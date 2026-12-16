@@ -1,0 +1,617 @@
+//! How the interface is shaped: the values a person sets by hand in `interface.ron`.
+//!
+//! The file is written once, with a comment on its keys, when there is none. After that it is only
+//! read: what a person typed there, comments included, is theirs. A saved change is taken up while
+//! the application runs.
+
+use std::fs;
+use std::io::{self, Write as _};
+use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
+
+use gpui::{App, Global, SharedString};
+use serde::Deserialize;
+
+use crate::fonts;
+
+/// How often the file is looked at for a change.
+const CHECK_EVERY: Duration = Duration::from_millis(500);
+
+/// The narrowest and the widest a side panel may be set to.
+const PANEL_LIMITS: (f32, f32) = (180.0, 600.0);
+/// What a side panel leaves of a narrow window for the page beside it.
+const PAGE_ROOM: f32 = 320.0;
+
+/// The file as it is written when there is none.
+const TEMPLATE: &str = r#"// Cronus interface.
+//
+// Change a value and save the file: the window follows at once. Lengths are in units, one unit
+// being one dot of the screen at 100 % display scaling. A key that is left out keeps its default.
+// A value outside its range is brought to the nearest end of the range. While the file cannot be
+// read the values stay as they were, and the appearance settings show what is wrong.
+// Delete the file and start Cronus again to get it back as it was written.
+//
+// Language, colour scheme and theme are chosen in the settings of the application.
+(
+    // Rounding of the corners of cards, fields, buttons, menus and panels:
+    // 0 is square, 10 is the roundest.
+    corner_radius: 10,
+
+    // The text of the interface.
+    text: (
+        // "" is Geist, the font Cronus comes with. Or name an installed font family,
+        // for example "Segoe UI" or "Cascadia Code".
+        font: "",
+        // Size of ordinary text, from 11 to 16. Headings and small text follow it.
+        size: 13,
+    ),
+
+    // Code, paths and whatever else is read character by character.
+    code: (
+        // "" is JetBrains Mono, which Cronus comes with. Or name an installed monospaced
+        // family, for example "Cascadia Code" or "Consolas".
+        font: "",
+        // From 10 to 20.
+        size: 12,
+    ),
+
+    // The panel of sections at the side of a page.
+    side_panel: (
+        // Left or Right.
+        position: Left,
+        // The width it starts with. Its edge can be dragged to another width;
+        // a double click on the edge returns to this one.
+        width: 264,
+        // The narrowest and the widest it can be, both from 180 to 600.
+        min_width: 220,
+        max_width: 420,
+    ),
+
+    // The strips along the top and the bottom of the window.
+    bars: (
+        title_height: 32, // from 28 to 44
+        status_height: 26, // from 20 to 36
+    ),
+
+    // A page of the settings.
+    page: (
+        // The widest its column grows, from 560 to 1400.
+        max_width: 860,
+    ),
+)
+"#;
+
+/// Everything the file sets.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub(crate) struct Interface {
+    pub(crate) corner_radius: f32,
+    pub(crate) text: Lettering,
+    pub(crate) code: Code,
+    pub(crate) side_panel: SidePanel,
+    pub(crate) bars: Bars,
+    pub(crate) page: Page,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub(crate) struct Lettering {
+    /// Name of a font family; empty for the font the application carries.
+    pub(crate) font: String,
+    pub(crate) size: f32,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub(crate) struct Code {
+    /// Name of a monospaced font family; empty for the one the application carries.
+    pub(crate) font: String,
+    pub(crate) size: f32,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+pub(crate) enum Side {
+    #[default]
+    #[serde(alias = "left")]
+    Left,
+    #[serde(alias = "right")]
+    Right,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub(crate) struct SidePanel {
+    pub(crate) position: Side,
+    pub(crate) width: f32,
+    pub(crate) min_width: f32,
+    pub(crate) max_width: f32,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub(crate) struct Bars {
+    pub(crate) title_height: f32,
+    pub(crate) status_height: f32,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub(crate) struct Page {
+    pub(crate) max_width: f32,
+}
+
+impl Interface {
+    pub(crate) const DEFAULT: Self = Self {
+        corner_radius: 10.0,
+        text: Lettering {
+            font: String::new(),
+            size: 13.0,
+        },
+        code: Code {
+            font: String::new(),
+            size: 12.0,
+        },
+        side_panel: SidePanel {
+            position: Side::Left,
+            width: 264.0,
+            min_width: 220.0,
+            max_width: 420.0,
+        },
+        bars: Bars {
+            title_height: 32.0,
+            status_height: 26.0,
+        },
+        page: Page { max_width: 860.0 },
+    };
+
+    /// Brings every value inside its range and says which were outside.
+    fn bring_into_range(&mut self) -> Vec<String> {
+        let mut notes = Vec::new();
+        let default = Self::DEFAULT;
+        let mut within = |name, value: &mut f32, (low, high): (f32, f32), fallback: f32| {
+            // Not a number is inside no range.
+            let set = if value.is_nan() {
+                fallback
+            } else {
+                value.clamp(low, high)
+            };
+            if set != *value {
+                notes.push(format!(
+                    "{name}: {value} is outside {low} to {high}, {set} is used"
+                ));
+                *value = set;
+            }
+        };
+
+        within(
+            "corner_radius",
+            &mut self.corner_radius,
+            (0.0, 10.0),
+            default.corner_radius,
+        );
+        within(
+            "text.size",
+            &mut self.text.size,
+            (11.0, 16.0),
+            default.text.size,
+        );
+        within(
+            "code.size",
+            &mut self.code.size,
+            (10.0, 20.0),
+            default.code.size,
+        );
+        let panel = &mut self.side_panel;
+        within(
+            "side_panel.min_width",
+            &mut panel.min_width,
+            PANEL_LIMITS,
+            default.side_panel.min_width,
+        );
+        within(
+            "side_panel.max_width",
+            &mut panel.max_width,
+            (panel.min_width, PANEL_LIMITS.1),
+            default.side_panel.max_width,
+        );
+        within(
+            "side_panel.width",
+            &mut panel.width,
+            (panel.min_width, panel.max_width),
+            default.side_panel.width.max(panel.min_width),
+        );
+        within(
+            "bars.title_height",
+            &mut self.bars.title_height,
+            (28.0, 44.0),
+            default.bars.title_height,
+        );
+        within(
+            "bars.status_height",
+            &mut self.bars.status_height,
+            (20.0, 36.0),
+            default.bars.status_height,
+        );
+        within(
+            "page.max_width",
+            &mut self.page.max_width,
+            (560.0, 1400.0),
+            default.page.max_width,
+        );
+        notes
+    }
+}
+
+impl Default for Interface {
+    fn default() -> Self {
+        Self::DEFAULT
+    }
+}
+
+impl Default for Lettering {
+    fn default() -> Self {
+        Interface::DEFAULT.text
+    }
+}
+
+impl Default for Code {
+    fn default() -> Self {
+        Interface::DEFAULT.code
+    }
+}
+
+impl Default for SidePanel {
+    fn default() -> Self {
+        Interface::DEFAULT.side_panel
+    }
+}
+
+impl Default for Bars {
+    fn default() -> Self {
+        Interface::DEFAULT.bars
+    }
+}
+
+impl Default for Page {
+    fn default() -> Self {
+        Interface::DEFAULT.page
+    }
+}
+
+/// Reads the text of the file: the values, inside their ranges, and what had to be brought there.
+pub(crate) fn parse(text: &str) -> Result<(Interface, Vec<String>), String> {
+    // Some editors begin a file with a byte order mark.
+    let text = text.trim_start_matches('\u{feff}');
+    let mut values: Interface = ron::from_str(text).map_err(|error| error.to_string())?;
+    let notes = values.bring_into_range();
+    Ok((values, notes))
+}
+
+/// Where the file lives, or nothing when the system names no place for application data.
+pub(crate) fn default_path() -> Option<PathBuf> {
+    std::env::var_os("LOCALAPPDATA")
+        .map(|data| PathBuf::from(data).join("Cronus").join("interface.ron"))
+}
+
+/// Writes the file when there is none; one that is there is left as it is.
+fn create(path: &Path) -> io::Result<()> {
+    if let Some(folder) = path.parent() {
+        fs::create_dir_all(folder)?;
+    }
+    match fs::File::create_new(path) {
+        Ok(mut file) => file.write_all(TEMPLATE.as_bytes()),
+        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => Ok(()),
+        Err(error) => Err(error),
+    }
+}
+
+/// What tells one saved state of a file from another.
+type Stamp = Option<(SystemTime, u64)>;
+
+fn stamp(path: &Path) -> Stamp {
+    let data = fs::metadata(path).ok()?;
+    Some((data.modified().ok()?, data.len()))
+}
+
+/// The file the running application takes the values from.
+struct InterfaceFile {
+    path: PathBuf,
+    values: Interface,
+    /// What is wrong with the file as it was last read.
+    problems: Vec<String>,
+    /// The state that was last read; nothing before the first reading.
+    seen: Option<Stamp>,
+}
+
+impl Global for InterfaceFile {}
+
+static DEFAULT: Interface = Interface::DEFAULT;
+
+/// The values in force.
+pub(crate) fn current(cx: &App) -> &Interface {
+    cx.try_global::<InterfaceFile>()
+        .map_or(&DEFAULT, |file| &file.values)
+}
+
+/// Calls `changed` whenever the values of the file are read again.
+pub(crate) fn observe(cx: &mut App, changed: fn(&mut App)) {
+    cx.observe_global::<InterfaceFile>(changed).detach();
+}
+
+/// The family the interface is written in.
+pub(crate) fn text_font(cx: &App) -> SharedString {
+    family(&current(cx).text.font, fonts::FAMILY)
+}
+
+/// The family code and paths are written in.
+pub(crate) fn code_font(cx: &App) -> SharedString {
+    family(&current(cx).code.font, fonts::MONO_FAMILY)
+}
+
+/// The family the file names, or the one the application carries.
+fn family(named: &str, carried: &'static str) -> SharedString {
+    if named.is_empty() {
+        carried.into()
+    } else {
+        named.to_owned().into()
+    }
+}
+
+/// The file the values come from.
+pub(crate) fn path(cx: &App) -> Option<&Path> {
+    cx.try_global::<InterfaceFile>()
+        .map(|file| file.path.as_path())
+}
+
+/// What is wrong with the file; empty when nothing is.
+pub(crate) fn problems(cx: &App) -> &[String] {
+    cx.try_global::<InterfaceFile>()
+        .map_or(&[], |file| file.problems.as_slice())
+}
+
+/// Takes the values from the file, writing it first when there is none, and goes on looking for
+/// changes of it.
+pub(crate) fn start(cx: &mut App, path: Option<PathBuf>) {
+    let Some(path) = path else {
+        tracing::warn!("no place for application data; the interface keeps its default shape");
+        return;
+    };
+    if let Err(error) = create(&path) {
+        tracing::warn!(%error, "the interface file could not be written");
+    }
+    cx.set_global(InterfaceFile {
+        path,
+        values: Interface::DEFAULT,
+        problems: Vec::new(),
+        seen: None,
+    });
+    look(cx);
+    cx.spawn(async move |cx| {
+        loop {
+            cx.background_executor().timer(CHECK_EVERY).await;
+            cx.update(look);
+        }
+    })
+    .detach();
+}
+
+/// Reads the file again when it has changed. A file that cannot be read keeps the values in force.
+fn look(cx: &mut App) {
+    let Some(file) = cx.try_global::<InterfaceFile>() else {
+        return;
+    };
+    let seen = stamp(&file.path);
+    if file.seen == Some(seen) {
+        return;
+    }
+    let read = match fs::read_to_string(&file.path) {
+        Ok(text) => parse(&text),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            Ok((Interface::DEFAULT, Vec::new()))
+        }
+        Err(error) => Err(error.to_string()),
+    };
+    let read = read.map(|(mut values, mut notes)| {
+        let installed = cx.text_system().all_font_names();
+        for (key, font, carried) in [
+            ("text.font", &mut values.text.font, fonts::FAMILY),
+            ("code.font", &mut values.code.font, fonts::MONO_FAMILY),
+        ] {
+            if !font.is_empty() && font != carried && !installed.contains(font) {
+                notes.push(format!(
+                    "{key}: no font named \"{font}\" is installed, {carried} is used"
+                ));
+                font.clear();
+            }
+        }
+        (values, notes)
+    });
+
+    let file = cx.global_mut::<InterfaceFile>();
+    file.seen = Some(seen);
+    match read {
+        Ok((values, notes)) => {
+            file.values = values;
+            file.problems = notes;
+        }
+        Err(error) => file.problems = vec![error],
+    }
+    for problem in &file.problems {
+        tracing::warn!(%problem, "the interface file needs a look");
+    }
+    cx.refresh_windows();
+}
+
+/// A width a side panel was dragged to, and the width the file started it from then.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct DraggedWidth {
+    pub(crate) width: u16,
+    pub(crate) from: u16,
+}
+
+#[derive(Default)]
+struct Dragged(Option<DraggedWidth>);
+
+impl Global for Dragged {}
+
+/// The width the side panel was last dragged to.
+pub(crate) fn dragged(cx: &App) -> Option<DraggedWidth> {
+    cx.try_global::<Dragged>().and_then(|dragged| dragged.0)
+}
+
+/// Puts a dragged width in force, or forgets it.
+pub(crate) fn set_dragged(cx: &mut App, width: Option<DraggedWidth>) {
+    cx.set_global(Dragged(width));
+    cx.refresh_windows();
+}
+
+/// Takes the side panel to the width its edge was dragged to, inside its limits.
+pub(crate) fn drag_panel(cx: &mut App, width: f32) {
+    let panel = &current(cx).side_panel;
+    let dragged = DraggedWidth {
+        width: width.clamp(panel.min_width, panel.max_width).round() as u16,
+        from: panel.width.round() as u16,
+    };
+    set_dragged(cx, Some(dragged));
+}
+
+/// The width the side panel takes in a window: what it was dragged to, while the file still starts
+/// it from the same width, else the width of the file; inside the limits and leaving room for the
+/// page.
+pub(crate) fn panel_width(panel: &SidePanel, dragged: Option<DraggedWidth>, window: f32) -> f32 {
+    let chosen = match dragged {
+        Some(dragged) if f32::from(dragged.from) == panel.width.round() => f32::from(dragged.width),
+        _ => panel.width,
+    };
+    chosen
+        .clamp(panel.min_width, panel.max_width)
+        .min((window - PAGE_ROOM).max(PANEL_LIMITS.0))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+    use std::path::PathBuf;
+    use std::time::Duration;
+
+    use gpui::TestAppContext;
+
+    use super::{
+        DraggedWidth, Interface, Side, TEMPLATE, create, current, panel_width, parse, problems,
+        start,
+    };
+
+    /// A folder of one test, removed when the test ends.
+    struct Folder(PathBuf);
+
+    impl Folder {
+        fn new(name: &str) -> Self {
+            let path = std::env::temp_dir()
+                .join(format!("cronus-interface-{}-{name}", std::process::id()));
+            fs::create_dir_all(&path).unwrap();
+            Self(path)
+        }
+
+        /// The file, in a folder that does not exist yet.
+        fn file(&self) -> PathBuf {
+            self.0.join("Cronus").join("interface.ron")
+        }
+    }
+
+    impl Drop for Folder {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn the_written_file_says_the_defaults() {
+        assert_eq!(parse(TEMPLATE), Ok((Interface::DEFAULT, Vec::new())));
+    }
+
+    #[test]
+    fn a_key_left_out_keeps_its_default() {
+        let (values, notes) =
+            parse("\u{feff}(corner_radius: 0, side_panel: (position: right))").unwrap();
+
+        let mut expected = Interface::DEFAULT;
+        expected.corner_radius = 0.0;
+        expected.side_panel.position = Side::Right;
+        assert_eq!(values, expected);
+        assert!(notes.is_empty());
+    }
+
+    #[test]
+    fn a_value_outside_its_range_is_brought_inside_and_reported() {
+        let (values, notes) = parse(
+            "(corner_radius: 25, text: (size: 3), code: (size: 40), side_panel: (width: 900, \
+             min_width: 300, max_width: 200), bars: (title_height: NaN))",
+        )
+        .unwrap();
+
+        assert_eq!(values.corner_radius, 10.0);
+        assert_eq!(values.text.size, 11.0);
+        assert_eq!(values.code.size, 20.0);
+        assert_eq!(values.side_panel.min_width, 300.0);
+        assert_eq!(values.side_panel.max_width, 300.0);
+        assert_eq!(values.side_panel.width, 300.0);
+        assert_eq!(values.bars.title_height, 32.0);
+        assert_eq!(notes.len(), 6, "{notes:?}");
+    }
+
+    #[test]
+    fn a_mistake_is_told_with_its_place() {
+        for text in ["(corner_radus: 4)", "(corner_radius: )", "(", "nonsense"] {
+            let error = parse(text).unwrap_err();
+            assert!(error.contains("1:"), "{text}: {error}");
+        }
+    }
+
+    #[test]
+    fn the_file_is_written_once_and_never_over() {
+        let folder = Folder::new("once");
+        let file = folder.file();
+
+        create(&file).unwrap();
+        assert_eq!(fs::read_to_string(&file).unwrap(), TEMPLATE);
+
+        fs::write(&file, "// mine\n()").unwrap();
+        create(&file).unwrap();
+        assert_eq!(fs::read_to_string(&file).unwrap(), "// mine\n()");
+    }
+
+    #[test]
+    fn a_dragged_width_holds_until_the_file_starts_from_another() {
+        let mut panel = Interface::DEFAULT.side_panel;
+        let dragged = Some(DraggedWidth {
+            width: 340,
+            from: 264,
+        });
+
+        assert_eq!(panel_width(&panel, None, 1280.0), 264.0);
+        assert_eq!(panel_width(&panel, dragged, 1280.0), 340.0);
+        // A narrow window keeps room for the page.
+        assert_eq!(panel_width(&panel, dragged, 640.0), 320.0);
+        panel.width = 300.0;
+        assert_eq!(panel_width(&panel, dragged, 1280.0), 300.0);
+    }
+
+    #[gpui::test]
+    fn a_saved_change_is_taken_up_and_a_broken_one_is_not(cx: &mut TestAppContext) {
+        let folder = Folder::new("watched");
+        let file = folder.file();
+        cx.update(|cx| start(cx, Some(file.clone())));
+        cx.update(|cx| assert_eq!(current(cx), &Interface::DEFAULT));
+
+        let save = |text: &str, cx: &mut TestAppContext| {
+            fs::write(&file, text).unwrap();
+            cx.executor().advance_clock(Duration::from_secs(1));
+            cx.run_until_parked();
+            cx.update(|cx| (current(cx).corner_radius, problems(cx).len()))
+        };
+
+        assert_eq!(save("(corner_radius: 2)", cx), (2.0, 0));
+        assert_eq!(save("(corner_radius: 2,", cx), (2.0, 1));
+        assert_eq!(save("(corner_radius: 5) // fixed", cx), (5.0, 0));
+    }
+}

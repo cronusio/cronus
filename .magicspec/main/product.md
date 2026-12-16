@@ -13,9 +13,11 @@ This version holds the first visible part of the base: the main window with its 
 - P3 Out: in this version the window has no project tabs, no files and no plugins (rev 2, C1)
 - P4 Out: in the first stage the product runs on no operating system other than Windows
 - P10 In (must): the window draws its own title strip with the logo, the main menu, back and forward, and the window buttons → shell, design (rev 1, C1)
-- P11 In (must): choose a light, dark or system appearance and a colour scheme in the application settings → settings, design (rev 2, C3)
+- P11 In (must): choose a light, dark or system colour scheme and a theme in the application settings → settings, design (rev 3, C6)
 - P12 In (should): see details of the running version, and of a newer one, from the status bar → shell (rev 1, C1)
 - P15 In (must): choose the language of the interface in the application settings → settings, language (rev 1, C3)
+- P16 In (must): shape the interface by hand in a file, and drag the side panel to a width → settings, design (rev 1, C8)
+- P17 In (should): open the settings, close the application and fill the screen from the keyboard → shell (rev 1, C10)
 
 ## Glossary
 
@@ -23,7 +25,8 @@ This version holds the first visible part of the base: the main window with its 
 - term:bar — the status bar: the strip along the bottom edge of the window that belongs to the whole application and not to one project
 - term:content — the content area: everything between the title strip and the status bar
 - term:strip — the title strip: the strip along the top edge of the window that the product draws itself
-- term:scheme — a colour scheme: a named set of colours in a dark and a light variant
+- term:scheme — the colour scheme: whether the interface is light, dark or as the operating system says
+- term:theme — a theme: a named set of colours in a dark and a light variant
 
 ## Components
 
@@ -31,7 +34,7 @@ This version holds the first visible part of the base: the main window with its 
 | --- | --- | --- | --- |
 | design | code | The one place where the colours, text styles and sizes of the interface are defined | — |
 | shell | code | The main window: its opening and closing, the title strip, the content area and the status bar | design |
-| settings | code | The settings page of the application and the choices it keeps: appearance, colour scheme and language | design, shell |
+| settings | code | The settings page of the application and the choices it keeps: colour scheme, theme, language and the interface file | design, shell |
 | language | code | The texts of the interface in each language, and which language is in use | — |
 
 ## Cross-cutting decisions

@@ -1,0 +1,144 @@
+//! What Cronus takes from GPUI Kit, behind names of its own. No other module names the library, so
+//! that it can be replaced, and its controls are dressed here in the colours and sizes of the
+//! theme.
+
+mod select;
+
+pub(crate) use select::{Choice, Select};
+
+use gpui::{App, AssetSource, Hsla, IntoElement, ScrollHandle, px, transparent_black};
+use gpui_kit::component::scroll::{Scrollbar, ScrollbarMode};
+use gpui_kit::component::{Theme, ThemeMode};
+
+use crate::appearance::{self, Variant};
+use crate::interface;
+use crate::theme;
+
+/// Sets the library up; once, before the first window opens.
+pub(crate) fn init(cx: &mut App) {
+    gpui_kit::component::init(cx);
+    dress(cx);
+    // The library keeps a theme of its own, which follows ours.
+    appearance::observe(cx, dress);
+    interface::observe(cx, dress);
+}
+
+/// The pictures the controls of the library are drawn with.
+pub(crate) fn icons() -> impl AssetSource {
+    gpui_kit::assets::Assets
+}
+
+/// Gives the theme of the library the colours, roundings and fonts of ours.
+fn dress(cx: &mut App) {
+    let mode = match appearance::variant(cx) {
+        Variant::Dark => ThemeMode::Dark,
+        Variant::Light => ThemeMode::Light,
+    };
+    // Another mode loads the library's own colours of it, so ours are written after.
+    if Theme::global(cx).mode != mode {
+        Theme::change(mode, None, cx);
+    }
+
+    let palette = theme::palette(cx);
+    let [ground, surface, line, hover, primary, secondary] = [
+        palette.ground,
+        palette.surface,
+        palette.line,
+        palette.hover,
+        palette.text_primary,
+        palette.text_secondary,
+    ]
+    .map(Hsla::from);
+    let font = interface::text_font(cx);
+    let code_font = interface::code_font(cx);
+    let radius = px(theme::panel_radius(cx));
+    let large_radius = px(theme::card_radius(cx));
+
+    Theme::update(cx, |kit| {
+        kit.background = ground;
+        kit.foreground = primary;
+        kit.popover = surface;
+        kit.popover_foreground = primary;
+        kit.border = line;
+        kit.input = line;
+        kit.ring = secondary;
+        kit.accent = hover;
+        kit.accent_foreground = primary;
+        kit.muted_foreground = secondary;
+        kit.font_family = font;
+        kit.mono_font_family = code_font;
+        kit.radius = radius;
+        kit.radius_lg = large_radius;
+        // Focus is shown by the edge of a control, as on ours.
+        kit.focus_ring = false;
+    });
+}
+
+/// The bar of a list scrolled through `handle`. It fills the place it is put in, as wide as the bar,
+/// and stays while part of the list is out of sight. `name` tells the bars of one window apart.
+pub(crate) fn scrollbar(name: &'static str, handle: &ScrollHandle, cx: &App) -> impl IntoElement {
+    let faint: Hsla = theme::palette(cx).text_faint.into();
+    let (resting, taken) = (faint.opacity(0.45), faint.opacity(0.8));
+    let width = px(theme::SCROLLBAR_WIDTH);
+    let radius = px(theme::inner_radius(cx).min(theme::SCROLLBAR_WIDTH / 2.0));
+    let shortest = px(theme::SCROLLBAR_SHORTEST_THUMB);
+
+    Scrollbar::vertical(handle)
+        .id(name)
+        .mode(ScrollbarMode::Always)
+        .viewport_from_layout()
+        .styles(|styles| {
+            styles
+                .track(|track| {
+                    track
+                        .width(width)
+                        .bg(transparent_black())
+                        .border_color(transparent_black())
+                })
+                // The states under the pointer take the sizes from here.
+                .thumb(|thumb| {
+                    thumb
+                        .bg(resting)
+                        .width(width)
+                        .inset(px(0.0))
+                        .radius(radius)
+                        .min_length(shortest)
+                })
+                .thumb_hover(|thumb| thumb.bg(taken))
+                .thumb_active(|thumb| thumb.bg(taken))
+        })
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::{Hsla, TestAppContext, WindowAppearance, px};
+    use gpui_kit::component::{Theme, ThemeMode};
+
+    use crate::appearance::{self, ColorScheme};
+    use crate::theme;
+
+    #[gpui::test]
+    fn the_library_wears_the_colours_in_use(cx: &mut TestAppContext) {
+        cx.update(super::init);
+
+        for (system, mode) in [
+            (WindowAppearance::Dark, ThemeMode::Dark),
+            (WindowAppearance::Light, ThemeMode::Light),
+        ] {
+            cx.update(|cx| appearance::follow_system(cx, system));
+            cx.update(|cx| {
+                let palette = theme::palette(cx);
+                let kit = Theme::global(cx);
+                assert_eq!(kit.mode, mode);
+                assert_eq!(kit.popover, Hsla::from(palette.surface));
+                assert_eq!(kit.foreground, Hsla::from(palette.text_primary));
+                assert_eq!(kit.input, Hsla::from(palette.line));
+                assert_eq!(kit.radius, px(theme::panel_radius(cx)));
+                assert_eq!(kit.font_family.as_ref(), "Geist");
+            });
+        }
+
+        cx.update(|cx| appearance::choose_color_scheme(cx, ColorScheme::Dark));
+        cx.update(|cx| assert_eq!(Theme::global(cx).mode, ThemeMode::Dark));
+    }
+}

@@ -22,7 +22,7 @@ impl StatusBar {
 }
 
 impl RenderOnce for StatusBar {
-    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
+    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
         div()
             .id("status-bar")
             .debug_selector(|| "status-bar".into())
@@ -33,11 +33,11 @@ impl RenderOnce for StatusBar {
             .flex_none()
             .justify_end()
             .w_full()
-            .h(px(theme::STATUS_BAR_HEIGHT))
+            .h(px(theme::status_bar_height(cx)))
             // The item pads its text as far again, so that the text stands where it should.
             .px(px(theme::PANEL_PADDING))
-            .text_size(px(theme::TEXT_SMALL))
-            .text_color(theme::palette().text_secondary)
+            .text_size(px(theme::text_status(cx)))
+            .text_color(theme::palette(cx).text_secondary)
             .child(self.panel)
     }
 }

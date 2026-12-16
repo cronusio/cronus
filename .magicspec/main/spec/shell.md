@@ -38,18 +38,21 @@ When the window cannot be opened, the program writes the reason to its log and e
 
 ### shell.5 — Empty content area
 
-The content area is drawn in the ground colour of the design system. While no page is open in it, it holds nothing: no text, no picture and no control. The settings page (settings.1) is the one page it can show.
+The content area is drawn in the ground colour of the design system. It holds nothing yet: no text, no picture and no control. While the settings are open (settings.1) they are shown in it.
 
-- Accept: with no page open, a picture of the window shows the content area in one colour from edge to edge
-- Rev: 2 — C1
-- Was (rev 1): The content area is drawn in the ground colour of the design system and holds nothing: no text, no picture and no control.
+- Accept: a picture of the window with the settings closed shows the content area in one colour from edge to edge
+- Rev: 4 — C9
+- Was (rev 3): the settings took the whole window instead of showing in the content area
+- Was (rev 2): While no page was open in it, it held nothing; the settings page was the one page it could show.
 
 ### shell.6 — Status bar
 
-The status bar is drawn in the ground colour, with no line between it and the content area. It shows one item, at its right end: the version of the running program, as in `0.1.0`, without the name of the product. The version is taken from the one place where it is declared. Pressing the version opens the version panel (shell.12).
+The status bar is drawn in the ground colour, with no line between it and the content area in the main view (design.5). It shows one item, at its right end: the version of the running program, as in `0.1.0`, without the name of the product. The version is taken from the one place where it is declared. Pressing the version opens the version panel (shell.12).
 
 - Accept: the text at the right end equals the declared version; after the declared version is changed and the program is built again, the new version is shown with no other edit; pressing it opens the panel
-- Rev: 2 — C1
+- Rev: 4 — C15
+- Was (rev 3): a line always set the bar off
+- Was (rev 2): no line stood between the bar and the content area
 - Was (rev 1): The status bar is drawn in the chrome colour with the separating line on its upper edge. It shows one item, at its right end: the name of the product and its version, as in `Cronus 0.1.0`. The status bar only informs; nothing in it reacts to the pointer.
 
 ### shell.7 — Status bar at narrow widths
@@ -70,18 +73,21 @@ Every control of the title strip and the version in the status bar has a name th
 
 ### shell.9 — Title strip
 
-A strip runs along the whole top edge of the window in the ground colour, with no line under it. At its left end, in this order: the logo, the button of the main menu, back and forward. At its right end: minimise, maximise or restore, and close. The three act as the buttons of the operating system do, the arrangements it offers on its own maximise button included. Dragging an empty part of the strip moves the window; a double click on it maximises or restores. A button under the pointer is marked, close in the danger colour. The logo is the mark of the previous generation, a light letter C on a dark square.
+A strip runs along the whole top edge of the window in the ground colour, with no line under it in the main view (design.5). At its left end, in this order: the logo, the button of the main menu, back and forward. At its right end: minimise, maximise or restore, and close. The three act as the buttons of the operating system do, the arrangements it offers on its own maximise button included. Dragging an empty part of the strip moves the window; a double click on it maximises or restores. A button under the pointer is marked, close in the danger colour. The logo is the mark of the previous generation, a light letter C on a dark square.
 
 - Accept: each of the three buttons does what its name says; dragging an empty part moves the window and a double click there maximises it and restores it; a press on a control of the strip does not move the window
-- Rev: 1 — C1
+- Rev: 3 — C15
+- Was (rev 2): a line always set the strip off
+- Was (rev 1): no line stood under the strip
 - Assumption: the old mark serves until a new one is made — if wrong: only the picture of the logo changes
 
 ### shell.10 — Main menu
 
-The button with three horizontal dots opens a list under it of the groups `File`, `Edit`, `View`, `Window` and `Help`, each opening a list of its entries beside it. `File` holds `Settings`, which opens the settings page (settings.1), and `Exit`, which closes the application. Every other entry stands for a feature that does not exist yet: choosing it closes the menu and does nothing else. No entry states a keyboard shortcut. Escape, a press outside the menu or a second press on the button closes it and does nothing else. The arrow keys move through the groups and entries, Enter or the right arrow enters a group, the left arrow leaves it, Enter chooses an entry, and the focus returns to the button.
+The button with three horizontal dots opens a list under it of the groups `File`, `Edit`, `View`, `Window` and `Help`, each opening a list of its entries beside it. `File` holds `Settings`, which opens the settings (settings.1), and `Exit`, which closes the application. `View` holds `Full screen`, which fills the screen with the window and gives it back. Every other entry stands for a feature that does not exist yet: choosing it closes the menu and does nothing else. An entry that has a keyboard shortcut states it at its right (shell.13). Escape, a press outside the menu or a second press on the button closes it and does nothing else. The arrow keys move through the groups and entries, Enter or the right arrow enters a group, the left arrow leaves it, Enter chooses an entry, and the focus returns to the button.
 
-- Accept: the menu opens with its five groups; `File` then `Settings` shows the settings page and `File` then `Exit` closes the application; any other entry and each way of closing leave the content area as it was
-- Rev: 2 — C2
+- Accept: the menu opens with its five groups; `File` then `Settings` shows the settings, `File` then `Exit` closes the application and `View` then `Full screen` fills the screen; any other entry and each way of closing leave the content area as it was
+- Rev: 3 — C10
+- Was (rev 2): no entry stated a keyboard shortcut, and `Full screen` did nothing
 - Was (rev 1): the list held `Settings` alone
 
 ### shell.11 — Back and forward
@@ -97,3 +103,17 @@ Pressing the version in the status bar opens a small panel above it with the nam
 
 - Accept: with the source of releases replaced in a test, each of the states is reached and shows what it states; without a press on the button nothing is requested
 - Rev: 1 — C1
+
+### shell.13 — Keyboard shortcuts
+
+`Ctrl+,` opens the settings, `Ctrl+Q` closes the application and `F11` fills the screen with the window and gives it back. A combination follows the place of its key on the keyboard, so it works in a layout without Latin letters. The menu states beside each entry the keys it is or will be reached by; the keys of a feature that does not exist yet do nothing.
+
+- Accept: each of the three does what it says, in a Latin and in a non-Latin layout; the menu states them beside their entries
+- Rev: 1 — C10
+
+### shell.14 — The strips are always seen
+
+The title strip and the status bar are seen in every state of the window. A page, a dialog, a list or anything else laid over the window stays between them.
+
+- Accept: with each list and panel of the window open at its smallest size, both strips are uncovered
+- Rev: 1 — C13

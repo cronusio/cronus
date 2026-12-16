@@ -33,6 +33,9 @@ Each layer nests inside the previous one, and plugins add to a layer in its own 
 3. **Side menu**: the features of the current workspace.
 4. **Sub-tabs**: views inside one feature, only where it needs them.
 
+- The building layer is visible in every state: a page, a dialog, a list or any other overlay stays between the title strip and the status bar. A view that takes the content area over the main one, such as the settings, is set off from them by lines; the main view has none.
+- A list that can outgrow its place scrolls with a visible scrollbar, and the controls that leave it or filter it stay fixed above it.
+
 ## How We Work
 
 - **Micro-doses**: make one small visible change, build it, show it, and wait for the user's reaction before the next. Never batch several changes into one delivery.

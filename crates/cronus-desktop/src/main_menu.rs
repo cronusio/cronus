@@ -4,27 +4,29 @@
 //! and does nothing.
 
 use gpui::{
-    Action, Context, FocusHandle, InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton,
-    ParentElement as _, Render, Role, StatefulInteractiveElement as _, Styled as _, Window,
-    anchored, deferred, div, point, px,
+    Action, App, Context, FocusHandle, InteractiveElement as _, IntoElement, KeyDownEvent,
+    MouseButton, ParentElement as _, Render, Role, StatefulInteractiveElement as _, Styled as _,
+    Window, anchored, deferred, div, point, px,
 };
 
-use crate::actions::{OpenSettings, Quit};
+use crate::actions::{OpenSettings, Quit, ToggleFullScreen};
+use crate::icons::icon;
 use crate::language::{Text, shown, text};
+use crate::shortcuts::{self, Shortcut};
 use crate::theme;
-use crate::title_strip::icon_font;
 
 #[derive(Clone, Copy)]
 enum Command {
     OpenSettings,
     Exit,
+    FullScreen,
     /// A feature that is not built yet.
     Placeholder,
 }
 
 #[derive(Clone, Copy)]
 enum Entry {
-    Item(Text, Command),
+    Item(Text, Command, Option<Shortcut>),
     Separator,
 }
 
@@ -34,43 +36,56 @@ struct Section {
 }
 
 const fn placeholder(label: Text) -> Entry {
-    Entry::Item(label, Command::Placeholder)
+    Entry::Item(label, Command::Placeholder, None)
+}
+
+/// A placeholder whose feature will be reached by keys as well.
+const fn keyed(label: Text, keys: Shortcut) -> Entry {
+    Entry::Item(label, Command::Placeholder, Some(keys))
 }
 
 const SECTIONS: &[Section] = &[
     Section {
         title: Text::File,
         entries: &[
-            Entry::Item(Text::Settings, Command::OpenSettings),
+            Entry::Item(
+                Text::Settings,
+                Command::OpenSettings,
+                Some(shortcuts::SETTINGS),
+            ),
             Entry::Separator,
-            Entry::Item(Text::Exit, Command::Exit),
+            Entry::Item(Text::Exit, Command::Exit, Some(shortcuts::QUIT)),
         ],
     },
     Section {
         title: Text::Edit,
         entries: &[
-            placeholder(Text::Undo),
-            placeholder(Text::Redo),
+            keyed(Text::Undo, shortcuts::UNDO),
+            keyed(Text::Redo, shortcuts::REDO),
             Entry::Separator,
-            placeholder(Text::Cut),
-            placeholder(Text::Copy),
-            placeholder(Text::Paste),
-            placeholder(Text::SelectAll),
+            keyed(Text::Cut, shortcuts::CUT),
+            keyed(Text::Copy, shortcuts::COPY),
+            keyed(Text::Paste, shortcuts::PASTE),
+            keyed(Text::SelectAll, shortcuts::SELECT_ALL),
         ],
     },
     Section {
         title: Text::View,
         entries: &[
-            placeholder(Text::Reload),
+            keyed(Text::Reload, shortcuts::RELOAD),
             Entry::Separator,
-            placeholder(Text::ResetSize),
-            placeholder(Text::ZoomIn),
-            placeholder(Text::ZoomOut),
+            keyed(Text::ResetSize, shortcuts::RESET_SIZE),
+            keyed(Text::ZoomIn, shortcuts::ZOOM_IN),
+            keyed(Text::ZoomOut, shortcuts::ZOOM_OUT),
             Entry::Separator,
-            placeholder(Text::ToggleLeftSidebar),
-            placeholder(Text::ToggleRightSidebar),
+            keyed(Text::ToggleLeftSidebar, shortcuts::LEFT_SIDEBAR),
+            keyed(Text::ToggleRightSidebar, shortcuts::RIGHT_SIDEBAR),
             placeholder(Text::ShowStatusBar),
-            placeholder(Text::ToggleFullScreen),
+            Entry::Item(
+                Text::ToggleFullScreen,
+                Command::FullScreen,
+                Some(shortcuts::FULL_SCREEN),
+            ),
         ],
     },
     Section {
@@ -150,6 +165,14 @@ impl MainMenu {
         cx.notify();
     }
 
+    /// Closes the menu when something else takes over, without taking the focus back.
+    pub(crate) fn dismiss(&mut self, cx: &mut Context<Self>) {
+        if self.open {
+            self.open = false;
+            cx.notify();
+        }
+    }
+
     fn highlight(&mut self, section: usize, entry: Option<usize>, cx: &mut Context<Self>) {
         if self.section != Some(section) || self.entry != entry {
             self.section = Some(section);
@@ -163,6 +186,7 @@ impl MainMenu {
         let action: Option<Box<dyn Action>> = match command {
             Command::OpenSettings => Some(Box::new(OpenSettings)),
             Command::Exit => Some(Box::new(Quit)),
+            Command::FullScreen => Some(Box::new(ToggleFullScreen)),
             Command::Placeholder => None,
         };
         if let Some(action) = action {
@@ -194,7 +218,7 @@ impl MainMenu {
                 cx.notify();
             }
             ("enter" | "space", Some(entries), Some(entry)) => {
-                if let Some(Entry::Item(_, command)) = entries.get(entry) {
+                if let Some(Entry::Item(_, command, _)) = entries.get(entry) {
                     self.choose(*command, window, cx);
                 }
             }
@@ -205,8 +229,8 @@ impl MainMenu {
     }
 
     /// The floating box both the menu and its lists are drawn in.
-    fn panel(name: &'static str, left: f32, top: f32, width: f32) -> gpui::Div {
-        let palette = theme::palette();
+    fn panel(name: &'static str, left: f32, top: f32, width: f32, cx: &App) -> gpui::Div {
+        let palette = theme::palette(cx);
         div()
             .debug_selector(move || name.into())
             .occlude()
@@ -218,15 +242,15 @@ impl MainMenu {
             .flex()
             .flex_col()
             .p(px(theme::PANEL_PADDING))
-            .rounded(px(theme::PANEL_RADIUS))
+            .rounded(px(theme::panel_radius(cx)))
             .border(px(theme::LINE_THICKNESS))
             .border_color(palette.line)
             .bg(palette.surface)
-            .text_size(px(theme::TEXT_SMALL))
+            .text_size(px(theme::text_small(cx)))
             .text_color(palette.text_primary)
     }
 
-    fn row(highlighted: bool) -> gpui::Div {
+    fn row(highlighted: bool, cx: &App) -> gpui::Div {
         let row = div()
             .flex()
             .flex_none()
@@ -235,21 +259,21 @@ impl MainMenu {
             .whitespace_nowrap()
             .h(px(theme::MENU_ENTRY_HEIGHT))
             .px(px(theme::STATUS_BAR_PADDING))
-            .rounded(px(theme::PANEL_PADDING));
+            .rounded(px(theme::inner_radius(cx)));
         if highlighted {
-            row.bg(theme::palette().hover)
+            row.bg(theme::palette(cx).hover)
         } else {
             row
         }
     }
 
     fn sections(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let icon_font = icon_font(cx);
         Self::panel(
             "menu-panel",
             theme::LOGO_SLOT_WIDTH,
-            theme::TITLE_STRIP_HEIGHT,
+            theme::title_strip_height(cx),
             theme::MENU_WIDTH,
+            cx,
         )
         .id("menu-panel")
         .role(Role::Menu)
@@ -257,7 +281,7 @@ impl MainMenu {
         .children(SECTIONS.iter().enumerate().map(|(index, section)| {
             let group = section.title;
             let title = text(cx, group);
-            Self::row(self.section == Some(index))
+            Self::row(self.section == Some(index), cx)
                 .id(("menu-section", index))
                 .debug_selector(move || format!("section-{group:?}"))
                 .role(Role::MenuItem)
@@ -266,10 +290,8 @@ impl MainMenu {
                 .on_click(cx.listener(move |menu, _, _, cx| menu.highlight(index, None, cx)))
                 .child(shown(title))
                 .child(
-                    div()
-                        .font_family(icon_font)
-                        .text_color(theme::palette().text_secondary)
-                        .child("\u{e76c}"),
+                    icon("\u{e76c}", theme::text_small(cx), cx)
+                        .text_color(theme::palette(cx).text_secondary),
                 )
         }))
     }
@@ -281,10 +303,10 @@ impl MainMenu {
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         // Beside the menu, level with the section it belongs to.
-        let top = theme::TITLE_STRIP_HEIGHT + index as f32 * theme::MENU_ENTRY_HEIGHT;
+        let top = theme::title_strip_height(cx) + index as f32 * theme::MENU_ENTRY_HEIGHT;
         let left = theme::LOGO_SLOT_WIDTH + theme::MENU_WIDTH;
 
-        Self::panel("submenu-panel", left, top, theme::SUBMENU_WIDTH)
+        Self::panel("submenu-panel", left, top, theme::SUBMENU_WIDTH, cx)
             .id("submenu-panel")
             .role(Role::Menu)
             .aria_label(text(cx, section.title))
@@ -299,10 +321,10 @@ impl MainMenu {
                             div()
                                 .w_full()
                                 .h(px(theme::LINE_THICKNESS))
-                                .bg(theme::palette().line),
+                                .bg(theme::palette(cx).line),
                         )
                         .into_any_element(),
-                    Entry::Item(name, command) => Self::row(self.entry == Some(at))
+                    Entry::Item(name, command, keys) => Self::row(self.entry == Some(at), cx)
                         .id(("menu-entry", at))
                         .debug_selector(move || format!("entry-{name:?}"))
                         .role(Role::MenuItem)
@@ -314,6 +336,11 @@ impl MainMenu {
                             menu.choose(command, window, cx);
                         }))
                         .child(shown(text(cx, name)))
+                        .children(keys.map(|keys| {
+                            shown(keys.shown)
+                                .pl(px(theme::STATUS_BAR_PADDING))
+                                .text_color(theme::palette(cx).text_faint)
+                        }))
                         .into_any_element(),
                 }
             }))
@@ -350,9 +377,8 @@ impl MainMenu {
 
 impl Render for MainMenu {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let palette = theme::palette();
+        let palette = theme::palette(cx);
         let hover = palette.hover;
-        let icon_font = icon_font(cx);
         let layer = self.open.then(|| self.layer(window, cx));
 
         div()
@@ -371,13 +397,11 @@ impl Render for MainMenu {
                     .justify_center()
                     .w(px(theme::STRIP_BUTTON_WIDTH))
                     .h_full()
-                    .font_family(icon_font)
-                    .text_size(px(theme::STRIP_GLYPH))
                     .text_color(palette.text_primary)
                     .hover(move |style| style.bg(hover))
                     .focus_visible(move |style| style.bg(hover))
                     .on_click(cx.listener(|menu, _, window, cx| menu.open(window, cx)))
-                    .child("\u{e712}"),
+                    .child(icon("\u{e712}", theme::STRIP_GLYPH, cx)),
             )
             .children(layer)
     }
@@ -391,6 +415,7 @@ mod tests {
     use crate::shell::Shell;
 
     fn window(cx: &mut TestAppContext) -> &mut VisualTestContext {
+        cx.update(crate::kit::init);
         let (_, window) = cx.add_window_view(|window, cx| Shell::new("0.1.0", window, cx));
         window.simulate_resize(size(px(640.0), px(400.0)));
         window

@@ -127,7 +127,7 @@
 **Steps:**
 
 1. Press the three dots → expect: a menu with File, Edit, View, Window and Help
-2. Press File, then Settings → expect: the menu closes and the settings page takes the content area
+2. Press File, then Settings → expect: the menu closes and the settings show between the title strip and the status bar
 3. Open the menu, then close it by Escape, by a press outside and by a second press on the three dots → expect: each time the menu is gone and nothing else changed
 4. Open the menu, press Edit, then Copy → expect: the menu closes and nothing else changed
 5. Press back and forward → expect: nothing changes
@@ -154,7 +154,7 @@
 **Steps:**
 
 1. Look at the window → expect: every text is in Russian
-2. Open the settings page → expect: the choices are the system language, English and Russian, the first marked
+2. Open the settings, then the language list → expect: the field shows the system language, and the list holds it, English and Russian, the first marked
 3. Choose English → expect: every text of the window is in English at once
 4. Choose Russian, then the system language → expect: every text is in Russian
 5. Close the program and start it again → expect: the choice made before holds
@@ -166,7 +166,7 @@
 - Step 1: pass · live — read through the accessibility interface
 - Step 2: pass · live
 - Step 3: pass · live
-- Step 4: pass · live
+- Step 4: pass · live — run while the choices stood in a row; with the list, a test chooses Russian
 - Step 5: pass · live — started three times with a folder of its own for the application data; each start had the language chosen before
 - Experience: counts only — 5 steps, 6 inputs, 4 elements
 
@@ -190,3 +190,159 @@
 - Step 2: pass · live — the releases of the repository were asked over the network
 - Step 3: inconclusive · traced — the tests close it in the three ways; on the real window it was closed by a second press
 - Experience: counts only — 3 steps, 7 inputs, 3 elements
+
+## S-10: Look through the settings
+
+**Actor:** the person who uses Cronus on their own computer
+**Verifies:** settings.md §settings.1, settings.md §settings.6
+**Preconditions:** the window is open
+
+**Steps:**
+
+1. Open the settings from the menu → expect: they show between the title strip and the status bar, the sections at the side and the general page beside them
+2. Choose Integrations → expect: it is marked and its page says that it is not built yet
+3. Choose General → expect: the language is there again
+4. Make the window as small as it goes → expect: the panel and the card stay inside it
+5. Press Back to app → expect: the main view is as before
+
+**Variants:** the same by keys — Tab to a section, Enter; Escape to leave
+
+**Last run:** 2026-12-16 · v0.1.0
+
+- Step 1: pass · live — the page was opened by its keys; a picture shows the menu button and the status bar around it
+- Step 2: pass · live — run with Appearance while it was not built
+- Step 3: pass · live
+- Step 4: pass · live — at 640 by 400
+- Step 5: pass · live
+- Experience: counts only — 5 steps, 7 inputs, 4 elements
+
+## S-11: Choose the colour scheme
+
+**Actor:** the person who uses Cronus on their own computer
+**Verifies:** settings.md §settings.2, settings.md §settings.4
+**Preconditions:** the operating system is dark; the window is open
+
+**Steps:**
+
+1. Open the settings and choose Appearance → expect: the system, dark and light colour schemes as three pictures, the system one marked
+2. Choose the light colour scheme → expect: the whole window is light at once
+3. Leave the settings, open the menu and the version panel → expect: both are light
+4. Close the program and start it again → expect: the window opens light
+5. Choose the dark colour scheme → expect: the whole window is dark
+6. Choose the system colour scheme, then change the theme of the operating system → expect: the window follows
+
+**Variants:** the same by keys — Tab to a colour scheme, Enter
+
+**Last run:** 2026-12-16 · v0.1.0
+
+- Step 1: pass · live — presses were sent to the window as the system sends them
+- Step 2: pass · live
+- Step 3: pass · live
+- Step 4: pass · live — the folder for the application data was one of its own
+- Step 5: pass · live
+- Step 6: not run — the theme of the operating system belongs to the person; a test covers what follows the message of the system
+- Experience: counts only — 6 steps, 8 inputs, 3 elements
+
+## S-12: Choose a theme
+
+**Actor:** the person who uses Cronus on their own computer
+**Verifies:** settings.md §settings.3, settings.md §settings.4
+**Preconditions:** the window is open
+
+**Steps:**
+
+1. Open the settings and choose Appearance → expect: under the colour scheme, four themes as cards, `Cronus` marked
+2. Choose each theme in the dark and in the light colour scheme → expect: the whole window takes its colours at once
+3. Close the program and start it again → expect: the theme chosen last holds
+4. Make the window as small as it goes → expect: the cards lie inside the page
+
+**Variants:** the same by keys — Tab to a theme, Enter
+
+**Last run:** 2026-12-16 · v0.1.0
+
+- Step 1: pass · live — presses were sent to the window as the system sends them
+- Step 2: pass · live — a picture of each of the eight
+- Step 3: pass · live — the folder for the application data was one of its own
+- Step 4: pass · traced — a test lays the page out at the smallest size; the picture of the real window shows only its upper part
+- Experience: counts only — 4 steps, 12 inputs, 4 elements
+
+## S-13: Shape the interface
+
+**Actor:** the person who uses Cronus on their own computer
+**Verifies:** settings.md §settings.7, settings.md §settings.8
+**Preconditions:** a folder for application data with no interface file; the window is open
+
+**Steps:**
+
+1. Look for the file → expect: it is there, with its comments
+2. Open the settings and choose Appearance → expect: a card that names the file, with a button for Notepad and one for the folder
+3. Drag the edge of the side panel → expect: the panel follows and the width is kept
+4. Change the rounding, the side of the panel, its width and the font in the file and save it → expect: the window follows without a restart
+5. Save a file that cannot be read → expect: the window stays as it was and the page says what is wrong, with the place
+6. Save values outside their ranges and a font that is not installed → expect: the nearest values and the font of Cronus are used, and the page says so
+7. Double click the edge → expect: the panel returns to the width of the file
+8. Press the two buttons → expect: the file opens in Notepad; the folder shows the file
+
+**Variants:** none
+
+**Last run:** 2026-12-16 · v0.1.0
+
+- Step 1: pass · live — a folder of its own for the application data
+- Step 2: pass · live — the elements were read through the accessibility interface
+- Step 3: pass · live — presses and moves were sent to the window as the system sends them
+- Step 4: pass · live
+- Step 5: pass · live
+- Step 6: pass · live — the page and the log were looked at; the lines of the report on the page lie below the part pictured
+- Step 7: pass · traced — a test sends the double click; it was not made on the real window
+- Step 8: not run — both start a program of the person
+- Experience: counts only — 8 steps, 12 inputs, 4 elements
+
+## S-14: Reach Cronus by keys
+
+**Actor:** the person who uses Cronus on their own computer
+**Verifies:** shell.md §shell.10, shell.md §shell.13
+**Preconditions:** the window is open; the computer has a Latin and a Cyrillic layout
+
+**Steps:**
+
+1. In the Latin layout press Ctrl and the comma key → expect: the settings open
+2. Leave them, switch to the Cyrillic layout and press the same keys → expect: the settings open
+3. Press F11 and press it again → expect: the window fills the screen, then returns
+4. Open the menu and look at its groups → expect: the keys stand at the right of their entries
+5. Press Ctrl+Q → expect: within 2 seconds the program no longer runs and its result is success
+
+**Variants:** none
+
+**Last run:** 2026-12-16 · v0.1.0
+
+- Step 1: pass · live — the keys were sent to the window with Ctrl held in its keyboard state
+- Step 2: pass · live
+- Step 3: pass · live — a picture at the size of the screen, then one at the size before
+- Step 4: pass · live — a picture of the `View` group
+- Step 5: pass · live — ended with result 0
+- Experience: counts only — 5 steps, 6 inputs, 2 elements
+
+## S-15: Look through long lists
+
+**Actor:** the person who uses Cronus on their own computer
+**Verifies:** design.md §design.7, shell.md §shell.14, settings.md §settings.6
+**Preconditions:** the settings are open
+
+**Steps:**
+
+1. Look at the top and the bottom of the window, then leave the settings → expect: a line under the title strip and one above the status bar, and none in the main view
+2. Drag the bar of the side panel to the end → expect: the last section comes into sight; the way back and the search stay
+3. Open the appearance page and drag its bar → expect: the page scrolls to the interface file, whose path is in a monospaced font
+4. Make the window as small as it goes and open the language list → expect: neither strip is covered
+5. Press Tab down the sections → expect: the list follows the focused one
+
+**Variants:** the wheel instead of the bar
+
+**Last run:** 2026-12-16 · v0.1.0
+
+- Step 1: pass · live — pictures of the real window in the dark and the light scheme
+- Step 2: pass · live — presses and moves were sent to the window as the system sends them
+- Step 3: pass · live
+- Step 4: pass · live — at 640 by 400
+- Step 5: pass · traced — a test sends the keys; not tried on the real window
+- Experience: counts only — 5 steps, 6 inputs, 4 elements

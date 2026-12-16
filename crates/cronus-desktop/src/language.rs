@@ -176,9 +176,51 @@ texts! {
     About => "About Cronus", "О программе Cronus";
     CheckForUpdates => "Check for Updates...", "Проверить обновления...";
 
-    // The settings page.
-    CloseSettings => "Close settings", "Закрыть настройки";
+    // The settings: the side panel.
+    BackToApp => "Back to app", "Назад в приложение";
+    SearchSettings => "Search settings", "Поиск настроек";
+    SearchUnavailable => "Unavailable: the search does not work yet", "Недоступно: поиск пока не работает";
+    GroupAgents => "AGENTS", "АГЕНТЫ";
+    GroupSetUp => "SET UP", "НАСТРОЙКА";
+    GroupWorkflows => "WORKFLOWS", "РАБОЧИЕ ПРОЦЕССЫ";
+    GroupInterface => "INTERFACE", "ИНТЕРФЕЙС";
+    Onboarding => "Onboarding checklist", "Первые шаги";
+    AgentRoster => "Agent roster", "Список агентов";
+    Providers => "Providers / ACP", "Провайдеры / ACP";
+    Orchestration => "Orchestration", "Оркестрация";
+    ComputerUse => "Computer use", "Управление компьютером";
+    Voice => "Voice", "Голос";
+    General => "General", "Основные";
+    Integrations => "Integrations", "Интеграции";
+    ProcessMonitor => "Process monitor", "Монитор процессов";
+    SourceControl => "Git & source control", "Git и контроль версий";
+    TaskSources => "Task sources", "Источники задач";
+    Terminal => "Terminal", "Терминал";
+    QuickCommands => "Quick commands", "Быстрые команды";
+    Scheduler => "Scheduler", "Планировщик";
+    Appearance => "Appearance", "Внешний вид";
+    InputEditing => "Input & editing", "Ввод и редактирование";
+    Notifications => "Notifications", "Уведомления";
+
+    // Their pages.
+    GeneralAbout => "Settings of the whole application.", "Настройки всего приложения.";
+    NotBuilt => "This section is not built yet.", "Этот раздел пока не сделан.";
+    AppearanceAbout => "How the application looks.", "Как выглядит приложение.";
+    ColorScheme => "Color scheme", "Цветовая схема";
+    SchemeFollows => "System follows the appearance of Windows.", "«Системная» — как в Windows.";
+    SystemScheme => "System", "Системная";
+    DarkScheme => "Dark", "Тёмная";
+    LightScheme => "Light", "Светлая";
+    Themes => "Themes", "Темы";
+    ThemesAbout => "Each theme has a dark and a light variant.", "У каждой темы есть тёмный и светлый вариант.";
+    InterfaceFile => "Interface file", "Файл интерфейса";
+    InterfaceFileAbout => "Corners, text, the side panel and other sizes are set by hand in this file. The window follows when you save it.", "Скругления, текст, боковая панель и другие размеры задаются в этом файле вручную. Окно меняется, как только вы его сохраните.";
+    OpenInNotepad => "Open in Notepad", "Открыть в Блокноте";
+    ShowInFolder => "Show in folder", "Показать в папке";
+    FileProblems => "Check the file:", "Проверьте файл:";
     Language => "Language", "Язык";
+    InterfaceLanguage => "Interface language", "Язык интерфейса";
+    SystemFollows => "System follows the language of Windows.", "«Системный» — как в Windows.";
     SystemLanguage => "System", "Системный";
     // The version in the status bar and its panel.
     VersionDetails => "About version", "О версии";

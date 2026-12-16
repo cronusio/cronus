@@ -71,3 +71,107 @@
 - Rejected: one set of settings for everything — a choice for one project would change the others; languages loaded from files — no one needs a third language yet
 - Affects: settings.5, language.1
 - Moves to: stays
+
+## D10 — The settings follow the person's sketch, without what would not be true
+
+- Layer: neutral
+- Why: the person asked on 2026-12-16 for the settings in the form of a sketch they keep; every section of it is listed to judge the whole, a temporary exception to product.P6
+- Rejected: the marks `Optional` and `Not installed` and the shortcut of the search — nothing can be installed and the search does not work; the word `offices` in a group name — the product speaks of projects; a drop-down for the language — three choices fit a row of segments
+- Affects: settings.6, settings.5
+- Moves to: stays
+
+## D11 — Themes are chosen by their pictures
+
+- Layer: neutral
+- Why: the person asked on 2026-12-16 for the themes in the appearance section, with other applications as examples; a picture shows what a theme gives before it is chosen, and the same place will show the colour schemes
+- Rejected: a row of segments as for the language — a theme is judged by its look; a drop-down — three choices
+- Affects: settings.2
+- Moves to: stays
+
+## D12 — The words of a reference application, and a list for the language
+
+- Layer: neutral
+- Why: the person asked on 2026-12-16 to name these sections as a reference application does, where light, dark and system are the colour scheme and the named sets of colours are themes; a list replaces the row of segments of D10, since there will be many languages
+- Rejected: a theme of its own for light and for dark, themes the person makes or brings, a contrast setting — the reference has them and nobody asked for them yet
+- Affects: settings.2, settings.3, settings.5
+- Moves to: stays
+
+## D13 — The interface file is written once and then only read
+
+- Layer: neutral
+- Why: the person asked on 2026-12-16 to change it by hand, so their comments and order must stay; what the application itself remembers, the dragged width, goes to the kept choices. A change is found by looking at the file twice a second
+- Rejected: writing the dragged width into the file — it would lose what the person typed; a library that watches files — one file does not need it; language, colour scheme and theme in the file — they are chosen on the page, and two places for one choice disagree
+- Affects: settings.7, settings.8
+- Moves to: stays
+
+## D14 — Cronus carries Geist
+
+- Layer: neutral
+- Why: the person asked on 2026-12-16 for the fonts of a reference application, or a free analogue if they are not free; its font, Geist, is itself free under the SIL Open Font License, so it is carried as four static weights, those the interface draws
+- Rejected: the font of Windows — it is not what was asked; the letter spacing of the reference — GPUI offers no setting for it
+- Affects: design.2, design.3
+- Moves to: stays
+
+## D15 — A shortcut follows the place of its key
+
+- Layer: neutral
+- Why: the person asked on 2026-12-16 for shortcuts after the examples, and their computer has a Latin and a Cyrillic layout; the menu states the keys of entries that do nothing yet too, as it shows the entries themselves (D8)
+- Rejected: binding what a layout types — the keys would not work in Russian; binding keys for entries that do nothing; keys set in the interface file — nobody asked for it yet
+- Affects: shell.13, shell.10
+- Moves to: stays
+
+## D16 — Code is set in JetBrains Mono
+
+- Layer: neutral
+- Why: the person named it; it is free under the SIL Open Font License, so it is carried as Geist is, with the licence of each family beside its files, which that licence asks of every copy
+- Rejected: the monospaced font of Windows — not what was asked
+- Affects: design.2, settings.7
+- Moves to: stays
+
+## D17 — A line sets each strip off
+
+- Layer: neutral
+- Why: the person asked for it on 2026-12-16, on the example of the settings; the lines stand in every state, the strips being the same in all of them
+- Rejected: lines only around the settings — the frame would change with what is open
+- Affects: design.5, shell.6, shell.9, shell.14
+- Moves to: stays
+
+## D18 — The scroll bar is our own
+
+- Layer: stack
+- Why: the GUI library draws none, and one small element did not justify the component library, as with the list of languages
+- Rejected: taking in GPUI Kit for it now
+- Affects: design.b5
+- Moves to: stays
+
+## D19 — No lines in the main view
+
+- Layer: neutral
+- Why: the person said on 2026-12-16 that the separators appear only when a view such as the settings is open; this replaces D17
+- Rejected: lines in every state — not what was asked
+- Affects: design.5, shell.6, shell.9
+- Moves to: stays
+
+## D20 — GPUI Kit is taken in, control by control
+
+- Layer: stack
+- Why: the person asked on 2026-12-16; it is built on the same version of GPUI, and it was the plan from the first window (D2); each control moves over in a small step of its own, so that the look can be judged; this replaces D18
+- Rejected: going on with controls of our own — the list, the menu and a text field would be written and kept a second time
+- Affects: design.b5, design.b6
+- Moves to: stays
+
+## D21 — The drop-down is the library's, dressed through its theme
+
+- Layer: stack
+- Why: it brings the keys, the focus, what assistive technology reads and the placing of the list; its colours, roundings and fonts follow ours through the theme of the library, which also serves the next controls taken from it
+- Rejected: the drop-down of the library without a look, drawn by the product — the look and the rows would again be kept by hand
+- Affects: design.b6, settings.b5
+- Moves to: stays
+
+## D22 — A shaft for going somewhere, a chevron for a list
+
+- Layer: neutral
+- Why: the person asked on 2026-12-16
+- Rejected: chevrons everywhere — the person chose the shaft for going back and forward
+- Affects: design.8
+- Moves to: stays

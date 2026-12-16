@@ -35,22 +35,76 @@
 - Extends: shell — the version panel and the version without the name
 - Closes: —
 
+## M7 — Settings layout
+
+- Priority: must
+- Works after it: the settings take the window, with a side panel of sections beside the page of the open one; only the general section holds anything
+- Observed by: the checks of settings on the page and its sections pass; then the settings are opened, a section and the general one are chosen, and pictures show them at the opening size and at the smallest one
+- Needs: M6
+- Extends: settings — the side panel and its sections; design — the card and selected colours and the sizes of a page; shell — the content area holds nothing
+- Closes: —
+
 ## M4 — Appearance
 
 - Priority: must
 - Works after it: the person chooses a system, dark or light appearance on the settings page, and it holds after a restart
 - Observed by: the checks of settings on appearance and kept choices pass; then each appearance is chosen, pictures show the window in dark and light, and after a restart the choice holds
-- Needs: M2, M6
+- Needs: M2, M6, M7
 - Extends: settings — appearance and the keeping of choices, the language among them; design — the light variant
 - Closes: —
 
-## M5 — Colour schemes
+## M5 — Themes
 
 - Priority: must
-- Works after it: the person chooses one of four colour schemes
-- Observed by: the checks of the schemes pass; then each scheme is chosen in both appearances and pictures show the window
+- Works after it: the person chooses one of four themes, and the language of the interface from a list
+- Observed by: the checks of the themes and of the language list pass; then each theme is chosen in both colour schemes, the list is opened, and pictures show the window
 - Needs: M4
-- Extends: settings — the choice of a scheme; design — Nord, Catppuccin and Gruvbox
+- Extends: settings — the choice of a theme and the list of languages; design — Nord, Catppuccin and Gruvbox and the accent colour
+- Closes: —
+
+## M8 — Interface file
+
+- Priority: must
+- Works after it: the person sets corners, text, the side panel and other sizes in a file the running application follows, and drags the side panel to a width
+- Observed by: the checks of settings on the file and the width pass; then the file is changed and broken while Cronus runs, the edge is dragged, and pictures show each
+- Needs: M5
+- Extends: settings — the interface file and the width of the side panel; design — the sizes and the font the file sets; shell — the heights of the strips and the font come from the file
+- Closes: —
+
+## M9 — Bars, keys and font
+
+- Priority: must
+- Works after it: the title strip and the status bar stay around the settings, three keyboard shortcuts work and the menu states the keys, and the window is drawn in Geist in the declared sizes
+- Observed by: the checks of shell on the menu and the shortcuts and of settings on the page pass; then the settings are opened by keys in both layouts, and pictures show the bars around them, the menu and the full screen
+- Needs: M8
+- Extends: shell — the shortcuts; design — the font and the text sizes; settings — the page between the bars
+- Closes: —
+
+## M10 — Code font, lines and scrolling
+
+- Priority: must
+- Works after it: a path is shown in JetBrains Mono, lines set the strips off, and the sections of the settings scroll under a fixed way back with a bar
+- Observed by: the checks of design on long lists and of shell on the strips pass; then the settings are scrolled by the bar, and pictures show both schemes and the smallest size
+- Needs: M9
+- Extends: design — the font of code and long lists; shell — the strips; settings — the side panel
+- Closes: —
+
+## M11 — The library's scroll bar
+
+- Priority: must
+- Works after it: long lists show the bar of the component library in the colours of the theme, and the main view has no lines while the settings have them
+- Observed by: the checks of design on long lists pass; then the settings are scrolled by the bar, and pictures show the main view and the settings
+- Needs: M10
+- Extends: design — the component library; shell — the lines
+- Closes: —
+
+## M12 — The library's drop-down and an even title strip
+
+- Priority: must
+- Works after it: the language is chosen from the drop-down of the component library, the symbols of the title strip stand in its middle and the way back of the settings is an arrow like those of the strip
+- Observed by: the checks of the language list pass on the drop-down of the library; then pictures of the real window show the strip, the way back and the open list
+- Needs: M11
+- Extends: design — symbols and the component library; settings — the field of the language
 - Closes: —
 
 ## Backlog

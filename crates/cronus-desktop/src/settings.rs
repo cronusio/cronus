@@ -10,6 +10,8 @@ use std::path::{Path, PathBuf};
 use gpui::{App, Global};
 use serde_json::{Map, Value};
 
+use crate::appearance::{self, ColorScheme, Theme};
+use crate::interface::{self, DraggedWidth};
 use crate::language::{self, LanguageChoice, LanguageSetting};
 
 /// The version of the form of the file.
@@ -19,6 +21,10 @@ const FORM_VERSION: u64 = 1;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Settings {
     pub(crate) language: LanguageChoice,
+    pub(crate) color_scheme: ColorScheme,
+    pub(crate) theme: Theme,
+    /// The width the side panel was dragged to.
+    pub(crate) side_panel: Option<DraggedWidth>,
 }
 
 /// Where the file lives, or nothing when the system names no place for application data.
@@ -30,14 +36,38 @@ pub(crate) fn default_path() -> Option<PathBuf> {
 /// Reads the kept choices. What cannot be read or is not known gives the default and a line in the
 /// log.
 pub(crate) fn load(path: &Path) -> Settings {
-    let mut settings = Settings::default();
-    if let Some(value) = read(path).get("language") {
-        match value.as_str().and_then(LanguageChoice::from_code) {
-            Some(language) => settings.language = language,
-            None => tracing::warn!("the kept language is not known; using the default"),
-        }
+    let stored = read(path);
+    Settings {
+        language: kept(&stored, "language", LanguageChoice::from_code),
+        color_scheme: kept(&stored, "appearance", ColorScheme::from_code),
+        theme: kept(&stored, "theme", Theme::from_code),
+        side_panel: stored.get("side_panel").and_then(dragged_width),
     }
-    settings
+}
+
+/// The dragged width of the file, when it is one.
+fn dragged_width(value: &Value) -> Option<DraggedWidth> {
+    let number = |key| value.get(key)?.as_u64()?.try_into().ok();
+    let width = number("width").zip(number("from"));
+    if width.is_none() {
+        tracing::warn!("the kept width of the side panel cannot be read");
+    }
+    width.map(|(width, from)| DraggedWidth { width, from })
+}
+
+/// One choice of the file, or its default when the file names none or one that is not known.
+fn kept<T: Default>(
+    stored: &Map<String, Value>,
+    key: &str,
+    from_code: impl Fn(&str) -> Option<T>,
+) -> T {
+    let Some(value) = stored.get(key) else {
+        return T::default();
+    };
+    value.as_str().and_then(from_code).unwrap_or_else(|| {
+        tracing::warn!(key, "a kept choice is not known; using the default");
+        T::default()
+    })
 }
 
 /// The file as it stands; empty when there is none or it cannot be read.
@@ -67,6 +97,15 @@ pub(crate) fn save(path: &Path, settings: &Settings) -> io::Result<()> {
         .map_or(FORM_VERSION, |version| version.max(FORM_VERSION));
     stored.insert("version".into(), version.into());
     stored.insert("language".into(), settings.language.code().into());
+    stored.insert("appearance".into(), settings.color_scheme.code().into());
+    stored.insert("theme".into(), settings.theme.code().into());
+    match settings.side_panel {
+        Some(DraggedWidth { width, from }) => stored.insert(
+            "side_panel".into(),
+            serde_json::json!({ "width": width, "from": from }),
+        ),
+        None => stored.remove("side_panel"),
+    };
 
     if let Some(folder) = path.parent() {
         fs::create_dir_all(folder)?;
@@ -89,20 +128,51 @@ impl Global for Store {}
 pub(crate) fn start(cx: &mut App, path: Option<PathBuf>) {
     let settings = path.as_deref().map(load).unwrap_or_default();
     cx.set_global(LanguageSetting::from_system(settings.language));
+    appearance::choose_color_scheme(cx, settings.color_scheme);
+    appearance::choose_theme(cx, settings.theme);
+    interface::set_dragged(cx, settings.side_panel);
     match path {
         Some(path) => cx.set_global(Store(path)),
         None => tracing::warn!("no place for application data; choices will not be kept"),
     }
 }
 
-/// Puts a language in force and keeps the choice. A choice that cannot be kept still holds until the
-/// application closes.
+/// Puts a language in force and keeps the choice.
 pub(crate) fn choose_language(cx: &mut App, language: LanguageChoice) {
     language::choose(cx, language);
+    keep(cx);
+}
+
+/// Puts a colour scheme in force and keeps the choice.
+pub(crate) fn choose_color_scheme(cx: &mut App, scheme: ColorScheme) {
+    appearance::choose_color_scheme(cx, scheme);
+    keep(cx);
+}
+
+/// Puts a theme in force and keeps the choice.
+pub(crate) fn choose_theme(cx: &mut App, theme: Theme) {
+    appearance::choose_theme(cx, theme);
+    keep(cx);
+}
+
+/// Keeps the width the side panel was dragged to, once the drag is over.
+pub(crate) fn keep_panel_width(cx: &App) {
+    keep(cx);
+}
+
+/// Writes the choices in force. A choice that cannot be kept still holds until the application
+/// closes.
+fn keep(cx: &App) {
     let Some(Store(path)) = cx.try_global::<Store>() else {
         return;
     };
-    if let Err(error) = save(path, &Settings { language }) {
+    let settings = Settings {
+        language: language::choice(cx),
+        color_scheme: appearance::color_scheme(cx),
+        theme: appearance::theme(cx),
+        side_panel: interface::dragged(cx),
+    };
+    if let Err(error) = save(path, &settings) {
         tracing::warn!(%error, "the choice could not be kept");
     }
 }
@@ -116,6 +186,8 @@ mod tests {
 
     use super::{Settings, load, save, start};
     use crate::actions::OpenSettings;
+    use crate::appearance::{self, ColorScheme, Theme};
+    use crate::interface::DraggedWidth;
     use crate::language::{self, LanguageChoice, LanguageSetting};
     use crate::shell::Shell;
 
@@ -151,6 +223,9 @@ mod tests {
 
     const RUSSIAN: Settings = Settings {
         language: LanguageChoice::Russian,
+        color_scheme: ColorScheme::Light,
+        theme: Theme::Nord,
+        side_panel: None,
     };
 
     #[test]
@@ -159,10 +234,39 @@ mod tests {
         let file = folder.file();
 
         for language in LanguageChoice::ALL {
-            save(&file, &Settings { language }).unwrap();
-            assert_eq!(load(&file), Settings { language });
+            for color_scheme in ColorScheme::ALL {
+                for theme in Theme::ALL {
+                    let settings = Settings {
+                        language,
+                        color_scheme,
+                        theme,
+                        side_panel: None,
+                    };
+                    save(&file, &settings).unwrap();
+                    assert_eq!(load(&file), settings);
+                }
+            }
         }
         assert_eq!(fs::read_dir(file.parent().unwrap()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn a_dragged_width_is_kept_and_forgotten() {
+        let folder = Folder::new("width");
+        let file = folder.file();
+        let dragged = Settings {
+            side_panel: Some(DraggedWidth {
+                width: 340,
+                from: 264,
+            }),
+            ..Settings::default()
+        };
+
+        save(&file, &dragged).unwrap();
+        assert_eq!(load(&file), dragged);
+        save(&file, &Settings::default()).unwrap();
+        assert_eq!(load(&file), Settings::default());
+        assert!(!fs::read_to_string(&file).unwrap().contains("side_panel"));
     }
 
     #[test]
@@ -189,7 +293,13 @@ mod tests {
     fn an_unknown_value_gives_the_default() {
         let folder = Folder::new("unknown");
 
-        for text in [r#"{"language": "de"}"#, r#"{"language": 7}"#] {
+        for text in [
+            r#"{"language": "de"}"#,
+            r#"{"language": 7}"#,
+            r#"{"appearance": "sepia"}"#,
+            r#"{"appearance": null}"#,
+            r#"{"theme": "solarized"}"#,
+        ] {
             assert_eq!(load(&folder.holding(text)), Settings::default(), "{text}");
         }
     }
@@ -205,7 +315,13 @@ mod tests {
         let stored: serde_json::Value = serde_json::from_str(&text).unwrap();
         assert_eq!(
             stored,
-            serde_json::json!({"version": 3, "language": "ru", "accent": "teal"})
+            serde_json::json!({
+                "version": 3,
+                "language": "ru",
+                "appearance": "light",
+                "theme": "nord",
+                "accent": "teal"
+            })
         );
     }
 
@@ -213,19 +329,34 @@ mod tests {
     fn a_choice_made_on_the_page_holds_in_the_next_run(cx: &mut TestAppContext) {
         let folder = Folder::new("next-run");
         let file = folder.file();
-        cx.update(|cx| start(cx, Some(file.clone())));
+        cx.update(|cx| {
+            crate::kit::init(cx);
+            start(cx, Some(file.clone()));
+        });
         let (_, window) = cx.add_window_view(|window, cx| Shell::new("0.1.0", window, cx));
-        window.simulate_resize(size(px(640.0), px(400.0)));
+        window.simulate_resize(size(px(1280.0), px(1000.0)));
         window.dispatch_action(OpenSettings);
 
-        let russian = window.debug_bounds("language-Russian").unwrap();
-        window.simulate_click(russian.center(), Modifiers::default());
+        for part in [
+            "language-field",
+            "language-Russian",
+            "settings-section-Appearance",
+            "scheme-Light",
+            "theme-Nord",
+        ] {
+            let bounds = window.debug_bounds(part).unwrap();
+            window.simulate_click(bounds.center(), Modifiers::default());
+        }
 
         assert_eq!(load(&file), RUSSIAN);
         window.update(|_, cx| {
             cx.set_global(LanguageSetting::default());
+            appearance::choose_color_scheme(cx, ColorScheme::System);
+            appearance::choose_theme(cx, Theme::Cronus);
             start(cx, Some(file.clone()));
             assert_eq!(language::choice(cx), LanguageChoice::Russian);
+            assert_eq!(appearance::color_scheme(cx), ColorScheme::Light);
+            assert_eq!(appearance::theme(cx), Theme::Nord);
         });
     }
 }

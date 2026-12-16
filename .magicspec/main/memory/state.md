@@ -1,6 +1,6 @@
 # State
 
-- Next: M4.T2
+- Next: none
 - Done: M1.T1 — ran and passed: first cargo build 303 s (exit 0), cargo tree -d shows one version of gpui and gpui_platform, fmt and clippy exit 0; cargo warns of three unused dependencies until the next tasks use them; no test, as the task states
 - Done: M1.T2 — ran and passed: cargo test logging 1 passed, fmt and clippy exit 0; the hook itself is not exercised by a real panic
 - Done: M1.T4 — ran and passed: 8 tests, one window titled Cronus 1280x800 at 100 % scaling, content all #0a0a0a in a picture of the real window, closed with exit 0 in under 0.1 s; rebuild after a one-line edit measured 43.8 s once, then 7.0, 6.4, 5.5 s; a real failed opening and other scalings not run
@@ -12,3 +12,13 @@
 - Done: M1.T5 — ran and passed: tests, clippy, the hit test over the logo, the empty strip and the buttons, maximise, minimise, close with exit 0, pictures of the real window at opening, smallest and maximised size; dragging by hand not tried
 - Done: M2.T2 — ran and passed: tests, and pictures of the real window with the logo, the open menu and the settings page
 - Done: M6.T2 — ran and passed: tests, and pictures of the real window with the menu and the settings page in English and Russian
+- Done: M7.T1 — ran and passed: 44 tests, among them the settings at both sizes and their sections; clippy exit 0; pictures of the real window in Russian, a placeholder section and the smallest size
+- Done: M4.T2 — ran and passed: 51 tests, clippy exit 0; pictures of the real window in the system, light and dark themes, the light one kept across a restart; following a change of the Windows theme while running not tried
+- Done: M5.T1 — ran and passed: 53 tests, fmt and clippy exit 0; pictures of the real window of each theme in dark and light and of the open language list, the theme kept across a restart; at the smallest size the themes are checked by a test only
+- Done: M5.T2 — ran and passed: 63 tests, clippy exit 0; pictures of the real window show each theme as a picture of the window in dark and in light
+- Done: M8.T1 — ran and passed: 63 tests, fmt and clippy exit 0; on the real window the file was written, changed, broken and put outside its ranges while running, and the edge was dragged; the two buttons and a double click on the real window not tried
+- Done: M9.T1 — ran and passed: 65 tests, fmt and clippy exit 0; on the real window the bars stay around the settings, Ctrl+comma opens them in the English and Russian layouts, F11 fills the screen and returns, Ctrl+Q ends with result 0, and the text is drawn in Geist; at the smallest size the change is checked by tests only
+- Done: M10.T1 — ran and passed: 70 tests, fmt and clippy exit 0; on the real window the lines stand in the dark and the light scheme, the bar drags the sections under a fixed way back and the page to the interface file, whose path is in JetBrains Mono, and at the smallest size the language list leaves both strips uncovered; following the keyboard is checked by a test only
+- Done: M11.T1 — ran and passed: 68 tests, fmt and clippy exit 0; on the real window the bar of GPUI Kit drags the sections and the page in the dark and the light scheme, the main view has no lines and the settings have them, Ctrl+comma and Ctrl+Q work; the first release build with the library took 413 s and the program grew from 15.6 to 20.5 MB; the library logs one warning at start
+- Done: M12.T1 — ran and passed: 70 tests, fmt and clippy exit 0; on the real window the symbols of the title strip stand within half a unit of its middle and the theme of the library follows the dark and the light scheme
+- Done: M12.T2 — ran and passed: on the real window the drop-down of the library chooses the language, Escape closes it and leaves the settings open, and at the smallest size it opens above its field, between the strips; keys are checked by a test only

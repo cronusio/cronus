@@ -112,7 +112,7 @@ impl VersionPanel {
     }
 
     fn check_button(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let palette = theme::palette();
+        let palette = theme::palette(cx);
         let hover = palette.hover;
         let available = self.state != State::Checking;
         let name = text(cx, Text::CheckNow);
@@ -127,7 +127,7 @@ impl VersionPanel {
             .justify_center()
             .items_center()
             .h(px(theme::MENU_ENTRY_HEIGHT))
-            .rounded(px(theme::PANEL_RADIUS))
+            .rounded(px(theme::panel_radius(cx)))
             .border(px(theme::LINE_THICKNESS))
             .border_color(palette.line)
             .focus_visible(move |style| style.border_color(palette.text_secondary))
@@ -145,7 +145,7 @@ impl VersionPanel {
         let State::Done(Outcome::Newer { page, .. }) = &self.state else {
             return None;
         };
-        let palette = theme::palette();
+        let palette = theme::palette(cx);
         let page = page.clone();
         let name = text(cx, Text::ReleaseNotes);
 
@@ -167,7 +167,7 @@ impl VersionPanel {
     }
 
     fn panel(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let palette = theme::palette();
+        let palette = theme::palette(cx);
 
         div()
             .id("version-panel")
@@ -178,17 +178,17 @@ impl VersionPanel {
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .absolute()
             .right(px(theme::PANEL_PADDING))
-            .bottom(px(theme::STATUS_BAR_HEIGHT))
+            .bottom(px(theme::status_bar_height(cx)))
             .w(px(theme::VERSION_PANEL_WIDTH))
             .flex()
             .flex_col()
             .gap(px(theme::PANEL_PADDING))
             .p(px(theme::STATUS_BAR_PADDING))
-            .rounded(px(theme::PANEL_RADIUS))
+            .rounded(px(theme::panel_radius(cx)))
             .border(px(theme::LINE_THICKNESS))
             .border_color(palette.line)
             .bg(palette.surface)
-            .text_size(px(theme::TEXT_SMALL))
+            .text_size(px(theme::text_small(cx)))
             .text_color(palette.text_primary)
             .child(div().font_weight(FontWeight::SEMIBOLD).child("Cronus"))
             .child(div().text_color(palette.text_secondary).child(format!(
@@ -236,7 +236,7 @@ impl VersionPanel {
 
 impl Render for VersionPanel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let hover = theme::palette().hover;
+        let hover = theme::palette(cx).hover;
         let layer = self.open.then(|| self.layer(window, cx));
 
         div()

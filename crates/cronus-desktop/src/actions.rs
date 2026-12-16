@@ -2,4 +2,7 @@
 
 use gpui::actions;
 
-actions!(cronus, [OpenSettings, CloseSettings, Quit]);
+actions!(
+    cronus,
+    [OpenSettings, CloseSettings, Quit, ToggleFullScreen]
+);

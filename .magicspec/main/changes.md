@@ -32,3 +32,168 @@
 - Built by: M4, M6
 - Evidence: the documents name one settings page with appearance and colour scheme, and no language
 - Why: the person works in more than one language, and what differs between projects is set for each project
+
+## C4 — The settings take the window, with their sections at the side
+
+- Source: request of the user, 2026-12-16: make the application settings with a side panel, in the form of a sketch they keep
+- Kind: revision
+- Status: placed
+- Affects: settings.1, settings.6, shell.5, design.1, design.3, settings.b1, settings.b6
+- Changes: settings.1 — the settings take the whole window, with a strip of their own; settings.6 — new, the side panel and its sections, only the general one built; shell.5 — the content area holds nothing; design.1 — card, selected and text faint; design.3 — sizes of the side panel and of a page
+- Built by: M7
+- Evidence: settings.1 puts one page in the content area with the title strip and the status bar around it
+- Why: the person wants to see and judge the whole of the settings before the sections are built
+
+## C5 — The theme is chosen in the appearance section
+
+- Source: request of the user, 2026-12-16: make the themes in the appearance section, taking other applications as further examples
+- Kind: revision
+- Status: placed
+- Affects: settings.2, settings.6, design.1, design.b1
+- Changes: settings.2 — the choice stands in the appearance section as three small pictures of the window; settings.6 — the appearance section is built too; design.1 — on danger; design.b1 — the variant in use follows the choice
+- Built by: M4
+- Evidence: settings.6 says that only the general section holds anything
+- Why: the settings now have a place of their own for the appearance
+
+## C6 — Colour scheme and themes by their names, the language from a list
+
+- Source: request of the user, 2026-12-16: make the colour schemes, name these sections as a reference application does, round the dark picture, and make the choice of a language a drop-down list, since there will be many
+- Kind: revision
+- Status: placed
+- Affects: P11, settings.2, settings.3, settings.5, settings.6, design.1, design.4, design.6, design.b1, design.b2, design.b3, settings.b2, settings.b3, settings.b4, settings.b5
+- Changes: P11 — a colour scheme and a theme; settings.2 — light, dark or system is called the colour scheme, and each picture keeps its rounded corners; settings.3 — the named sets of colours are called themes and are shown as cards; settings.5 — a list that opens; settings.6 — what the appearance section holds; design.1 — accent; design.4 — the colours it is computed against; design.6 — the name; design.b1 and design.b2 — the colours live in `palettes`; design.b3, settings.b2 and settings.b3 — `Theme` and `ColorScheme`; settings.b4 — what is kept; settings.b5 — the list
+- Built by: M5
+- Evidence: settings.3 names the sets of colours colour schemes, settings.2 calls light or dark the theme, and settings.5 offers the languages in a row
+- Why: the words are to mean what the person knows them to mean, and a row does not hold many languages
+
+## C7 — A theme is shown by a picture of the window
+
+- Source: request of the user, 2026-12-16: the themes as blocks like those of the colour scheme, not circles
+- Kind: revision
+- Status: placed
+- Affects: settings.3, settings.b3
+- Changes: settings.3 and settings.b3 — a small picture of the window in the theme in place of the two dots
+- Built by: M5
+- Evidence: settings.3 shows the colours of the two variants of a theme
+- Why: a picture shows what a theme does to the window, and two dots do not
+
+## C8 — An interface file set by hand, and a side panel whose width is dragged
+
+- Source: request of the user, 2026-12-16: a configuration of the interface with keys and values that can be changed by hand, such as the rounding of boxes from 0 to 10 and a side panel at the left or right between a narrowest and a widest width; in the RON format with comments in English
+- Kind: addition
+- Status: placed
+- Affects: P16, settings.7, settings.8, design.2, design.3, design.b1, settings.b4, settings.b7, settings.b8, shell.b6
+- Changes: P16 — new; settings.7 and settings.8 — new, the file and the width of the panel; design.2 and design.3 — the values are those until the file says otherwise, and a card has corners of 10 units; design.b1 — the sizes the file sets are functions; settings.b4 — the dragged width is kept; settings.b7 and settings.b8 — new; shell.b6 — the height of the strip
+- Built by: M8
+- Evidence: every size of the interface is a constant, and the side panel has one width at one side
+- Why: the person wants to shape the interface without a new build
+
+## C9 — The bars stay around the settings
+
+- Source: request of the user, 2026-12-16: the status bar, like the bar at the top, is seen in every state
+- Kind: revision
+- Status: placed
+- Affects: settings.1, settings.b1, shell.5
+- Changes: settings.1 and settings.b1 — the settings show between the title strip and the status bar and have no strip of their own; shell.5 — the content area shows the settings
+- Built by: M9
+- Evidence: settings.1 gives the settings the whole window, over the status bar
+- Why: the bars belong to the application and not to one view
+
+## C10 — Keyboard shortcuts
+
+- Source: request of the user, 2026-12-16: keyboard shortcuts, after the examples of other applications
+- Kind: revision
+- Status: placed
+- Affects: P17, shell.10, shell.13, shell.b7, shell.b11
+- Changes: P17 — new; shell.13 and shell.b11 — new, the combinations and their binding; shell.10 and shell.b7 — the menu states the keys, and full screen works
+- Built by: M9
+- Evidence: shell.10 says that no entry states a keyboard shortcut
+- Why: what is used often is reached without the pointer
+
+## C11 — The font and the text sizes of a reference application
+
+- Source: request of the user, 2026-12-16: the fonts and their sizes as in a reference application, everywhere, the status bar included, with a free analogue if its font is not free
+- Kind: revision
+- Status: placed
+- Affects: design.2, design.3, design.b1, design.b4, settings.7
+- Changes: design.2 — Geist and a size for each use of text; design.3 — the text sizes of a page move to design.2; design.b1 and design.b4 — the sizes and the font in the code; settings.7 — an empty font family is Geist
+- Built by: M9
+- Evidence: design.2 uses the font of the operating system, with 12 units in the status bar
+- Why: the text is to read as it does in an application the person knows
+
+## C12 — A monospaced font for code
+
+- Source: request of the user, 2026-12-16: a monospaced font for code, JetBrains Mono if it can be used, else a free one like it
+- Kind: revision
+- Status: placed
+- Affects: design.2, design.b1, design.b4, settings.7, settings.b7
+- Changes: design.2 and design.b4 — JetBrains Mono for code and paths; design.b1 — its size; settings.7 and settings.b7 — its family and size are set in the interface file
+- Built by: M10
+- Evidence: design.2 declares one font, for all text
+- Why: code is read character by character
+
+## C13 — Lines set the strips off, and the strips are always seen
+
+- Source: request of the user, 2026-12-16: horizontal separators between the upper and the lower bar, taking the settings window as the example, and for the future the bars are seen in every state, under any modal window as well
+- Kind: revision
+- Status: placed
+- Affects: shell.6, shell.9, shell.14, design.5, shell.b4, shell.b12
+- Changes: shell.6, shell.9 and design.5 — a thin line between each strip and the content area; shell.14 — new, nothing covers the strips; shell.b4 — the lines belong to the content area; shell.b12 — new, what is laid over the window is fitted between the strips
+- Built by: M10
+- Evidence: design.5 says that no line separates the three areas
+- Why: the strips are to read as the frame of the application, whatever is open
+
+## C14 — Long lists show a bar, and their head stays
+
+- Source: request of the user, 2026-12-16: a scroll bar for the side panel, with the way back and the search fixed above, and the same in what is built later
+- Kind: revision
+- Status: placed
+- Affects: design.7, design.b5, settings.6, settings.b1
+- Changes: design.7 and design.b5 — new, scrolling lists and their bar; settings.6 and settings.b1 — the way back and the search stand above the scrolling sections
+- Built by: M10
+- Evidence: settings.6 lists the way back and the search with the sections, and nothing shows that the panel scrolls
+- Why: what leads out must stay at hand, and a list must say that there is more of it
+
+## C15 — Lines only around a view over the main one
+
+- Source: request of the user, 2026-12-16: the separators are not there by default, they appear when windows like the settings are open
+- Kind: revision
+- Status: placed
+- Affects: shell.6, shell.9, design.5, shell.b4
+- Changes: design.5, shell.6 and shell.9 — the main view is one surface with the strips, and a view over it is set off by lines; shell.b4 — the lines come with such a view
+- Built by: M11
+- Evidence: design.5 sets the strips off in every state
+- Why: the line is there to tell a view from the frame around it
+
+## C16 — The scroll bar is the one of GPUI Kit
+
+- Source: request of the user, 2026-12-16: take GPUI Kit in and replace the scroll bar with its one
+- Kind: revision
+- Status: placed
+- Affects: design.b5, design.b6
+- Changes: design.b6 — new, the one module that names the library; design.b5 — its bar in place of the own one
+- Built by: M11
+- Evidence: design.b5 paints the bar itself, while the project is built on GPUI Kit
+- Why: controls of the library are not written a second time
+
+## C17 — The list of languages is the drop-down of GPUI Kit
+
+- Source: request of the user, 2026-12-16: move the list of languages to GPUI Kit
+- Kind: revision
+- Status: placed
+- Affects: design.b6, settings.b5
+- Changes: design.b6 — the module dresses the drop-down, keeps the theme of the library in step with ours and carries its pictures; settings.b5 — the field of the library in place of the own one
+- Built by: M12
+- Evidence: the list of languages was drawn and moved by a module of the product, while the project is built on GPUI Kit
+- Why: controls of the library are not written a second time
+
+## C18 — Symbols stand in the middle, and back arrows have one shape
+
+- Source: request of the user, 2026-12-16: centre the top strip, and give the arrows of the strip and of the settings one style, with a shaft, while menus keep chevrons
+- Kind: addition
+- Status: placed
+- Affects: design.8, design.b7
+- Changes: design.8 — new, where a symbol stands and which arrow means what; design.b7 — new, the one place that draws a symbol
+- Built by: M12
+- Evidence: in a picture of the real window the symbols of the title strip stood one and a half units above the middle, and the way back of the settings was a chevron beside an arrow with a shaft in the strip
+- Why: the frame of the window has to look even

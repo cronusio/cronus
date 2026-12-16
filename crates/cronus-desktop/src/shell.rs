@@ -8,10 +8,15 @@ use gpui::{
     Window, WindowBounds, WindowHandle, WindowOptions, div, px, size,
 };
 
-use crate::actions::{CloseSettings, OpenSettings, Quit};
+use crate::actions::{CloseSettings, OpenSettings, Quit, ToggleFullScreen};
+use crate::appearance;
+use crate::fonts;
+use crate::interface;
+use crate::kit;
 use crate::main_menu::MainMenu;
 use crate::settings;
 use crate::settings_page::SettingsPage;
+use crate::shortcuts;
 use crate::status_bar::StatusBar;
 use crate::theme;
 use crate::title_strip::TitleStrip;
@@ -26,13 +31,14 @@ const OPENING_SIZE: (f32, f32) = (1280.0, 800.0);
 /// Width and height the window cannot be made smaller than.
 const SMALLEST_SIZE: (f32, f32) = (640.0, 400.0);
 
-/// What the main window shows: the title strip, the content area and the status bar.
+/// What the main window shows: the title strip, the content area, which may hold the settings, and
+/// the status bar.
 pub(crate) struct Shell {
     version: SharedString,
     version_panel: Entity<VersionPanel>,
     focus: FocusHandle,
     menu: Entity<MainMenu>,
-    /// The page open in the content area; without one the area is empty.
+    /// The settings while they are open; without them the main view shows.
     settings: Option<Entity<SettingsPage>>,
 }
 
@@ -40,6 +46,13 @@ impl Shell {
     pub(crate) fn new(version: &str, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
+
+        appearance::follow_system(cx, window.appearance());
+        window
+            .observe_window_appearance(|window, cx| {
+                appearance::follow_system(cx, window.appearance());
+            })
+            .detach();
 
         let version = SharedString::from(version.to_owned());
 
@@ -53,8 +66,10 @@ impl Shell {
     }
 
     fn open_settings(&mut self, _: &OpenSettings, window: &mut Window, cx: &mut Context<Self>) {
+        // A shortcut reaches here with the menu still open.
+        self.menu.update(cx, |menu, cx| menu.dismiss(cx));
         if self.settings.is_none() {
-            let page = cx.new(SettingsPage::new);
+            let page = cx.new(|cx| SettingsPage::new(window, cx));
             window.focus(&page.read(cx).focus.clone(), cx);
             self.settings = Some(page);
             cx.notify();
@@ -85,30 +100,53 @@ impl Shell {
 
 impl Render for Shell {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        div()
+        let mut window = div()
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::open_settings))
             .on_action(cx.listener(Self::close_settings))
             .on_action(cx.listener(|_, _: &Quit, _, cx| cx.quit()))
+            .on_action(cx.listener(|_, _: &ToggleFullScreen, window, _| window.toggle_fullscreen()))
             .on_key_down(cx.listener(Self::key_down))
             .flex()
             .flex_col()
             .size_full()
-            // One colour from the top edge to the bottom: the three areas draw none of their own.
-            .bg(theme::palette().ground)
+            // One colour from the top edge to the bottom.
+            .bg(theme::palette(cx).ground);
+        window = window.font_family(interface::text_font(cx));
+
+        // The strips stand around whatever the content area holds. Whatever is laid over the window
+        // belongs in here, so that the strips stay in sight.
+        let mut content = div()
+            .debug_selector(|| "content".into())
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h_0();
+        // A view that takes the content area over the main view is set off from the strips; the
+        // main view is one surface with them.
+        if let Some(page) = self.settings.clone() {
+            content = content
+                .child(separator("line-top", cx))
+                .child(div().flex_1().min_h_0().child(page))
+                .child(separator("line-bottom", cx));
+        }
+        window
             .child(TitleStrip::new(self.menu.clone()))
-            .child(
-                div()
-                    .debug_selector(|| "content".into())
-                    .flex_1()
-                    .min_h_0()
-                    .children(self.settings.clone()),
-            )
+            .child(content)
             .child(StatusBar::new(
                 self.version.clone(),
                 self.version_panel.clone(),
             ))
     }
+}
+
+/// A line across the window. Tests find it by `name`.
+fn separator(name: &'static str, cx: &App) -> impl IntoElement + use<> {
+    div()
+        .debug_selector(move || name.into())
+        .flex_none()
+        .h(px(theme::LINE_THICKNESS))
+        .bg(theme::palette(cx).line)
 }
 
 /// How the main window opens: without the system's title bar, in the middle of the display.
@@ -134,7 +172,12 @@ pub(crate) fn window_options(cx: &App) -> WindowOptions {
 
 /// Opens the main window and brings the application to the front.
 pub(crate) fn open_main_window(cx: &mut App) -> Task<gpui::Result<WindowHandle<Shell>>> {
+    kit::init(cx);
+    // Before the interface file, which may name a font.
+    fonts::load(cx);
+    shortcuts::bind(cx);
     settings::start(cx, settings::default_path());
+    interface::start(cx, interface::default_path());
     updates::start(cx, Arc::new(updates::GitHub));
     let opening = cx.open_window(window_options(cx), |window, cx| {
         cx.new(|cx| Shell::new(env!("CARGO_PKG_VERSION"), window, cx))
@@ -151,6 +194,8 @@ mod tests {
     use gpui::{Bounds, TestAppContext, point, px, size};
 
     use super::{Shell, WINDOW_TITLE, window_options};
+    use crate::actions::OpenSettings;
+    use crate::shortcuts;
 
     #[gpui::test]
     fn the_content_lies_between_the_two_strips_at_every_size(cx: &mut TestAppContext) {
@@ -174,6 +219,50 @@ mod tests {
                 ))
             );
         }
+    }
+
+    #[gpui::test]
+    fn the_keys_open_the_settings_and_fill_the_screen(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            crate::kit::init(cx);
+            shortcuts::bind(cx);
+        });
+        let (_, window) = cx.add_window_view(|window, cx| Shell::new("0.1.0", window, cx));
+
+        window.simulate_keystrokes("f11");
+        window.update(|window, _| assert!(window.is_fullscreen()));
+        window.simulate_keystrokes("f11");
+        window.update(|window, _| assert!(!window.is_fullscreen()));
+
+        window.simulate_keystrokes("ctrl-,");
+        assert!(window.debug_bounds("settings-page").is_some());
+        window.simulate_keystrokes("escape");
+
+        // With the menu open the keys still reach the settings, and the menu goes.
+        let menu = window.debug_bounds("menu-button").unwrap();
+        window.simulate_click(menu.center(), gpui::Modifiers::default());
+        window.dispatch_action(OpenSettings);
+        assert!(window.debug_bounds("menu-panel").is_none());
+        assert!(window.debug_bounds("settings-page").is_some());
+    }
+
+    #[gpui::test]
+    fn lines_set_the_strips_off_only_around_a_view_over_the_main_one(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            crate::kit::init(cx);
+            shortcuts::bind(cx);
+        });
+        let (_, window) = cx.add_window_view(|window, cx| Shell::new("0.1.0", window, cx));
+        let lines = |window: &mut gpui::VisualTestContext| {
+            ["line-top", "line-bottom"].map(|line| window.debug_bounds(line).is_some())
+        };
+        assert_eq!(lines(window), [false, false]);
+
+        window.dispatch_action(OpenSettings);
+        assert_eq!(lines(window), [true, true]);
+
+        window.simulate_keystrokes("escape");
+        assert_eq!(lines(window), [false, false]);
     }
 
     #[gpui::test]
