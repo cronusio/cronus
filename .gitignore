@@ -1,111 +1,55 @@
-# Dotenv files (local secrets — never commit)
+# Local secrets: never commit
 .env*
-!.env.example
+!.env*.example
 
-# IDE
+# Build outputs at any depth
+# (Cargo.lock is committed)
+target/
+dist/
+coverage/
+*.rs.bk
+*.pdb
+*.stackdump
+
+# Temporary files, logs and editor backups
+tmp/
+temp/
+.cache/
+*.log
+*.pid
+*.tmp
+*.bak
+*.*~*
+
+# IDE and operating system
 .vscode/
 .idea/
-
-# OS generated files
 .DS_Store
-.DS_Store?
 ._*
 .Spotlight-V100
 .Trashes
-ehthumbs.db
 Thumbs.db
+ehthumbs.db
 
-# Logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# Runtime data
-pids
-*.pid
-*.seed
-*.pid.lock
-
-# Coverage directory
-coverage/
-
-# Temporary folders and files
-tmp/
-temp/
-cache/
-*cache/
-.references/
-.playwright*/
-*.*~*
-
-# Build outputs
-dist/
-build/
-*.min.js
-*.min.css
-
-# Rust / Cargo (crates/*, apps/desktop/tauri)
-target/
-debug/
-**/*.rs.bk
-*.pdb
-*.stackdump
-# Note: IS committed (workspace ships binaries — reproducible builds).
-#Cargo.lock
-
-# Node / pnpm (packages/*, apps/*)
-node_modules/
-.pnpm-store/
-.npm/
-*.tsbuildinfo
-# Note: IS committed (reproducible installs).
-#pnpm-lock.yaml
-
-# Vite
-.vite/
-*.timestamp-*.mjs
-
-# Tauri (apps/desktop/tauri)
-**/tauri/gen/
-# tauri/target is covered by `target/` above.
-# Signing keys — never commit.
-*.keystore
-*.jks
-*.p12
-
-# fallow (codebase intelligence) — ignore local cache only; fallow-baselines/ ARE committed.
-.fallow/
-
-# Editor backup files
-*.bak
-*.tmp
-
-# Local settings
-*/settings.json
-*/settings.*.json
-
-# Agents
-CLAUDE.md
+# Agent tools: local settings, instruction mirrors and installed skills stay out;
+# CLAUDE.md, the engine settings and the project's own cronus-* skills are committed
+/.*/settings*.json
+!/.magicspec/settings.json
 GEMINI.md
 CODEX.md
 QWEN.md
 copilot-instructions.md
-/.*/settings*.json
-
-# Skills: .agents/ is the only committed copy. The links agents-init makes in the
-# agent directories are kept out of git status locally, in .git/info/exclude.
 /.*/skills/*
-!/.agents/skills/release
-!/.agents/skills/repo-steward
-# !/.agents/skills/agents-init
+!/.*/skills/cronus-release
+!/.*/skills/cronus-repo-steward
 
-# SDD engine
-/.magic/
-/.*/skills/magic-*/
-/.*/*/magic*.md
-
-# SDD generated artifacts, rebuilt on demand by the engine (the rest of .design/ is shared)
-/.design/*graph*.*
-/.design/*cache*/
-/.design/wiki/
+# >>> magicspec (managed by init; rewritten on every run) >>>
+/.claude/skills/magicspec
+/.claude/rules/magicspec.md
+/.magicspec/.graph/
+/.magicspec/.cache/
+/.magicspec/CONTEXT.md
+/.magicspec/*/CONTEXT.md
+/.magicspec/**/*.lock
+/.magicspec/**/*.tmp
+# <<< magicspec <<<

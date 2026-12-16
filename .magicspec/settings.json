@@ -1,0 +1,44 @@
+{
+  "finalization": {
+    "enabled": true,
+    "autoBump": true,
+    "autoChangelog": true,
+    "versionPath": ".magicspec/.version",
+    "changelogPath": "CHANGELOG.md"
+  },
+  "feedback": {
+    "channel": "full"
+  },
+  "memory": {
+    "embeddings": null
+  },
+  "bloat": {
+    "spec": {
+      "soft": 300,
+      "hard": 500
+    },
+    "task": {
+      "soft": 250,
+      "hard": 400
+    },
+    "doc": {
+      "soft": 30,
+      "hard": 60
+    }
+  },
+  "checks": {
+    "drift": true,
+    "resume": true,
+    "decisionAutonomy": true,
+    "replan": true
+  },
+  "checkpoints": {
+    "enabled": true
+  },
+  "graph": {
+    "autoRefresh": true
+  },
+  "nextSteps": {
+    "beside": true
+  }
+}
