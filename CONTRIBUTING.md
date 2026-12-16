@@ -1,80 +1,66 @@
 # Contributing
 
-Thank you for considering contributing to this project!
+Thank you for your interest in Cronus.
+
+The project is at an early stage and its architecture is still being shaped. Please open an issue to discuss a change before you start working on it.
 
 ## Code of Conduct
 
-By participating, you agree to uphold a respectful and inclusive environment.
+By participating, you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-## How to Contribute
+## Reporting Bugs and Suggesting Features
 
-### Reporting Bugs
-
-Before submitting a bug report:
-
-- Check the [issue tracker](../../issues) to see if it has already been reported.
-- Collect information: OS, version, steps to reproduce, expected vs actual behavior.
-
-Open an issue using the **Bug Report** template.
-
-### Suggesting Features
-
-Open an issue using the **Feature Request** template and describe:
-
-- The problem you're trying to solve.
-- Your proposed solution.
-- Alternatives you've considered.
-
-### Submitting Pull Requests
-
-1. **Fork** the repository and create your branch from `main` (or `master`).
-2. **Name your branch** following the convention: `type/short-description`
-   - `feat/add-login` — new feature
-   - `fix/null-pointer` — bug fix
-   - `docs/update-readme` — documentation only
-   - `chore/update-deps` — maintenance
-3. **Write tests** for your changes where applicable.
-4. **Ensure** all existing tests and linters pass.
-5. **Commit** using [Conventional Commits](https://www.conventionalcommits.org/):
-
-   ```
-   feat: add user authentication
-   fix: resolve nil pointer in parser
-   docs: update installation guide
-   ```
-
-6. **Open a Pull Request** against the `main` branch using the PR template.
+Check the [issue tracker](https://github.com/cronusio/cronus/issues) first, then use the **Bug Report** or **Feature Request** template. Report security problems privately, as described in [SECURITY.md](SECURITY.md).
 
 ## Development Setup
 
+Requirements:
+
+- Windows
+- The latest stable Rust, installed with [rustup](https://rustup.rs)
+- MSVC C++ build tools and a Windows SDK, needed by GPUI
+
 ```sh
-# 1. Clone your fork
-git clone https://github.com/<your-username>/<repo>.git
-cd <repo>
-
-# 2. Install dependencies
-# [ADD STACK-SPECIFIC INSTRUCTIONS HERE]
-
-# 3. Copy environment variables
-cp .env.example .env
-
-# 4. Run tests
-# [ADD STACK-SPECIFIC TEST COMMAND HERE]
+git clone https://github.com/<your-username>/cronus.git
+cd cronus
 ```
+
+There is no code in the repository yet. Once the Cargo workspace is added, the checks are:
+
+```sh
+cargo fmt --all
+cargo clippy --all-targets -- -D warnings
+cargo test
+```
+
+## Architecture Principles
+
+- The core stays small. A new feature is a plugin unless it cannot work as one.
+- Domain logic does not depend on the interface: the desktop application and the CLI call the same code.
+- User data stays on the device unless the user decides otherwise.
 
 ## Coding Standards
 
-- All code, identifiers, comments, and documentation must be in **English**.
-- Follow the existing code style and formatting.
-- Keep commits atomic and focused on a single concern.
-- Update relevant documentation alongside code changes.
+- Code, identifiers, comments, documentation and commit messages are in English.
+- No `unwrap()` or `panic!()` on production paths.
+- Every feature and fix comes with tests.
+- Add a third-party crate only when it is justified, and say why in the pull request.
+- Never commit secrets.
 
-## Review Process
+## Pull Requests
 
-- A maintainer will review your PR within a reasonable timeframe.
-- Address review feedback by pushing new commits (do not force-push during review).
-- Once approved, a maintainer will merge the PR.
+1. Fork the repository and branch from `master`. Name the branch `type/short-description`, for example `feat/project-tabs`.
+2. Keep the change small and focused on one concern.
+3. Write commit messages in the [Conventional Commits](https://www.conventionalcommits.org/) style.
+4. Update the documentation and `CHANGELOG.md` when users can notice the change.
+5. Open the pull request against `master` using the template.
+
+A maintainer reviews every pull request. Address feedback with new commits and do not force-push during review.
+
+## Writing Plugins
+
+_To be written when the plugin interface exists._
 
 ## License
 
-By contributing, you agree that your contributions will be licensed under the same license as this project. See [LICENSE](LICENSE) for details.
+Your contributions are licensed under the [MIT License](LICENSE).

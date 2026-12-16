@@ -1,0 +1,53 @@
+# Agent Instructions
+
+Cronus is a desktop workspace for projects, written in Rust with a GPUI interface. A thin trunk opens projects and shows their files; almost every feature, the AI harness included, is a plugin.
+
+The project restarted from an empty repository. Decisions below are current; anything not listed here is open and is decided with the user when it comes up.
+
+## Previous Generation
+
+The `legacy/v0` branch holds the earlier code and specifications (locally, the `../cronus-legacy` checkout). The specifications are valuable: read the ones for an area before designing it. They describe a different architecture, so take ideas and rules from them, and do not copy them or the code as they are.
+
+## Stack and Scope
+
+- Rust, latest stable. GPUI for the desktop interface, with GPUI Kit and a Cronus theme. Keep the component library behind our own layer so it can be replaced.
+- GPUI versions are not frozen: upgrade when a release appears and adapt our code.
+- First stage: desktop, Windows only. Do not add Tauri, TypeScript or another GUI toolkit.
+- Every mechanic is also designed for the CLI: `cronus <group> <verb> [--flags]`. No TUI yet, but leave room for one.
+- Nodus is frozen.
+
+## Architecture
+
+- **Trunk**: window, menu, project tabs, status bar, settings, file tree and read-only file preview.
+- **Plugins**: everything else, such as AI connections, MCP, cloud accounts, the harness, editor, git and terminal. Our plugins are Rust and GPUI and are built with the application. Third-party plugins are Rust only and will later run in a WASM sandbox. Both share one manifest and permission model.
+- A plugin marketplace is a separate, later project. Plugin identity, versioning and permissions must allow for it from the start.
+- **One source of truth**: domain logic is callable without GPUI. The interface and the CLI are thin bindings over it.
+- **Local-first**: user data stays on the device unless the user authorizes sending it.
+
+## Interface Layers
+
+Each layer nests inside the previous one, and plugins add to a layer in its own place.
+
+1. **Building**: application logo, menu, window controls and status bar.
+2. **Floors**: tabs, one per project workspace. The first, pinned tab is the home workspace.
+3. **Side menu**: the features of the current workspace.
+4. **Sub-tabs**: views inside one feature, only where it needs them.
+
+## How We Work
+
+- **Micro-doses**: make one small visible change, build it, show it, and wait for the user's reaction before the next. Never batch several changes into one delivery.
+- The user judges the interface by using it, so a change is delivered runnable.
+- Specifications are kept with MagicSpec in `.magicspec/`. The engine is temporary scaffolding: the product never depends on it and product files never refer to it.
+- The engine folder is a link into the MagicSpec repository. Do not edit it unless asked, and never delete the link recursively.
+
+## Rust Standards
+
+- Idiomatic, small and well-named modules; dependencies point inward.
+- Add a third-party crate only when it is justified.
+- No `unwrap()` or `panic!()` on production paths.
+- Every feature and fix has tests. Performance-critical code has benchmarks.
+- Log with `tracing`. Never log secrets or write them to tracked files.
+
+## Done
+
+A change is done when `cargo fmt --all`, `cargo clippy --all-targets -- -D warnings` and `cargo test` pass, new behavior is covered by tests, and the user has seen it.
