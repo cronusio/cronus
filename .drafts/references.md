@@ -200,6 +200,14 @@
 - <https://github.com/AppFlowy-IO/AppFlowy>
 - <https://github.com/vava-nessa/free-coding-models>
 - <https://github.com/fujiapple852/trippy>
+- <https://github.com/gitbutlerapp/gitbutler>
+- <https://github.com/mksglu/context-mode>
+- <https://github.com/blader/humanizer>
+- <https://github.com/pierridotite/web-agent-testers>
+- <https://github.com/wespreadjam/openaeo>
+- <https://github.com/dmitribogatenkov/briefproof>
+- <https://github.com/BitterSecurity/Decepticon>
+- <https://github.com/netbox-community/netbox>
 
 ## Skills & MCP
 
@@ -216,6 +224,10 @@
 - <https://github.com/gamedev-skills/awesome-gamedev-agent-skills>
 - <https://github.com/nexu-io/opengame>
 - <https://github.com/WhiteTowerAI/ohmygame>
+
+## 3D
+
+- <https://github.com/wrong-nebula/sculta>
 
 ## Video
 
@@ -252,7 +264,6 @@
 ### Examples GUI
 
 - <https://github.com/hoppscotch/hoppscotch>
-- <https://github.com/gitbutlerapp/gitbutler>
 - <https://github.com/spacedriveapp/spacedrive>
 - <https://github.com/CapSoftware/Cap>
 - <https://github.com/janhq/jan>
