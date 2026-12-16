@@ -1,0 +1,48 @@
+# Cronus
+
+## Purpose
+
+A desktop workspace for a person who runs several projects at once and wants them in one place instead of many separate tools.
+It is built from a thin base application that almost every later capability joins as a plugin.
+This version holds the first visible part of the base: the main window with its title strip and status bar, and the settings of its appearance.
+
+## Scope
+
+- P1 In (must): open one main window that looks like Cronus and closes cleanly → shell, design
+- P2 In (must): show a status bar along the bottom of the main window, with the version of the product → shell, design (rev 2, C1)
+- P3 Out: in this version the window has no project tabs, no files and no plugins (rev 2, C1)
+- P4 Out: in the first stage the product runs on no operating system other than Windows
+- P10 In (must): the window draws its own title strip with the logo, the main menu, back and forward, and the window buttons → shell, design (rev 1, C1)
+- P11 In (must): choose a light, dark or system appearance and a colour scheme in the application settings → settings, design (rev 2, C3)
+- P12 In (should): see details of the running version, and of a newer one, from the status bar → shell (rev 1, C1)
+- P15 In (must): choose the language of the interface in the application settings → settings, language (rev 1, C3)
+
+## Glossary
+
+- term:window — the main window of the product, the one area of the screen that Cronus owns
+- term:bar — the status bar: the strip along the bottom edge of the window that belongs to the whole application and not to one project
+- term:content — the content area: everything between the title strip and the status bar
+- term:strip — the title strip: the strip along the top edge of the window that the product draws itself
+- term:scheme — a colour scheme: a named set of colours in a dark and a light variant
+
+## Components
+
+| Key | Kind | Responsibility (one line) | Depends on |
+| --- | --- | --- | --- |
+| design | code | The one place where the colours, text styles and sizes of the interface are defined | — |
+| shell | code | The main window: its opening and closing, the title strip, the content area and the status bar | design |
+| settings | code | The settings page of the application and the choices it keeps: appearance, colour scheme and language | design, shell |
+| language | code | The texts of the interface in each language, and which language is in use | — |
+
+## Cross-cutting decisions
+
+- P5 What the product decides and computes can be used without its interface; the interface only shows it and passes on what the person does — Why: the same operation is later offered on the command line
+- P6 The interface shows only what is true now: a value that is not known is left out, never filled with a sample or a guess — Why: a status that may be invented cannot be relied on
+- P7 Nothing is sent outside the device unless the person has allowed it — Why: the person's data belongs to the person
+- P14 Settings have two levels: those of the application, for the whole of Cronus, and those of one project, which hold for that project alone and arrive with projects — Why: what suits one project must not change the others (rev 1, C3)
+
+## External needs
+
+- P8 Needs: a window with drawing, text and a description for assistive technology — for design, shell
+- P9 Needs: a structured log of what the program does and why it failed — for shell
+- P13 Needs: the list of published releases of the product, read over the network (rev 1, C1) — for shell

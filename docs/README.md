@@ -24,7 +24,13 @@ _To be written._
 
 ## Building from Source
 
-_To be written once the code is in the repository. See the [contributing guide](https://github.com/cronusio/cronus/blob/master/CONTRIBUTING.md) for the requirements._
+Install the requirements listed in the [contributing guide](https://github.com/cronusio/cronus/blob/master/CONTRIBUTING.md), then run this in a clone of the repository:
+
+```sh
+cargo run -p cronus-desktop
+```
+
+It opens a window with its own title strip, a main menu and a status bar that shows the version.
 
 ## Links
 

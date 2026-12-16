@@ -4,7 +4,7 @@ A desktop workspace for your projects, written in Rust with [GPUI](https://crate
 
 ## Project Status
 
-Early development. Cronus has been restarted from an empty repository, and there is nothing to install yet. The previous generation is kept on the [`legacy/v0`](https://github.com/cronusio/cronus/tree/legacy/v0) branch.
+Early development. Cronus has been restarted from an empty repository. It currently opens a window with its own title strip, a main menu and a status bar, and there is nothing to install yet. The previous generation is kept on the [`legacy/v0`](https://github.com/cronusio/cronus/tree/legacy/v0) branch.
 
 ## The Idea
 
@@ -26,7 +26,7 @@ _Coming with the first visible builds._
 
 ## Installation
 
-_No releases yet._
+_No releases yet._ To try the current state, build it from source as described in [CONTRIBUTING.md](CONTRIBUTING.md#development-setup).
 
 ## Usage
 

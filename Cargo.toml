@@ -1,0 +1,26 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/cronusio/cronus"
+publish = false
+
+[workspace.dependencies]
+gpui = "0.3.0"
+gpui_platform = "0.3.0"
+semver = "1"
+serde_json = "1"
+sys-locale = "0.3.2"
+tracing = "0.1.45"
+tracing-subscriber = "0.3.24"
+# The TLS of Windows and its certificate store: nothing to compile from C and nothing to keep fresh.
+ureq = { version = "3.6.0", default-features = false, features = ["native-tls-no-default"] }
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"

@@ -1,0 +1,118 @@
+// A release build opens no console window beside the application.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod actions;
+mod language;
+mod logging;
+mod main_menu;
+mod settings;
+mod settings_page;
+mod shell;
+mod status_bar;
+mod theme;
+mod title_strip;
+mod updates;
+mod version_panel;
+
+use std::cell::Cell;
+use std::process::ExitCode;
+use std::rc::Rc;
+
+use gpui::App;
+
+fn main() -> ExitCode {
+    logging::init();
+
+    let failed = Rc::new(Cell::new(false));
+    let report = Rc::clone(&failed);
+    // Closing the last window ends the application, so closing needs no code here.
+    gpui_platform::application().run(move |cx: &mut App| {
+        let opening = shell::open_main_window(cx);
+        cx.spawn(async move |cx| {
+            let result = opening.await.map(drop);
+            cx.update(|cx| handle_open_result(result, &report, cx));
+        })
+        .detach();
+    });
+
+    if failed.get() {
+        ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
+    }
+}
+
+/// Ends the application, remembering the failure, when the window could not be opened.
+fn handle_open_result(result: gpui::Result<()>, failed: &Cell<bool>, cx: &mut App) {
+    if let Err(error) = result {
+        tracing::error!(
+            error = %format_args!("{error:#}"),
+            "the main window could not be opened"
+        );
+        failed.set(true);
+        cx.quit();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+    use std::io::{self, Write};
+    use std::sync::{Arc, Mutex};
+
+    use gpui::TestAppContext;
+
+    use super::handle_open_result;
+
+    #[derive(Clone, Default)]
+    struct Log(Arc<Mutex<Vec<u8>>>);
+
+    impl Write for Log {
+        fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+            self.0.lock().unwrap().extend_from_slice(bytes);
+            Ok(bytes.len())
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    impl Log {
+        fn record(run: impl FnOnce()) -> String {
+            let log = Self::default();
+            let writer = log.clone();
+            let subscriber = tracing_subscriber::fmt()
+                .with_writer(move || writer.clone())
+                .with_ansi(false)
+                .finish();
+            tracing::subscriber::with_default(subscriber, run);
+            let bytes = log.0.lock().unwrap().clone();
+            String::from_utf8(bytes).unwrap()
+        }
+    }
+
+    #[gpui::test]
+    fn a_failed_opening_is_logged_once_and_remembered(cx: &mut TestAppContext) {
+        let failed = Cell::new(false);
+
+        let log = Log::record(|| {
+            let result = Err(io::Error::other("no display").into());
+            cx.update(|cx| handle_open_result(result, &failed, cx));
+        });
+
+        assert!(failed.get());
+        assert_eq!(log.matches("ERROR").count(), 1);
+        assert!(log.contains("no display"));
+    }
+
+    #[gpui::test]
+    fn an_opened_window_is_no_failure(cx: &mut TestAppContext) {
+        let failed = Cell::new(false);
+
+        let log = Log::record(|| cx.update(|cx| handle_open_result(Ok(()), &failed, cx)));
+
+        assert!(!failed.get());
+        assert!(log.is_empty());
+    }
+}

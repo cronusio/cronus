@@ -25,7 +25,13 @@ git clone https://github.com/<your-username>/cronus.git
 cd cronus
 ```
 
-There is no code in the repository yet. Once the Cargo workspace is added, the checks are:
+Build and start the desktop application. The first build compiles GPUI and takes several minutes:
+
+```sh
+cargo run -p cronus-desktop
+```
+
+The checks are:
 
 ```sh
 cargo fmt --all
