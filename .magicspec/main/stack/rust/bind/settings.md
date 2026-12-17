@@ -28,7 +28,6 @@ Modules `crate::settings` (the choices and their keeping, callable without GPUI)
 - Realizes: settings.2
 - Accept: a unit test resolves each colour scheme against both system appearances
 - Rev: 2 — C6
-- Was (rev 1): the enum was called `Appearance`
 
 ### settings.b3 — Themes
 
@@ -39,8 +38,6 @@ The page shows a card for each `appearance::Theme`, with a picture of the window
 - Realizes: settings.3
 - Accept: a `#[gpui::test]` chooses themes and finds their ground colour in use
 - Rev: 3 — C7
-- Was (rev 2): a card showed two dots
-- Was (rev 1): the page listed schemes
 
 ### settings.b4 — Kept choices
 

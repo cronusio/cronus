@@ -18,6 +18,8 @@ const fn shortcut(keys: &'static str, shown: &'static str) -> Shortcut {
 pub(crate) const SETTINGS: Shortcut = shortcut("ctrl-,", "Ctrl+,");
 pub(crate) const QUIT: Shortcut = shortcut("ctrl-q", "Ctrl+Q");
 pub(crate) const FULL_SCREEN: Shortcut = shortcut("f11", "F11");
+#[cfg(feature = "devtools")]
+pub(crate) const DEVTOOLS: Shortcut = shortcut("ctrl-alt-i", "Ctrl+Alt+I");
 
 // Those of features that are not built yet: the menu writes them and nothing is bound to them.
 pub(crate) const UNDO: Shortcut = shortcut("ctrl-z", "Ctrl+Z");
@@ -45,10 +47,12 @@ pub(crate) fn bind(cx: &mut App) {
 }
 
 fn add(cx: &mut App) {
-    let actions: [(Shortcut, Box<dyn Action>); 3] = [
+    let actions: Vec<(Shortcut, Box<dyn Action>)> = vec![
         (SETTINGS, Box::new(OpenSettings)),
         (QUIT, Box::new(Quit)),
         (FULL_SCREEN, Box::new(ToggleFullScreen)),
+        #[cfg(feature = "devtools")]
+        (DEVTOOLS, Box::new(gpui_devtools::ToggleInspector)),
     ];
     let bindings = actions.into_iter().filter_map(|(shortcut, action)| {
         // Keys are named as on the United States keyboard and follow their place on others.

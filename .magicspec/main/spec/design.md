@@ -31,10 +31,6 @@ Values are red, green and blue in hexadecimal.
 
 - Accept: each name gives exactly the value of the table in each variant of `Cronus`; the three areas of the window are one colour in every theme and variant
 - Rev: 5 — C6
-- Was (rev 4): the table had no accent
-- Was (rev 3): the table had no on danger
-- Was (rev 2): the table had no card, selected or text faint
-- Was (rev 1): The interface has one appearance, dark, whatever appearance the operating system uses. Its colours are ground `#0a0a0a`, chrome `#0d0d0d` for the permanent bars, line `#ffffff` at 7 % opacity and text secondary `#a1a1a1`.
 
 
 ### design.2 — Text
@@ -65,7 +61,6 @@ Every text colour has a contrast ratio of at least 4.5 to 1 against each area co
 
 - Accept: a test computes the ratio for every text colour on ground, surface and card, for text primary on selected and for on danger on danger, and finds each at 4.5 or more
 - Rev: 2 — C6
-- Was (rev 1): the test computed text secondary on chrome and on ground
 
 ### design.5 — Patterns not used
 
@@ -83,7 +78,6 @@ There are four themes: `Cronus`, the neutral one and the default, `Nord`, `Catpp
 
 - Accept: a test reads every name in both variants of every theme and finds the contrast of design.4 in each
 - Rev: 2 — C6
-- Was (rev 1): the four sets of colours were called schemes
 
 ### design.7 — Long lists
 

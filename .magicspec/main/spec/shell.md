@@ -14,7 +14,6 @@ Starting the program opens one window, titled `Cronus`, in the middle of the mai
 
 - Accept: after a start exactly one window is open; the system knows it by the name `Cronus`, its size is 1280 by 800 on a display that has the room, and there is one title strip, the one of the product
 - Rev: 2 — C1
-- Was (rev 1): The title, the edges and the buttons that minimise, maximise and close are those of the operating system.
 
 ### shell.2 — Resizing
 
@@ -22,7 +21,6 @@ The person can resize, maximise and restore the window. It cannot be made smalle
 
 - Accept: at 640 by 400, 1280 by 800 and maximised, the title strip begins at the top edge, the status bar ends at the bottom edge, both are as wide as the window, and the content area begins where the strip ends and ends where the bar begins
 - Rev: 2 — C1
-- Was (rev 1): After every change of size the status bar spans the full width of the window at its bottom edge, and the content area fills the rest with no gap and no overlap.
 
 ### shell.3 — Closing
 
@@ -62,7 +60,6 @@ The status bar keeps its height and shows its item on one line, uncut, at every 
 
 - Accept: at 640 units the text `0.1.0` is whole; a version text of 200 characters ends with `…` inside the bar and the bar keeps its height
 - Rev: 2 — C1
-- Was (rev 1): at 640 units the text `Cronus 0.1.0` is whole.
 
 ### shell.8 — Assistive technology
 
@@ -70,7 +67,6 @@ Every control of the title strip and the version in the status bar has a name th
 
 - Accept: the description that assistive technology reads from the window holds each control with its name and a status area; pressing Tab visits the main menu and the version, skips a dimmed button, and marks the focused one
 - Rev: 2 — C1
-- Was (rev 1): The status bar is announced as a status area whose name is the text it shows. The window holds nothing that takes the keyboard focus.
 
 ### shell.9 — Title strip
 

@@ -4,7 +4,7 @@
 
 - Source: request of the user, 2026-12-16, given in words from a phone and confirmed with the plan of five small deliveries
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: P2, P3, P10, P11, P12, P13, design.1, design.3, design.5, design.6, shell.1, shell.2, shell.5, shell.6, shell.7, shell.8, shell.9, shell.10, shell.11, shell.12, settings.1, settings.2, settings.3, settings.4, design.b1, design.b3, settings.b1, settings.b2, settings.b3, settings.b4, shell.b4, shell.b5, shell.b6, shell.b7, shell.b8, shell.b9, shell.b10
 - Changes: P2 — the version without the name; P3 — menu and settings are no longer left out; design.1 — light and dark, one colour for the three areas, chrome withdrawn; design.3 — sizes of the title strip and menu, no line on the status bar; design.5 — no separation between the areas; shell.1 — own title strip; shell.2 — the strip in the layout; shell.5 — the settings page may be shown; shell.6 — version only, ground colour, opens a panel; shell.7 — the shorter text; shell.8 — controls take the focus
 - Built by: M1, M2, M3, M4, M5
@@ -15,7 +15,7 @@
 
 - Source: request of the user, 2026-12-16: make the dropdown menu with placeholder items like the reference application
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: shell.10, shell.b7
 - Changes: shell.10 — five groups of entries in place of `Settings` alone; only `Settings` and `Exit` do anything; shell.b7 — constant tables and two actions
 - Built by: M2
@@ -26,7 +26,7 @@
 
 - Source: request of the user, 2026-12-16: there will be two levels of settings, one for the whole application and one for each project; the application settings offer a change of language
 - Kind: addition
-- Status: placed
+- Status: built
 - Affects: P11, P14, P15, language, language.1, language.2, language.b1, language.b2, settings.5, settings.b4, settings.b5, shell
 - Changes: P11 — the settings are those of the application; P14 — new, the two levels; P15 — new, the choice of a language; language.1 and language.2 — new, the texts in each language and the one in use; settings.5 — new, the choice on the settings page; settings.b4 — the kept choices hold the language too; shell — its texts come from the language component
 - Built by: M4, M6
@@ -37,7 +37,7 @@
 
 - Source: request of the user, 2026-12-16: make the application settings with a side panel, in the form of a sketch they keep
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: settings.1, settings.6, shell.5, design.1, design.3, settings.b1, settings.b6
 - Changes: settings.1 — the settings take the whole window, with a strip of their own; settings.6 — new, the side panel and its sections, only the general one built; shell.5 — the content area holds nothing; design.1 — card, selected and text faint; design.3 — sizes of the side panel and of a page
 - Built by: M7
@@ -48,7 +48,7 @@
 
 - Source: request of the user, 2026-12-16: make the themes in the appearance section, taking other applications as further examples
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: settings.2, settings.6, design.1, design.b1
 - Changes: settings.2 — the choice stands in the appearance section as three small pictures of the window; settings.6 — the appearance section is built too; design.1 — on danger; design.b1 — the variant in use follows the choice
 - Built by: M4
@@ -59,7 +59,7 @@
 
 - Source: request of the user, 2026-12-16: make the colour schemes, name these sections as a reference application does, round the dark picture, and make the choice of a language a drop-down list, since there will be many
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: P11, settings.2, settings.3, settings.5, settings.6, design.1, design.4, design.6, design.b1, design.b2, design.b3, settings.b2, settings.b3, settings.b4, settings.b5
 - Changes: P11 — a colour scheme and a theme; settings.2 — light, dark or system is called the colour scheme, and each picture keeps its rounded corners; settings.3 — the named sets of colours are called themes and are shown as cards; settings.5 — a list that opens; settings.6 — what the appearance section holds; design.1 — accent; design.4 — the colours it is computed against; design.6 — the name; design.b1 and design.b2 — the colours live in `palettes`; design.b3, settings.b2 and settings.b3 — `Theme` and `ColorScheme`; settings.b4 — what is kept; settings.b5 — the list
 - Built by: M5
@@ -70,7 +70,7 @@
 
 - Source: request of the user, 2026-12-16: the themes as blocks like those of the colour scheme, not circles
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: settings.3, settings.b3
 - Changes: settings.3 and settings.b3 — a small picture of the window in the theme in place of the two dots
 - Built by: M5

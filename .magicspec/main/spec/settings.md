@@ -23,8 +23,6 @@ In the appearance section, under the heading `Color scheme`, the person chooses 
 
 - Accept: each choice gives its colour scheme without a restart; with `System`, changing the appearance of the operating system changes the window
 - Rev: 3 — C6
-- Was (rev 2): the choice was called the theme, and its pictures had the colours of `Cronus`
-- Was (rev 1): the choice had no place of its own on the page
 - Assumption: a new installation follows the system — if wrong: it starts dark
 
 ### settings.3 — Themes
@@ -33,8 +31,6 @@ Under the colour scheme, under the heading `Themes`, the themes of design.6 stan
 
 - Accept: each theme can be chosen and changes the colours of the whole window without a restart; the cards lie inside the page at the smallest size of the window
 - Rev: 3 — C7
-- Was (rev 2): a card showed the colours of the two variants as two dots
-- Was (rev 1): the sets of colours were called colour schemes and were listed by name
 
 ### settings.4 — Choices are kept
 
@@ -49,7 +45,6 @@ The general section has a field that shows the chosen language. Pressing it open
 
 - Accept: each choice can be made by pointer and by keys and the texts of the window change at once; the chosen one is marked; the list closes in each way and lies inside the window at its smallest size
 - Rev: 2 — C6
-- Was (rev 1): the three choices stood in a row
 
 ### settings.6 — Sections
 

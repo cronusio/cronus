@@ -29,3 +29,10 @@
 - Done: M15.T1 — ran and passed: 71 tests, fmt and clippy exit 0; on the real window in the dark scheme the pictures in their tiles are rounded less than the tiles; the menu and the drop-down of the library are not changed and still round their rows like their lists
 - Done: M16.T1 — ran and passed: 75 tests, fmt and clippy exit 0; on the real window in the dark scheme the shaded row of the menu is rounded by 3 units inside a list of 6, with rows and text where they were; the light scheme and the keys on the real window were not tried
 - Done: M17.T1 — ran and passed: 79 tests, fmt and clippy exit 0; on the real window in the dark scheme the field is drawn as before and the shaded row of the list is rounded by 3 units inside a list of 6; the keys, the light scheme and the smallest window on the real window were not tried
+- Done: M1 — the person starts Cronus and sees an empty window of one colour, with its own title strip that moves, minimises, maximises and closes it, and a status bar that shows the version
+- Done: M2 — the title strip shows the logo, a menu whose `Settings` opens an empty settings page, and back and forward, dimmed
+- Done: M6 — the person chooses the system language, English or Russian on the settings page, and every text of the window changes at once
+- Done: M3 — the status bar shows the version alone, and pressing it opens a panel that looks for a newer release when asked
+- Done: M7 — the settings take the window, with a side panel of sections beside the page of the open one; only the general section holds anything
+- Done: M4 — the person chooses a system, dark or light appearance on the settings page, and it holds after a restart
+- Done: M5 — the person chooses one of four themes, and the language of the interface from a list

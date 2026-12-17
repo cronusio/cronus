@@ -33,7 +33,6 @@ A test-only function in the test module of `palettes.rs` computes the WCAG contr
 - Realizes: design.4
 - Accept: every ratio is at least 4.5
 - Rev: 2 — C6
-- Was (rev 1): the function stood in `theme.rs` and took text secondary on chrome and on ground
 
 ### design.b3 — Themes
 
@@ -44,7 +43,6 @@ A test-only function in the test module of `palettes.rs` computes the WCAG contr
 - Realizes: design.6
 - Accept: a unit test reads every palette of every variant and finds the contrast ratios at 4.5 or more
 - Rev: 2 — C6
-- Was (rev 1): the enum was called `Scheme` and stood in `theme`
 
 ### design.b4 — Fonts
 

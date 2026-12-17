@@ -31,6 +31,12 @@ Build and start the desktop application. The first build compiles GPUI and takes
 cargo run -p cronus-desktop
 ```
 
+To see the sizes, the padding and the source line of any element of the running window, start it with the developer tools and press `Ctrl+Alt+I`:
+
+```sh
+cargo dev
+```
+
 The checks are:
 
 ```sh

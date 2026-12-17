@@ -1242,6 +1242,7 @@ name = "cronus-desktop"
 version = "0.1.0"
 dependencies = [
  "gpui",
+ "gpui-devtools",
  "gpui-kit",
  "gpui_platform",
  "ron",
@@ -2334,6 +2335,15 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "gpui-devtools"
+version = "0.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2dc41ef2f44ca92c24ec2d2c37d85a454bad50d81bba93b91281125a13c34dc0"
+dependencies = [
+ "gpui",
 ]
 
 [[package]]

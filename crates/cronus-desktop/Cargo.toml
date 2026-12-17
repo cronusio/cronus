@@ -6,8 +6,13 @@ license.workspace = true
 repository.workspace = true
 publish.workspace = true
 
+[features]
+# Shows how the elements of the running window are laid out. For development only: `cargo dev`.
+devtools = ["dep:gpui-devtools"]
+
 [dependencies]
 gpui.workspace = true
+gpui-devtools = { workspace = true, optional = true }
 gpui-kit.workspace = true
 gpui_platform.workspace = true
 ron.workspace = true

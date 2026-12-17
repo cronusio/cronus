@@ -173,6 +173,9 @@ pub(crate) fn window_options(cx: &App) -> WindowOptions {
 /// Opens the main window and brings the application to the front.
 pub(crate) fn open_main_window(cx: &mut App) -> Task<gpui::Result<WindowHandle<Shell>>> {
     kit::init(cx);
+    // After the library, which brings an inspector of its own.
+    #[cfg(feature = "devtools")]
+    crate::devtools::init(cx);
     // Before the interface file, which may name a font.
     fonts::load(cx);
     shortcuts::bind(cx);

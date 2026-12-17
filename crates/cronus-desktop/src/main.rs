@@ -3,6 +3,8 @@
 
 mod actions;
 mod appearance;
+#[cfg(feature = "devtools")]
+mod devtools;
 mod fonts;
 mod icons;
 mod interface;

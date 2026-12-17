@@ -1,0 +1,3 @@
+[alias]
+# The application with the developer tools: Ctrl+Alt+I in its window.
+dev = "run -p cronus-desktop --features devtools"
