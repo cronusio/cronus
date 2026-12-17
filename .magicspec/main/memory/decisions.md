@@ -231,3 +231,91 @@
 - Rejected: a dark layer over the window, as the applications looked at have — the strips would have to be dimmed too or stand out, and it flashes at every opening
 - Affects: palette.2
 - Moves to: stays
+
+## D30 — Tabs get narrower, then scroll, then a list helps
+
+- Layer: neutral
+- Why: each step keeps more than the next one: a narrower tab still shows its picture and the start of its name, a scrolled strip still shows whole tabs, and the list shows every name at once when neither is enough. The widest tabs give way first, so that short names are not cut for the sake of a long one. The home tab and the button that adds never move
+- Rejected: tabs that shrink to their picture — with letters for pictures several look the same; a second row of tabs — it takes height from the work for good; the list alone, with the tabs that do not fit left out — the shown order would change with the width of the window
+- Affects: workspaces.6, design.3, design.7
+- Moves to: stays
+
+## D31 — The button adds real folders from the first day
+
+- Layer: neutral
+- Why: the interface shows only what is true (product.P6), so a strip of sample projects could not be shown; with folders of their own the person judges the strip by using it
+- Rejected: sample tabs until projects exist — invented, and to be removed again
+- Affects: workspaces.4
+- Moves to: stays
+
+## D32 — The settings of the application cover the strip of tabs
+
+- Layer: neutral
+- Why: they hold for the whole of Cronus (product.P14) and stand above the workspaces; a strip left over them would say that they belong to the shown project. The settings of one project will open inside its workspace, under the strip
+- Rejected: the settings as a tab of their own — a tab is a workspace, and it would be closed, scrolled and listed like one
+- Affects: workspaces.1, settings.1
+- Moves to: stays
+
+## D33 — The place of the tabs is in the file and in the settings, and the last change wins
+
+- Layer: neutral
+- Why: the person asked for both. The dragged width of the side panel already lives in both places by one rule (settings.8), and a second rule would have to be learnt
+- Rejected: the settings writing into the interface file — Cronus never writes over a file the person edits (settings.7); the file always winning — the choice in the settings would then do nothing for whoever once wrote the key
+- Affects: workspaces.8
+- Moves to: stays
+
+## D34 — New parts of the interface start from the library as it is
+
+- Layer: neutral
+- Why: the person asked not to spend time on drawing at this stage. The library brings the tabs with their keys, scrolling and list, and a menu, and only its colours are ours. This replaces the narrowing of D30 and the letter in the picture. Where the library and design.3, design.9 or design.10 differ, the library is left as it is and the exception is stated there
+- Rejected: the own tabs of C29 — everything they did beyond the library had to be kept up by us; the avatar of the library with the letters of the name — it has colours of its own, outside the themes
+- Affects: workspaces.1, workspaces.3, workspaces.6, design.10
+- Moves to: stays
+
+## D35 — The place of the strip is chosen from a list
+
+- Layer: neutral
+- Why: the person asked to take what the library and the product already have and not to spend time on drawing. The field with its list is there since the language; four pictures of the window would be drawn for this one choice
+- Rejected: four small pictures of the window, as the card of the themes has — new drawing for one setting
+- Affects: workspaces.8
+- Moves to: stays
+
+## D36 — The menus of the tabs are the library's popover and menu put together
+
+- Layer: neutral
+- Why: from a strip at the bottom or a long column the menu button of the library opens a menu over the status bar, which the rule of the window forbids. Its popover takes a boundary, its menu is a part of its own, and both are public
+- Rejected: the menu button as it is — menus over the status bar and the strip; a menu of our own — drawing and keys of what the library has
+- Affects: workspaces.8, workspaces.b3
+- Moves to: stays
+
+## D37 — The product's own system stands above the defaults of the library
+
+- Layer: neutral
+- Why: the person asked for one system of lines and sizes. The bar of the library draws a line under itself with no way to turn it off, and its tab and its menu set their own text size on themselves. The tab, the list of tabs, the button, the popover and the menu stay the library's; only the row that holds the tabs is ours, as the column already was
+- Rejected: the line covered by a strip of the ground colour, or cut off — a trick on the library; the library's text size changed through its theme — it sizes every part of the library
+- Affects: workspaces.1, workspaces.8, workspaces.b3, design.2
+- Moves to: stays
+
+## D38 — The look of a tab is the product's, its behaviour the library's
+
+- Layer: neutral
+- Why: the person asked for no lines at the sides of a tab and for rounded corners away from the line. The tab of the component library sets both on itself after what it is given, so the headless tab of the library carries the look: keys, chosen state and assistive technology stay as they were, and the sizes and colours are kept
+- Rejected: the variant of the library shaped as a folder — separators between tabs and curves outwards, and only for the top; the corners painted over — a trick on the library
+- Affects: workspaces.1, workspaces.b3, design.10
+- Moves to: stays
+
+## D39 — A running name is an element of our own
+
+- Layer: neutral
+- Why: the person asked for it everywhere and the component library has no such element. One element stands wherever a name is cut, so that every place behaves alike
+- Rejected: a tooltip with the whole name — not what was asked; a second copy of the text moved by an animation — it has to measure itself one frame late and changes what tests and assistive technology see
+- Affects: design.12, design.b6
+- Moves to: stays
+
+## D40 — A circle for the button on a tab, the name of the command beside the plus
+
+- Layer: neutral
+- Why: the person offered a circle in place of a rounded square: it sits evenly beside the rounded corner of the tab and beside the square one, with no rounding to work out from the distance. The words beside the plus are the title of the command, as the menu and the palette say it
+- Rejected: a square with a rounding inside that of the tab — nothing at all with the roundings off and different at a side; a shorter word of its own for the button — a second name for one command
+- Affects: workspaces.3, workspaces.8
+- Moves to: stays

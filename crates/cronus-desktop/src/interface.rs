@@ -33,6 +33,10 @@ const TEMPLATE: &str = r#"// Cronus interface.
 //
 // Language, colour scheme and theme are chosen in the settings of the application.
 (
+    // Where the tabs of the projects stand: Top, Bottom, Left or Right. At a side they stand one
+    // under another. The appearance settings have the same choice; the one changed last holds.
+    tabs: Top,
+
     // Rounding of the corners of cards and panels: 0 is square, 10 is the roundest.
     // Fields, buttons, menus and whatever else stands inside them follow it and are rounded less.
     corner_radius: 10,
@@ -85,6 +89,7 @@ const TEMPLATE: &str = r#"// Cronus interface.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub(crate) struct Interface {
+    pub(crate) tabs: TabsPlace,
     pub(crate) corner_radius: f32,
     pub(crate) text: Lettering,
     pub(crate) code: Code,
@@ -118,6 +123,38 @@ pub(crate) enum Side {
     Right,
 }
 
+/// The side of the content area the tabs of the projects stand at.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+pub(crate) enum TabsPlace {
+    #[default]
+    #[serde(alias = "top")]
+    Top,
+    #[serde(alias = "bottom")]
+    Bottom,
+    #[serde(alias = "left")]
+    Left,
+    #[serde(alias = "right")]
+    Right,
+}
+
+impl TabsPlace {
+    pub(crate) const ALL: [Self; 4] = [Self::Top, Self::Bottom, Self::Left, Self::Right];
+
+    /// How the choice is written in the settings file.
+    pub(crate) fn code(self) -> &'static str {
+        match self {
+            Self::Top => "top",
+            Self::Bottom => "bottom",
+            Self::Left => "left",
+            Self::Right => "right",
+        }
+    }
+
+    pub(crate) fn from_code(code: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|place| place.code() == code)
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub(crate) struct SidePanel {
@@ -142,6 +179,7 @@ pub(crate) struct Page {
 
 impl Interface {
     pub(crate) const DEFAULT: Self = Self {
+        tabs: TabsPlace::Top,
         corner_radius: 10.0,
         text: Lettering {
             font: String::new(),
@@ -475,6 +513,46 @@ pub(crate) fn drag_panel(cx: &mut App, width: f32) {
     set_dragged(cx, Some(dragged));
 }
 
+/// The place of the tabs that was chosen in the settings.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct ChosenPlace {
+    pub(crate) place: TabsPlace,
+    /// What the interface file named when the choice was made.
+    pub(crate) from: TabsPlace,
+}
+
+#[derive(Default)]
+struct Chosen(Option<ChosenPlace>);
+
+impl Global for Chosen {}
+
+/// The place last chosen in the settings.
+pub(crate) fn chosen_place(cx: &App) -> Option<ChosenPlace> {
+    cx.try_global::<Chosen>().and_then(|chosen| chosen.0)
+}
+
+/// Puts a chosen place in force, or forgets it.
+pub(crate) fn set_chosen_place(cx: &mut App, chosen: Option<ChosenPlace>) {
+    cx.set_global(Chosen(chosen));
+    cx.refresh_windows();
+}
+
+/// Takes the tabs to a side of the content area.
+pub(crate) fn place_tabs(cx: &mut App, place: TabsPlace) {
+    let from = current(cx).tabs;
+    set_chosen_place(cx, Some(ChosenPlace { place, from }));
+}
+
+/// Where the tabs stand: what was chosen in the settings, while the file still names what it named
+/// then, else what the file names.
+pub(crate) fn tabs_place(cx: &App) -> TabsPlace {
+    let file = current(cx).tabs;
+    match chosen_place(cx) {
+        Some(chosen) if chosen.from == file => chosen.place,
+        _ => file,
+    }
+}
+
 /// The width the side panel takes in a window: what it was dragged to, while the file still starts
 /// it from the same width, else the width of the file; inside the limits and leaving room for the
 /// page.
@@ -497,8 +575,8 @@ mod tests {
     use gpui::TestAppContext;
 
     use super::{
-        DraggedWidth, Interface, Side, TEMPLATE, create, current, panel_width, parse, problems,
-        start,
+        DraggedWidth, Interface, Side, TEMPLATE, TabsPlace, create, current, panel_width, parse,
+        place_tabs, problems, set_chosen_place, start, tabs_place,
     };
 
     /// A folder of one test, removed when the test ends.
@@ -527,6 +605,37 @@ mod tests {
     #[test]
     fn the_written_file_says_the_defaults() {
         assert_eq!(parse(TEMPLATE), Ok((Interface::DEFAULT, Vec::new())));
+    }
+
+    #[test]
+    fn the_file_names_the_place_of_the_tabs() {
+        for (text, place) in [
+            ("(tabs: Bottom)", TabsPlace::Bottom),
+            ("(tabs: left)", TabsPlace::Left),
+            ("(tabs: Right)", TabsPlace::Right),
+        ] {
+            assert_eq!(parse(text).unwrap().0.tabs, place, "{text}");
+        }
+        assert!(parse("(tabs: Middle)").is_err());
+    }
+
+    #[gpui::test]
+    fn the_place_chosen_last_holds(cx: &mut gpui::TestAppContext) {
+        cx.update(|cx| {
+            assert_eq!(tabs_place(cx), TabsPlace::Top);
+            place_tabs(cx, TabsPlace::Left);
+            assert_eq!(tabs_place(cx), TabsPlace::Left);
+
+            // A choice made while the file named another place gives way to the file.
+            set_chosen_place(
+                cx,
+                Some(super::ChosenPlace {
+                    place: TabsPlace::Left,
+                    from: TabsPlace::Bottom,
+                }),
+            );
+            assert_eq!(tabs_place(cx), TabsPlace::Top);
+        });
     }
 
     #[test]

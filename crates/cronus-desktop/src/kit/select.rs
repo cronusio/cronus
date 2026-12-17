@@ -14,7 +14,7 @@ use gpui::{
 use gpui_kit::component::{Icon, IconName};
 
 use super::popup;
-use crate::language::shown;
+use crate::language::{fitting, shown};
 use crate::theme;
 
 /// What a field of this kind chooses among.
@@ -238,7 +238,7 @@ impl<T: Choice> Render for Select<T> {
                     .text_color(palette.text_primary)
                     .on_key_down(cx.listener(Self::field_key))
                     .on_click(cx.listener(|select, _, window, cx| select.open(window, cx)))
-                    .child(shown(caption).min_w_0().truncate())
+                    .child(fitting(caption))
                     .child(
                         Icon::new(IconName::ChevronDown)
                             .size(px(theme::STRIP_GLYPH))

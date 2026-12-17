@@ -4,21 +4,24 @@ use std::sync::Arc;
 
 use gpui::{
     App, AppContext as _, Context, DismissEvent, Entity, FocusHandle, InteractiveElement as _,
-    IntoElement, KeyDownEvent, ParentElement as _, Render, SharedString, Styled as _, Subscription,
-    Task, TitlebarOptions, Window, WindowBounds, WindowHandle, WindowOptions, div, px, size,
+    IntoElement, KeyDownEvent, ParentElement as _, PathPromptOptions, Render, SharedString,
+    Styled as _, Subscription, Task, TitlebarOptions, Window, WindowBounds, WindowHandle,
+    WindowOptions, div, px, size,
 };
 
 use crate::appearance;
 use crate::commands;
 use crate::fonts;
-use crate::interface;
+use crate::interface::{self, TabsPlace};
 use crate::kit;
+use crate::language::{Text, text};
 use crate::main_menu::MainMenu;
 use crate::palette::CommandPalette;
 use crate::settings;
 use crate::settings_page::{CloseSettings, SettingsPage};
 use crate::shortcuts;
 use crate::status_bar::StatusBar;
+use crate::tab_strip::TabStrip;
 use crate::theme;
 use crate::title_strip::TitleStrip;
 use crate::updates;
@@ -32,13 +35,14 @@ const OPENING_SIZE: (f32, f32) = (1280.0, 800.0);
 /// Width and height the window cannot be made smaller than.
 const SMALLEST_SIZE: (f32, f32) = (640.0, 400.0);
 
-/// What the main window shows: the title strip, the content area, which may hold the settings, and
-/// the status bar.
+/// What the main window shows: the title strip, the content area, which holds the tabs of the
+/// workspaces or the settings, and the status bar.
 pub(crate) struct Shell {
     version: SharedString,
     version_panel: Entity<VersionPanel>,
     focus: FocusHandle,
     menu: Entity<MainMenu>,
+    tabs: Entity<TabStrip>,
     /// The settings while they are open; without them the main view shows.
     settings: Option<Entity<SettingsPage>>,
     /// The command palette while it is open.
@@ -64,6 +68,7 @@ impl Shell {
             version,
             focus,
             menu: cx.new(MainMenu::new),
+            tabs: cx.new(TabStrip::new),
             settings: None,
             palette: None,
         }
@@ -75,6 +80,10 @@ impl Shell {
         self.menu.update(cx, |menu, cx| menu.close(window, cx));
         self.version_panel
             .update(cx, |panel, cx| panel.close(window, cx));
+        if self.tabs.update(cx, |tabs, cx| tabs.close_menu(cx)) {
+            // What had the focus goes with the menu.
+            window.focus(&self.focus, cx);
+        }
         if let Some(page) = &self.settings {
             page.update(cx, |page, cx| page.close_list(window, cx));
         }
@@ -99,6 +108,38 @@ impl Shell {
         window.focus(&before, cx);
         cx.notify();
         true
+    }
+
+    /// Asks for the folders of projects and opens a tab for each.
+    pub(crate) fn add_project(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // The keys reach here with the menu still open.
+        self.menu.update(cx, |menu, cx| menu.dismiss(cx));
+        let asked = cx.prompt_for_paths(PathPromptOptions {
+            files: false,
+            directories: true,
+            multiple: true,
+            prompt: Some(text(cx, Text::AddProjects).into()),
+        });
+        cx.spawn_in(window, async move |shell, cx| {
+            let folders = match asked.await {
+                Ok(Ok(Some(folders))) => folders,
+                // The person left the dialog, or it went with the window.
+                Ok(Ok(None)) | Err(_) => return,
+                Ok(Err(error)) => {
+                    tracing::warn!(%error, "the folder of a project could not be asked for");
+                    return;
+                }
+            };
+            let opened = shell.update_in(cx, |shell, window, cx| {
+                // The tabs are in the main view.
+                shell.leave_settings(window, cx);
+                shell.tabs.update(cx, |tabs, cx| tabs.open(folders, cx));
+            });
+            if let Err(error) = opened {
+                tracing::warn!(%error, "the window closed before its project opened");
+            }
+        })
+        .detach();
     }
 
     pub(crate) fn open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -163,6 +204,8 @@ impl Render for Shell {
                 .child(separator("line-top", cx))
                 .child(div().flex_1().min_h_0().child(page))
                 .child(separator("line-bottom", cx));
+        } else {
+            content = content.child(main_view(self.tabs.clone(), interface::tabs_place(cx)));
         }
         if let Some((palette, _)) = &self.palette {
             content = content.child(palette.clone());
@@ -174,6 +217,23 @@ impl Render for Shell {
                 self.version.clone(),
                 self.version_panel.clone(),
             ))
+    }
+}
+
+/// The tabs of the projects at their side of the content area, and the rest of it, where the shown
+/// workspace goes.
+fn main_view(tabs: Entity<TabStrip>, place: TabsPlace) -> impl IntoElement {
+    let workspace = div()
+        .debug_selector(|| "workspace".into())
+        .flex_1()
+        .min_w_0()
+        .min_h_0();
+    let view = div().flex().flex_1().min_h_0();
+    match place {
+        TabsPlace::Top => view.flex_col().child(tabs).child(workspace),
+        TabsPlace::Bottom => view.flex_col().child(workspace).child(tabs),
+        TabsPlace::Left => view.child(tabs).child(workspace),
+        TabsPlace::Right => view.child(workspace).child(tabs),
     }
 }
 
@@ -240,6 +300,7 @@ mod tests {
 
     #[gpui::test]
     fn the_content_lies_between_the_two_strips_at_every_size(cx: &mut TestAppContext) {
+        cx.update(crate::kit::init);
         let (_, window) = cx.add_window_view(|window, cx| Shell::new("0.1.0", window, cx));
 
         for (width, height) in [(640.0, 400.0), (1280.0, 800.0)] {
@@ -310,6 +371,7 @@ mod tests {
 
     #[gpui::test]
     fn a_text_too_long_for_the_window_stays_inside_the_bar(cx: &mut TestAppContext) {
+        cx.update(crate::kit::init);
         let (_, window) = cx.add_window_view(|window, cx| Shell::new(&"9".repeat(200), window, cx));
         window.simulate_resize(size(px(640.0), px(400.0)));
 
@@ -327,6 +389,7 @@ mod tests {
 
     #[gpui::test]
     fn the_version_item_reaches_the_edge_of_the_window(cx: &mut TestAppContext) {
+        cx.update(crate::kit::init);
         let (_, window) = cx.add_window_view(|window, cx| Shell::new("0.1.0", window, cx));
         window.simulate_resize(size(px(640.0), px(400.0)));
 

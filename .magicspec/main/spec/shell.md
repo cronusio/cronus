@@ -34,12 +34,12 @@ When the window cannot be opened, the program writes the reason to its log and e
 
 - Accept: with an opening that is made to fail in a test, the log holds one error entry with the reason and the result is failure
 
-### shell.5 — Empty content area
+### shell.5 — Content area
 
-The content area is drawn in the ground colour of the design system. It holds nothing yet: no text, no picture and no control. While the settings are open (settings.1) they are shown in it.
+The content area is drawn in the ground colour of the design system. At its top it holds the strip of tabs (workspaces.1). The workspace under it holds nothing yet: no text, no picture and no control. While the settings are open (settings.1) they are shown in it.
 
-- Accept: a picture of the window with the settings closed shows the content area in one colour from edge to edge
-- Rev: 4 — C9
+- Accept: a picture of the window with the settings closed shows the content area under the strip of tabs in one colour from edge to edge
+- Rev: 5 — C29
 
 ### shell.6 — Status bar
 
@@ -59,8 +59,8 @@ The status bar keeps its height and shows its item on one line, uncut, at every 
 
 Every control of the title strip and the version in the status bar has a name that assistive technology reads, and the status bar is announced as a status area. Tab moves the focus through the controls that can be used, in the order of the screen, the focused control is visibly marked, and Enter or Space operates it. The window buttons are reached through the commands of the operating system.
 
-- Accept: the description that assistive technology reads from the window holds each control with its name and a status area; pressing Tab visits the main menu and the version, skips a dimmed button, and marks the focused one
-- Rev: 2 — C1
+- Accept: the description that assistive technology reads from the window holds each control with its name and a status area; pressing Tab visits the main menu, the strip of tabs (workspaces.7) and the version, skips a dimmed button, and marks the focused one
+- Rev: 3 — C29
 
 ### shell.9 — Title strip
 
@@ -72,17 +72,17 @@ A strip runs along the whole top edge of the window in the ground colour, with n
 
 ### shell.10 — Main menu
 
-The button with three horizontal dots opens a list under it of the groups `File`, `Edit`, `View`, `Window` and `Help`, each opening a list of its entries beside it. `File` holds `Settings`, which opens the settings (settings.1), and `Exit`, which closes the application. `View` begins with `Command palette`, which opens the palette (palette.1), and holds `Full screen`, which fills the screen with the window and gives it back. Every other entry stands for a feature that does not exist yet: choosing it closes the menu and does nothing else. An entry that does something is a command and shows its title and, at its right, its combination (commands.1). An entry of a missing feature states the keys it will have, where it will have any (shell.13). Escape, a press outside the menu or a second press on the button closes it and does nothing else. The arrow keys move through the groups and entries, Enter or the right arrow enters a group, the left arrow leaves it, Enter chooses an entry, and the focus returns to the button.
+The button with three horizontal dots opens a list under it of the groups `File`, `Edit`, `View`, `Window` and `Help`, each opening a list of its entries beside it. `File` begins with `Add Project...`, which adds a project (workspaces.4), and holds `Settings`, which opens the settings (settings.1), and `Exit`, which closes the application. `View` begins with `Command palette`, which opens the palette (palette.1), and holds `Full screen`, which fills the screen with the window and gives it back. Every other entry stands for a feature that does not exist yet: choosing it closes the menu and does nothing else. An entry that does something is a command and shows its title and, at its right, its combination (commands.1). An entry of a missing feature states the keys it will have, where it will have any (shell.13). Escape, a press outside the menu or a second press on the button closes it and does nothing else. The arrow keys move through the groups and entries, Enter or the right arrow enters a group, the left arrow leaves it, Enter chooses an entry, and the focus returns to the button.
 
-- Accept: the menu opens with its five groups; `File` then `Settings` shows the settings, `File` then `Exit` closes the application, `View` then `Command palette` opens the palette and `View` then `Full screen` fills the screen; any other entry and each way of closing leave the content area as it was
-- Rev: 5 — C28
+- Accept: the menu opens with its five groups; `File` then `Add Project...` asks for a folder, `File` then `Settings` shows the settings, `File` then `Exit` closes the application, `View` then `Command palette` opens the palette and `View` then `Full screen` fills the screen; any other entry and each way of closing leave the content area as it was
+- Rev: 6 — C29
 
 ### shell.11 — Back and forward
 
-Back and forward move through the tabs the person visited most recently, as those of a web browser do. While there is nowhere to go, a button is shown dimmed and does nothing. This version has no tabs, so both are always dimmed.
+Back and forward move through the tabs the person visited most recently, as those of a web browser do. While there is nowhere to go, a button is shown dimmed and does nothing. The way through the visited tabs is not kept yet, so both are always dimmed and say that they do not work yet.
 
 - Accept: both buttons are shown dimmed, pressing them changes nothing and Tab does not stop on them
-- Rev: 1 — C1
+- Rev: 2 — C29
 
 ### shell.12 — Version panel
 
@@ -93,10 +93,10 @@ Pressing the version in the status bar opens a small panel above it with the nam
 
 ### shell.13 — Keyboard shortcuts
 
-`Ctrl+Shift+P` opens the palette, `Ctrl+,` opens the settings, `Ctrl+Q` closes the application and `F11` fills the screen with the window and gives it back. They are the combinations of the commands (commands.2). A combination follows the place of its key on the keyboard, so it works in a layout without Latin letters. The menu states beside each entry the keys it is or will be reached by; the keys of a feature that does not exist yet do nothing.
+`Ctrl+Shift+P` opens the palette, `Ctrl+O` adds a project, `Ctrl+,` opens the settings, `Ctrl+Q` closes the application and `F11` fills the screen with the window and gives it back. They are the combinations of the commands (commands.2). A combination follows the place of its key on the keyboard, so it works in a layout without Latin letters. The menu states beside each entry the keys it is or will be reached by; the keys of a feature that does not exist yet do nothing.
 
-- Accept: each of the four does what it says, in a Latin and in a non-Latin layout; the menu states them beside their entries
-- Rev: 3 — C28
+- Accept: each of the five does what it says, in a Latin and in a non-Latin layout; the menu states them beside their entries
+- Rev: 4 — C29
 
 ### shell.14 — The strips are always seen
 

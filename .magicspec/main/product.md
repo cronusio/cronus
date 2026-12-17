@@ -4,13 +4,13 @@
 
 A desktop workspace for a person who runs several projects at once and wants them in one place instead of many separate tools.
 It is built from a thin base application that almost every later capability joins as a plugin.
-This version holds the first visible part of the base: the main window with its title strip and status bar, and the settings of its appearance.
+This version holds the first visible part of the base: the main window with its title strip and status bar, the tabs of the projects, and the settings of its appearance.
 
 ## Scope
 
 - P1 In (must): open one main window that looks like Cronus and closes cleanly → shell, design
 - P2 In (must): show a status bar along the bottom of the main window, with the version of the product → shell, design (rev 2, C1)
-- P3 Out: in this version the window has no project tabs, no files and no plugins (rev 2, C1)
+- P3 Out: in this version a project is only a tab: its workspace is empty and shows no files, and there are no plugins (rev 3, C29)
 - P4 Out: in the first stage the product runs on no operating system other than Windows
 - P10 In (must): the window draws its own title strip with the logo, the main menu, back and forward, and the window buttons → shell, design (rev 1, C1)
 - P11 In (must): choose a light, dark or system colour scheme and a theme in the application settings → settings, design (rev 3, C6)
@@ -20,6 +20,10 @@ This version holds the first visible part of the base: the main window with its 
 - P17 In (should): open the settings, close the application and fill the screen from the keyboard → shell (rev 1, C10)
 - P18 In (must): whatever the person can ask of the product is declared once, and the menu and the keyboard follow that declaration → commands, shell (rev 1, C27)
 - P19 In (must): find any command by words in either language and run it from the keyboard → palette, commands, shell (rev 1, C28)
+- P20 In (must): keep several projects open side by side, each as a tab after that of the home workspace → workspaces, commands, shell (rev 1, C29)
+- P21 In (must): place the strip of tabs at the top, the bottom, the left or the right, in the application settings and by a key of the interface file → workspaces, settings (rev 1, C30)
+- P22 In (must): find the open projects again after a restart → workspaces, commands (rev 1, C31)
+- P23 In (should): give a project a picture of one's own → workspaces (rev 1, C32)
 
 ## Glossary
 
@@ -32,6 +36,11 @@ This version holds the first visible part of the base: the main window with its 
 - term:command — a command: one thing the person can ask of the product, with a name that stays the same wherever it is asked for; not used: action, operation
 - term:combination — a combination: the keys that are pressed together to ask for a command; not used: hotkey
 - term:palette — the palette: the panel that lists the commands, finds them by words and runs the chosen one
+- term:project — a project: a folder the person works on; its name is that of the folder
+- term:workspace — a workspace: what Cronus shows for one project, or for the person as a whole, in the content area
+- term:home — the home workspace: the one that belongs to no project, always open and always first
+- term:tab — a tab: the sign of one open workspace, which shows it when pressed
+- term:tabs — the strip of tabs: the strip that holds the tabs and the button that adds a project
 - term:owner — the owner of a command: the part that brought it, Cronus itself or, later, a plugin
 
 ## Components
@@ -42,6 +51,7 @@ This version holds the first visible part of the base: the main window with its 
 | shell | code | The main window: its opening and closing, the title strip, the content area and the status bar | design |
 | commands | code | The list of what the person can ask of the product, and the one way to ask for it | — |
 | palette | code | The panel that finds a command by words and runs it | commands, design, shell |
+| workspaces | code | The open workspaces, the one that is shown, and the strip of their tabs | commands, design, shell |
 | settings | code | The settings page of the application and the choices it keeps: colour scheme, theme, language and the interface file | design, shell |
 | language | code | The texts of the interface in each language, and which language is in use | — |
 

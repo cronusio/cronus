@@ -307,3 +307,102 @@
 - Built by: M20
 - Evidence: a command can be reached only by its place in the menu or by a combination the person remembers
 - Why: with plugins there will be more commands than a menu can hold or a person can remember
+
+## C29 — The tabs of the workspaces
+
+- Source: request of the user, 2026-12-17: the second layer, the level of projects, fills the content area; tabs along the top, the first one pinned and the home one, then the projects; a tab has a picture, a name and a way to close it; after the last one a button that adds a project; a way to deal with more tabs than fit; at first only what is seen, and the rest written down
+- Kind: addition
+- Status: built
+- Affects: P3, P20, workspaces.1, workspaces.2, workspaces.3, workspaces.4, workspaces.5, workspaces.6, workspaces.7, workspaces.b1, workspaces.b2, workspaces.b3, workspaces.b4, shell.5, shell.8, shell.10, shell.11, shell.13, design.2, design.3, design.4, design.7, design.9, design.10, commands.3, commands.4, shell.b4, shell.b8, shell.b13, design.b6
+- Changes: P3 — tabs are no longer left out, what a project holds is; P20 — new; workspaces.1 to workspaces.7 and workspaces.b1 to workspaces.b4 — new, the strip, the home workspace, the tab, adding, closing, more tabs than fit, keys; shell.5 — the strip at the top of the content area; shell.8 — the strip among the stops of Tab; shell.10 and shell.13 — the entry and the combination that add a project; shell.11 — why back and forward are dimmed, now that there are tabs; design.2, design.3, design.4, design.9 and design.10 — the text, sizes, contrast, padding and corners of the tabs; design.7 — the strip of tabs has no bar; commands.3 and commands.4 — `project.add`; shell.b4, shell.b8, shell.b13 and design.b6 — the same in code
+- Built by: M21
+- Evidence: P3 left project tabs out of this version, and shell.5 keeps the content area empty
+- Why: the person runs several projects at once, and the tabs are where each of them gets its place
+
+## C30 — The place of the strip of tabs
+
+- Source: request of the user, 2026-12-17: the place of the strip of tabs can be changed, to the bottom or a side; a key in the configuration of the application and in the global settings
+- Kind: addition
+- Status: built
+- Affects: P21, workspaces.8, workspaces.b5, settings.6, settings.7
+- Changes: P21 — new; workspaces.8 and workspaces.b5 — new, the four places and which of the file and the settings is in force; settings.6 — the choice in the appearance section; settings.7 — the key `tabs`
+- Built by: M22
+- Evidence: workspaces.1 states one place, the top
+- Why: with many projects, or on a wide screen, a column shows more names than a row
+
+## C31 — Projects are kept between starts
+
+- Source: follows from the request of C29: the tabs are the projects the person works on
+- Kind: addition
+- Status: placed
+- Affects: P22, workspaces.9, workspaces.b6, commands.4
+- Changes: P22 — new; workspaces.9 and workspaces.b6 — new, what is kept and what a missing folder does; commands.4 — `project.add` changes something that stays
+- Built by: M23
+- Evidence: the strip of C29 forgets its projects when the program ends
+- Why: a project is worked on for weeks, not for one start
+
+## C32 — A picture of one's own on a tab
+
+- Source: request of the user, 2026-12-17: the picture of a project is the default one, or the person gives it a picture or an icon
+- Kind: addition
+- Status: placed
+- Affects: P23, workspaces.10, workspaces.b7
+- Changes: P23 — new; workspaces.10 and workspaces.b7 — new, choosing a picture, keeping a copy of it and taking it back
+- Built by: M24
+- Evidence: workspaces.3 gives every project the first letter of its name
+- Why: a picture is found faster than a name
+
+## C33 — The tabs are those of the component library, with a menu
+
+- Source: request of the user, 2026-12-17, after using the strip: take the ready parts of GPUI Kit and do not copy the tabs of a reference or draw anew what is ready; in place of the cross a tab has three dots, one above another, with a menu of actions, the settings and closing among them
+- Kind: revision
+- Status: built
+- Affects: workspaces.1, workspaces.2, workspaces.3, workspaces.5, workspaces.6, workspaces.7, workspaces.b1, workspaces.b2, workspaces.b3, design.2, design.3, design.4, design.7, design.9, design.10, design.b6
+- Changes: workspaces.1 — the bar of the library, with a line under it; workspaces.2 — the home tab has no menu; workspaces.3 — a folder in place of the letter, the three dots and the menu; workspaces.5 — closing from the menu, closing the others; workspaces.6 — tabs scroll and do not get narrower, the list is always at hand; workspaces.7 — the keys of the library; workspaces.b1, workspaces.b2 and workspaces.b3 — the same in code; design.2, design.3, design.4, design.7, design.9, design.10 and design.b6 — the sizes, text, padding and corners that were declared for our own tabs are withdrawn
+- Built by: M25
+- Evidence: the strip of C29 was drawn by the product and closed a tab by a cross
+- Why: at the start the time goes into what the product does, and the ready parts are good enough
+
+## C34 — The dots on hover, and the strip at every edge
+
+- Source: request of the user, 2026-12-17, after using the tabs of the library: less distance between the picture and the name of a tab; the three dots appear when the pointer is over the tab; the switching of the place of the strip at once, below and at the sides, where the same tabs stand one under another
+- Kind: revision
+- Status: built
+- Affects: workspaces.1, workspaces.3, workspaces.7, workspaces.8, workspaces.b2, workspaces.b3, workspaces.b5, design.3, design.7, design.b6
+- Changes: workspaces.3 — when the dots are seen and how far the name stands; workspaces.1 and workspaces.7 — the other places; workspaces.8 and workspaces.b5 — the column is 200 units wide and made of the library's tabs, the place is chosen from a list, the menus stay between the strips; workspaces.b2 and workspaces.b3 — the same in code; design.3, design.7 and design.b6 — the width of the column, its scroll bar and the menus
+- Built by: M22
+- Evidence: the strip of M25 showed the dots always, stood 16 units from picture to name and only at the top
+- Why: the tabs are used many times a day; what is not needed stays out of sight, and the place is the person's
+
+## C35 — One line at the bottom, and the text of the product
+
+- Source: request of the user, 2026-12-17: with the strip at the bottom draw no line between the status bar and the tabs, as none lies between the title strip and the tabs at the top; make the text smaller, as in the side panel of the settings, so that there is a system
+- Kind: revision
+- Status: built
+- Affects: workspaces.1, workspaces.7, workspaces.8, workspaces.b2, workspaces.b3, design.2, design.b6
+- Changes: workspaces.8 — one line at the bottom, towards the workspace; workspaces.1 and design.2 — the names in ordinary text, the menus in the text of a menu; workspaces.7 — the button of the list is named at every place; workspaces.b2, workspaces.b3 and design.b6 — the row is put together from the tabs of the library in place of its bar
+- Built by: M26
+- Evidence: the bar of the library draws a line under itself at every place, and its tabs and menus have 14 units beside the 13 and 12 of the product
+- Why: the strips of the window and the tabs are read as one whole
+
+## C36 — The shape of a tab, the button of the list, and names that do not fit
+
+- Source: request of the user, 2026-12-17: the button with the list of tabs appears only when the tabs do not fit; no vertical lines at the sides of the tabs, only the shade, and with rounding the two corners away from the line rounded and the two on the line square, where the tabs stand side by side; a tab has a least and a greatest width, a name that does not fit is cut in the usual way and runs under the pointer, and this holds everywhere in the application
+- Kind: revision
+- Status: built
+- Affects: workspaces.1, workspaces.3, workspaces.6, workspaces.b2, workspaces.b3, design.3, design.10, design.12, design.b6
+- Changes: workspaces.6 — the button of the list only while the tabs do not fit, a least width of a tab; workspaces.1, design.3 and design.10 — no lines at the sides, rounded corners away from the line, 120 to 200 units; design.12 — new, a name that does not fit; workspaces.3, workspaces.b2, workspaces.b3 and design.b6 — the same in code
+- Built by: M27
+- Evidence: the button of the list stood beside two tabs that fit; the tab of the component library has a line at each side and square corners; a long name was cut with no way to read it on the tab
+- Why: what is on the strip is what is needed, and every name can be read where it stands
+
+## C37 — A round button on a tab, and words on the button that adds at a side
+
+- Source: request of the user, 2026-12-17: the three dots stand so that the shade under the pointer is as far from the top, the bottom and the side, rounded inside the rounding of the tab, or a circle, round also with the roundings off; with the tabs one under another the button that adds a project has its picture and words beside it
+- Kind: revision
+- Status: built
+- Affects: workspaces.3, workspaces.8, workspaces.b3, design.10
+- Changes: workspaces.3 and design.10 — a circle 6 units from the edges; workspaces.8 — the button that adds is a line of the column with its name; workspaces.b3 — the same in code
+- Built by: M28
+- Evidence: the button stood 6 units from the top and 8 from the end of the tab; at a side the plus stood alone in a column as wide as a name
+- Why: what is under the pointer sits evenly in its place, and in a column there is room to say what the plus does

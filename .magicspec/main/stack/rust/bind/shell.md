@@ -61,13 +61,13 @@ panic = "deny"
 
 ### shell.b4 — Main window
 
-`open_main_window(cx: &mut App) -> Task<gpui::Result<WindowHandle<Shell>>>` opens the window with `window_options(cx: &App) -> WindowOptions` and activates the application. The options are: a `TitlebarOptions` with the title `Cronus` and `appears_transparent: true`, which on Windows removes the system's title strip and keeps the edges and resizing, `WindowBounds::centered(None, size(px(1280.), px(800.)), cx)`, and `window_min_size` 640 by 400. `Shell` implements `Render`: a full-size column with `theme::palette().ground` behind all of it, holding the title strip, the content area, which grows, and the status bar. While another view takes the content area, a line stands above and below it.
+`open_main_window(cx: &mut App) -> Task<gpui::Result<WindowHandle<Shell>>>` opens the window with `window_options(cx: &App) -> WindowOptions` and activates the application. The options are: a `TitlebarOptions` with the title `Cronus` and `appears_transparent: true`, which on Windows removes the system's title strip and keeps the edges and resizing, `WindowBounds::centered(None, size(px(1280.), px(800.)), cx)`, and `window_min_size` 640 by 400. `Shell` implements `Render`: a full-size column with `theme::palette().ground` behind all of it, holding the title strip, the content area, which grows, and the status bar. The content area begins with `TabStrip` (workspaces.b2). While another view takes the content area, it covers the strip, and a line stands above and below it.
 
 - Defines: Shell, open_main_window, window_options, WINDOW_TITLE
 - Visibility: interface
 - Realizes: shell.1, shell.2, shell.5
 - Accept: a `#[gpui::test]` opens `Shell` and finds by `debug_bounds` that the content area begins where the title strip ends and ends where the status bar begins; a test of `window_options` finds the title, the transparent title bar and both sizes
-- Rev: 4 — C15
+- Rev: 5 — C29
 
 ### shell.b5 — Status bar
 
@@ -101,13 +101,13 @@ The button is a view of `main_menu.rs`; groups and entries are constant tables t
 
 ### shell.b8 — Back and forward
 
-Two buttons of the title strip, built in the disabled state: dimmed, with no handler and no tab stop. They take their handlers from the tabs when there are tabs.
+Two buttons of the title strip, built in the disabled state: dimmed, with no handler and no tab stop. They take their handlers from `Workspaces` once it keeps which tabs were visited.
 
 - Defines: —
 - Visibility: internal
 - Realizes: shell.11
 - Accept: a `#[gpui::test]` finds both buttons and that a press changes nothing
-- Rev: 1 — C1
+- Rev: 2 — C29
 
 ### shell.b9 — Version panel
 
@@ -151,10 +151,10 @@ What is laid over the window stays between the strips: the main menu opens below
 
 ### shell.b13 — The commands of Cronus
 
-`crate::commands` of `cronus-desktop` holds the declarations of Cronus as constants, each beside its handler `fn(&mut Shell, &mut Window, &mut Context<Shell>)`, and registers them with the owner `cronus` when the main window opens, in a registry that is a global. Dropped combinations and a refusal go to the log as warnings. `Run` is the one GPUI action for all commands and carries the name; `Shell` handles it by `run`, which takes the handler out of the registry before it calls it, and logs a name it does not find. GPUI fixes its list of actions when the program is built, so a command that arrives later can have no action of its own. `palette.open` is handled by the palette (palette.b1). The development build adds `devtools.toggle-inspector` to the same set. `CloseSettings` stays an action of the settings page: it is the way out of one page and nothing the person asks for elsewhere.
+`crate::commands` of `cronus-desktop` holds the declarations of Cronus as constants, each beside its handler `fn(&mut Shell, &mut Window, &mut Context<Shell>)`, and registers them with the owner `cronus` when the main window opens, in a registry that is a global. Dropped combinations and a refusal go to the log as warnings. `Run` is the one GPUI action for all commands and carries the name; `Shell` handles it by `run`, which takes the handler out of the registry before it calls it, and logs a name it does not find. GPUI fixes its list of actions when the program is built, so a command that arrives later can have no action of its own. `palette.open` is handled by the palette (palette.b1), and `project.add` as workspaces.b4 says. The development build adds `devtools.toggle-inspector` to the same set. `CloseSettings` stays an action of the settings page: it is the way out of one page and nothing the person asks for elsewhere.
 
 - Defines: Run
 - Visibility: internal
 - Realizes: commands.1, commands.3, commands.4, commands.6
 - Accept: a unit test registers the set of Cronus with no refusal and no dropped combination; a `#[gpui::test]` runs each command from the menu and by its keys, and an unknown name, and finds the same result and the line in the log
-- Rev: 2 — C28
+- Rev: 3 — C29

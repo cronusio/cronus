@@ -3,8 +3,10 @@
 use cronus_commands::{Shown, Title};
 use gpui::{
     App, BorrowAppContext as _, Global, InteractiveElement as _, ParentElement as _, SharedString,
-    div,
+    Styled as _, div,
 };
+
+use crate::kit;
 
 /// A language the interface speaks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -133,6 +135,18 @@ pub(crate) fn shown(text: impl Into<SharedString>) -> gpui::Div {
         .child(text)
 }
 
+/// As [`shown`], for a name that may not fit its place: it is cut there, and runs along while the
+/// pointer is on it.
+pub(crate) fn fitting(text: impl Into<SharedString>) -> gpui::Div {
+    let text = text.into();
+    let found_by = text.clone();
+    div()
+        .debug_selector(move || format!("text:{found_by}"))
+        .min_w_0()
+        .whitespace_nowrap()
+        .child(kit::running(text))
+}
+
 /// Declares every text with its form in each language, so that one cannot be left out.
 macro_rules! texts {
     ($($name:ident => $english:literal, $russian:literal;)*) => {
@@ -167,7 +181,16 @@ texts! {
     MainMenu => "Main menu", "Главное меню";
     Back => "Back", "Назад";
     Forward => "Forward", "Вперёд";
-    NowhereToGo => "Unavailable: nowhere to go yet", "Недоступно: переходить пока некуда";
+    HistoryNotBuilt => "Unavailable: does not work yet", "Недоступно: пока не работает";
+
+    // The tabs of the workspaces.
+    HomeWorkspace => "Home", "Домашняя";
+    CloseProject => "Close", "Закрыть";
+    CloseOtherProjects => "Close others", "Закрыть остальные";
+    ProjectSettings => "Project settings", "Настройки проекта";
+    CopyPath => "Copy path", "Скопировать путь";
+    ProjectActions => "Actions of", "Действия проекта";
+    AddProjects => "Add", "Добавить";
 
     // The groups of the main menu.
     File => "File", "Файл";
@@ -236,6 +259,14 @@ texts! {
     DarkScheme => "Dark", "Тёмная";
     LightScheme => "Light", "Светлая";
     Themes => "Themes", "Темы";
+    ProjectTabs => "Project tabs", "Вкладки проектов";
+    TabsPlace => "Where the tabs stand", "Где стоят вкладки";
+    TabsAbout => "At a side they stand one under another.", "Сбоку они стоят одна под другой.";
+    TabsTop => "Top", "Сверху";
+    TabsBottom => "Bottom", "Снизу";
+    TabsLeft => "Left", "Слева";
+    TabsRight => "Right", "Справа";
+    AllProjects => "All projects", "Все проекты";
     ThemesAbout => "Each theme has a dark and a light variant.", "У каждой темы есть тёмный и светлый вариант.";
     InterfaceFile => "Interface file", "Файл интерфейса";
     InterfaceFileAbout => "Corners, text, the side panel and other sizes are set by hand in this file. The window follows when you save it.", "Скругления, текст, боковая панель и другие размеры задаются в этом файле вручную. Окно меняется, как только вы его сохраните.";

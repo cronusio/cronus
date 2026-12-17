@@ -40,6 +40,18 @@ pub(crate) const SETTINGS_OPEN: Declaration = Declaration {
     keys: Some("ctrl-,"),
 };
 
+pub(crate) const PROJECT_ADD: Declaration = Declaration {
+    name: "project.add",
+    title: Title {
+        english: "Add Project...",
+        russian: "Добавить проект...",
+    },
+    words: &["open", "folder", "new", "открыть", "папка", "новый"],
+    change: Change::View,
+    reach: Reach::Device,
+    keys: Some("ctrl-o"),
+};
+
 pub(crate) const APP_EXIT: Declaration = Declaration {
     name: "app.exit",
     title: Title {
@@ -99,6 +111,7 @@ const DEVTOOLS_TOGGLE_INSPECTOR: Declaration = Declaration {
 fn own() -> Vec<(Declaration<'static>, Handler)> {
     vec![
         (SETTINGS_OPEN, Shell::open_settings),
+        (PROJECT_ADD, Shell::add_project),
         (APP_EXIT, |_, _, cx| cx.quit()),
         (PALETTE_OPEN, Shell::open_palette),
         (WINDOW_TOGGLE_FULL_SCREEN, |_, window, _| {
@@ -171,6 +184,7 @@ mod tests {
 
         for (name, change, keys) in [
             ("settings.open", Change::View, "Ctrl+,"),
+            ("project.add", Change::View, "Ctrl+O"),
             ("app.exit", Change::Final, "Ctrl+Q"),
             ("palette.open", Change::View, "Ctrl+Shift+P"),
             ("window.toggle-full-screen", Change::View, "F11"),
@@ -185,6 +199,7 @@ mod tests {
     #[gpui::test]
     fn a_command_is_run_by_its_name(cx: &mut TestAppContext) {
         cx.update(start);
+        cx.update(crate::kit::init);
         let (_, window) = cx.add_window_view(|window, cx| Shell::new("0.1.0", window, cx));
 
         window.dispatch_action(Run::new(SETTINGS_OPEN.name));
@@ -197,6 +212,7 @@ mod tests {
     #[gpui::test]
     fn an_unknown_name_changes_nothing_and_is_logged(cx: &mut TestAppContext) {
         cx.update(start);
+        cx.update(crate::kit::init);
         let (_, window) = cx.add_window_view(|window, cx| Shell::new("0.1.0", window, cx));
 
         let log = Log::record(|| window.dispatch_action(Run::new("settings.burn")));

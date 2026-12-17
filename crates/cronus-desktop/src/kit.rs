@@ -2,14 +2,19 @@
 //! that it can be replaced, and its controls are dressed here in the colours and sizes of the
 //! theme.
 
+mod dropdown;
 mod finder;
 mod menu;
 mod popup;
+mod running;
 mod select;
+mod tabs;
 
 pub(crate) use finder::{Finder, FinderRow, FinderTexts};
 pub(crate) use menu::{Group, Menu, Row};
+pub(crate) use running::running;
 pub(crate) use select::{Choice, Select};
+pub(crate) use tabs::{Adds, Pinned, Pressed, TabAction, Tabs, is_menu_open};
 
 /// Escape, as the fields and lists of the library hear it.
 pub(crate) use gpui_kit::base::actions::Cancel;
@@ -48,11 +53,12 @@ fn dress(cx: &mut App) {
     }
 
     let palette = theme::palette(cx);
-    let [ground, popup, line, hover, primary, secondary] = [
+    let [ground, popup, line, hover, selected, primary, secondary] = [
         palette.ground,
         palette.popup,
         palette.line,
         palette.hover,
+        palette.selected,
         palette.text_primary,
         palette.text_secondary,
     ]
@@ -73,6 +79,12 @@ fn dress(cx: &mut App) {
         kit.accent = hover;
         kit.accent_foreground = primary;
         kit.muted_foreground = secondary;
+        kit.secondary_foreground = secondary;
+        kit.secondary_active = selected;
+        kit.button_active = selected;
+        kit.tab_foreground = secondary;
+        kit.tab_active = selected;
+        kit.tab_active_foreground = primary;
         kit.font_family = font;
         kit.mono_font_family = code_font;
         kit.radius = radius;
@@ -143,6 +155,7 @@ mod tests {
                 assert_eq!(kit.popover, Hsla::from(palette.popup));
                 assert_eq!(kit.foreground, Hsla::from(palette.text_primary));
                 assert_eq!(kit.input, Hsla::from(palette.line));
+                assert_eq!(kit.tab_active, Hsla::from(palette.selected));
                 assert_eq!(kit.radius, px(theme::control_radius(cx)));
                 assert_eq!(kit.font_family.as_ref(), "Geist");
             });

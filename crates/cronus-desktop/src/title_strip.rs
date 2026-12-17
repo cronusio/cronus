@@ -112,7 +112,7 @@ fn logo(cx: &App) -> impl IntoElement {
         )
 }
 
-/// Back or forward while there is nowhere to go: shown dimmed, with nothing behind it.
+/// Back or forward, which do not know the visited tabs yet: shown dimmed, with nothing behind it.
 fn history_button(
     name: &'static str,
     label: Text,
@@ -127,7 +127,7 @@ fn history_button(
         .debug_selector(move || name.into())
         .role(Role::Button)
         .aria_label(text(cx, label))
-        .aria_description(text(cx, Text::NowhereToGo))
+        .aria_description(text(cx, Text::HistoryNotBuilt))
         .flex()
         .flex_none()
         .items_center()
@@ -189,6 +189,7 @@ mod tests {
 
     #[gpui::test]
     fn the_strip_holds_its_parts_in_order_and_the_rest_drags(cx: &mut TestAppContext) {
+        cx.update(crate::kit::init);
         let (_, window) = cx.add_window_view(|window, cx| Shell::new("0.1.0", window, cx));
         window.simulate_resize(size(px(640.0), px(400.0)));
 

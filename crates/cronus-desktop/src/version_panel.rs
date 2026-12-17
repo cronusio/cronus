@@ -6,6 +6,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, Window, anchored, deferred, div, point, px,
 };
 
+use crate::kit;
 use crate::language::{Text, shown, text};
 use crate::theme;
 use crate::updates::{self, Outcome};
@@ -275,8 +276,8 @@ impl Render for VersionPanel {
                         div()
                             .debug_selector(|| "status-text".into())
                             .min_w_0()
-                            .truncate()
-                            .child(self.version.clone()),
+                            .whitespace_nowrap()
+                            .child(kit::running(self.version.clone())),
                     ),
             )
             .children(layer)
@@ -302,6 +303,7 @@ mod tests {
         let answer = Arc::new(answer);
         let source = Arc::clone(&answer);
         cx.update(|cx| updates::start(cx, source));
+        cx.update(crate::kit::init);
         let (_, window) = cx.add_window_view(|window, cx| Shell::new("0.1.0", window, cx));
         window.simulate_resize(size(px(640.0), px(400.0)));
         (answer, window)

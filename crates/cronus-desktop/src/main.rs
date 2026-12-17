@@ -21,10 +21,12 @@ mod settings_sections;
 mod shell;
 mod shortcuts;
 mod status_bar;
+mod tab_strip;
 mod theme;
 mod title_strip;
 mod updates;
 mod version_panel;
+mod workspaces;
 
 use std::cell::Cell;
 use std::process::ExitCode;

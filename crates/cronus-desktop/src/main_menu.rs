@@ -11,7 +11,7 @@ use gpui::{
 };
 
 use crate::commands::{
-    self, APP_EXIT, PALETTE_OPEN, Run, SETTINGS_OPEN, WINDOW_TOGGLE_FULL_SCREEN,
+    self, APP_EXIT, PALETTE_OPEN, PROJECT_ADD, Run, SETTINGS_OPEN, WINDOW_TOGGLE_FULL_SCREEN,
 };
 use crate::icons::icon;
 use crate::kit::{Group, Menu, Row};
@@ -44,6 +44,8 @@ const SECTIONS: &[Section] = &[
     Section {
         title: Text::File,
         entries: &[
+            Entry::Command(PROJECT_ADD.name),
+            Entry::Separator,
             Entry::Command(SETTINGS_OPEN.name),
             Entry::Separator,
             Entry::Command(APP_EXIT.name),
@@ -390,7 +392,7 @@ pub(crate) mod tests {
         press_enter(window);
         assert!(shown(window, "menu-panel"));
         // Tab stays in the menu. Down goes around the list of the group and past its line.
-        window.simulate_keystrokes("tab down right down down");
+        window.simulate_keystrokes("tab down right down down down down");
         press_enter(window);
 
         assert!(!shown(window, "menu-panel"));
@@ -402,8 +404,8 @@ pub(crate) mod tests {
         let window = window(cx);
         click(window, "menu-button");
 
-        // Into the list of View, back out, up to File and into its list.
-        window.simulate_keystrokes("down down down right left up up right");
+        // Into the list of View, back out, up to File and into its list to its second row.
+        window.simulate_keystrokes("down down down right left up up right down");
         press_enter(window);
 
         assert!(shown(window, "settings-page"));

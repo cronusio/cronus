@@ -29,24 +29,24 @@ Every theme draws the button that closes the window as the system does: danger `
 
 ### design.2 — Text
 
-Text uses Geist, a font with a free licence that Cronus carries with it, or the font the person named in their interface file. Ordinary text is 13 units high until that file says otherwise, and the other sizes move with it. The palette is in ordinary text. The text of a menu, a field, a button, any other panel and a note is 12 units, of the status bar 11, of the name of a group in a side panel 12 in medium weight, of a label of a block and of what a page says it is about 14, of the heading of a block 15 and of the heading of a page 24. Code, paths and whatever else is read character by character use JetBrains Mono, a free monospaced font that Cronus carries too, or the one named in the interface file, in 12 units until that file says otherwise. A unit, here and in every size of the interface, is one dot of the screen at 100 % display scaling; at another scaling it grows with the scaling.
+Text uses Geist, a font with a free licence that Cronus carries with it, or the font the person named in their interface file. Ordinary text is 13 units high until that file says otherwise, and the other sizes move with it. The palette is in ordinary text. The text of a menu, a field, a button, any other panel and a note is 12 units, of the status bar 11, of the name of a group in a side panel 12 in medium weight, of a label of a block and of what a page says it is about 14, of the heading of a block 15 and of the heading of a page 24. The names on the tabs of the workspaces are ordinary text, as the names in a side panel are, and their menus and their list have the text of a menu. Code, paths and whatever else is read character by character use JetBrains Mono, a free monospaced font that Cronus carries too, or the one named in the interface file, in 12 units until that file says otherwise. A unit, here and in every size of the interface, is one dot of the screen at 100 % display scaling; at another scaling it grows with the scaling.
 
 - Accept: with no font named and no size set, the window is drawn in Geist in these sizes, Cyrillic letters included; at 200 % display scaling the status bar text is 22 dots high
-- Rev: 5 — C28
+- Rev: 8 — C35
 
 ### design.3 — Sizes
 
-These are the sizes until the person's interface file says otherwise. The title strip is 32 units high and each window button 46 units wide. The status bar is 26 units high; the space beside what it shows follows design.9. An entry of a menu is 28 units high. The panel the version opens is 260 units wide. The palette is 600 units wide, its field 40 high and each of its rows 32, at most ten of them in sight. A line is 1 unit thick. The side panel of the settings is 264 units wide and each of its entries 32 high. A page of the settings is at most 860 units wide, with 52 units at its sides, 24 in a window narrower than 900; its text sizes are those of design.2. A card has corners of 10 units, from which the others follow (design.10), and 22 units inside its edge.
+These are the sizes until the person's interface file says otherwise. The title strip is 32 units high and each window button 46 units wide. The status bar is 26 units high; the space beside what it shows follows design.9. An entry of a menu is 28 units high. The panel the version opens is 260 units wide. The palette is 600 units wide, its field 40 high and each of its rows 32, at most ten of them in sight. The strip of tabs and what it opens keep the sizes of the component library, the strip 32 units high; a tab is at least 120 and at most 200 units wide, and at a side the column of tabs is 200 wide. A line is 1 unit thick. The side panel of the settings is 264 units wide and each of its entries 32 high. A page of the settings is at most 860 units wide, with 52 units at its sides, 24 in a window narrower than 900; its text sizes are those of design.2. A card has corners of 10 units, from which the others follow (design.10), and 22 units inside its edge.
 
 - Accept: the sizes measured in the drawn window equal these values
-- Rev: 8 — C28
+- Rev: 12 — C36
 
 ### design.4 — Readable contrast
 
 Every text colour has a contrast ratio of at least 4.5 to 1 against each area colour it is drawn on, computed by the formula of WCAG 2.2. A shade counts as the colour that is seen where it lies.
 
 - Accept: a test computes the ratio for every text colour on ground, card and popup, for text primary on each of them under the shades of hover and selected, for text secondary on each of them under the shade of hover, for text faint on ground and card under the shade of a control, and for on danger on danger, and finds each at 4.5 or more
-- Rev: 4 — C28
+- Rev: 6 — C33
 
 ### design.5 — Patterns not used
 
@@ -64,10 +64,10 @@ There are four themes: `Cronus`, the neutral one and the default, `Nord`, `Catpp
 
 ### design.7 — Long lists
 
-A list that can outgrow its place scrolls, and while part of it is out of sight a thin bar at its right says how much and where. The bar is dragged, and a press beside its thumb goes there. What leads out of such a list or narrows it stands above it and does not scroll. The list follows the keyboard: what takes the focus comes into sight.
+A list that can outgrow its place scrolls, and while part of it is out of sight a thin bar at its right says how much and where. The bar is dragged, and a press beside its thumb goes there. What leads out of such a list or narrows it stands above it and does not scroll. The list follows the keyboard: what takes the focus comes into sight. The strip of tabs above and below is the exception: it has the button of workspaces.6 in place of a bar; at a side it has both.
 
 - Accept: in the smallest window every entry of such a list is reached by the wheel, by the bar and by keys, while what stands above it stays
-- Rev: 1 — C14
+- Rev: 4 — C34
 
 ### design.8 — Symbols
 
@@ -81,7 +81,7 @@ A symbol on a control stands in the middle of it, the symbols of the title strip
 The title strip, the content area between the strips and the status bar have no padding of their own: what stands in them may reach their edges. An element that is shaded or edged under the pointer or in any state holds its text or symbol as far from its sides as from its top and bottom, measured to the capitals and digits of the text. The logo and the buttons at the left of the title strip therefore stand in squares as high as the strip; the three window buttons keep the shape the operating system gives its own.
 
 - Accept: in a picture of the real window the space around the digits of the shaded version item differs by one unit at most between its four sides, and the logo stands as far from the left edge as from the top
-- Rev: 1 — C21
+- Rev: 3 — C33
 
 ### design.10 — Corners
 
@@ -93,10 +93,10 @@ Roundings make three levels, and an element takes the level of its role:
 | control | 0.6 | 6 | a button, a field, an entry of a side panel, a row of the palette, a tile that is chosen, a menu and an open list |
 | detail | 0.3 | 3 | a row of a menu or of an open list, a picture in a tile |
 
-What stands inside a rounded element is always rounded less than it. Near its edge the inner rounding is the outer one less the distance between the edges, so that the two curves share a centre; where that would come out under the next level, it is the next level, half a detail being the one under a detail. Elements that stand side by side in one container have one rounding.
+What stands inside a rounded element is always rounded less than it. Near its edge the inner rounding is the outer one less the distance between the edges, so that the two curves share a centre; where that would come out under the next level, it is the next level, half a detail being the one under a detail. A tab of a workspace is a control: above or below the workspace its two corners away from the line are rounded and the two on the line are square; at a side it is square. The button with three dots on a tab is a circle at every rounding of a card, also at none. The menus of the tabs and their list are exempt: they keep the corners of the component library, whose rows are rounded like their list. Elements that stand side by side in one container have one rounding.
 
 - Accept: a test finds the rounding of what lies inside less than that of its container at every level and distance; in pictures of the real window every tile, row, picture, field and button inside a rounded box is rounded less than the box
-- Rev: 3 — C28
+- Rev: 7 — C37
 
 ### design.11 — Depth
 
@@ -114,3 +114,10 @@ An entry of a list and a button of the title strip have no shade at rest. What i
 
 - Accept: a test finds ground, card and popup, and over each of them the four shades in the order of the table, each farther from the ground than the one before, in both variants of every theme; pictures of the real window show a field and a button a step away from the card they stand on
 - Rev: 1 — C26
+
+### design.12 — A name that does not fit
+
+Wherever a name is given less room than it needs, it stays on one line and ends with `…`. While the pointer is on it, it runs along to its end and back, resting 0.7 seconds at each end and passing 40 units a second; nothing else moves or changes its size, and when the pointer leaves it is as before. This holds for every name the product draws: on tabs, in entries of menus and lists, in rows of the palette, as the chosen value of a field, in entries of side panels and in items of the status bar. Assistive technology reads the whole name either way.
+
+- Accept: a test finds a name that does not fit moved while the pointer is on it and at rest otherwise; pictures of the real window show the name cut, and two moments of it running
+- Rev: 1 — C36

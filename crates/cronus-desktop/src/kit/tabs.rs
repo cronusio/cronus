@@ -1,0 +1,534 @@
+//! The tabs and the menu of each: side by side when they stand above or below a place, one under
+//! another when they stand at its side. The library gives each tab its keys and what assistive
+//! technology reads; the look is put together here, as its own tabs have square corners, lines at
+//! their sides and a bar that always draws a line under itself.
+
+use std::cell::Cell;
+use std::rc::Rc;
+
+use gpui::{
+    Anchor, AnyElement, App, Axis, Bounds, BoxShadow, Div, ElementId, InteractiveElement as _,
+    IntoElement, ParentElement as _, Pixels, RenderOnce, ScrollHandle, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Window, canvas, div, point,
+    prelude::FluentBuilder as _, px, relative, rems,
+};
+use gpui_kit::base::{self, GlobalState};
+use gpui_kit::component::button::{Button, ButtonRounded, ButtonVariants as _};
+use gpui_kit::component::menu::PopupMenuItem;
+use gpui_kit::component::{Icon, IconName, Selectable, Sizable as _};
+
+use super::{dropdown, running};
+use crate::interface::TabsPlace;
+use crate::scroll::Scrolling;
+use crate::theme;
+
+/// A shorter name makes its tab no narrower.
+const NARROWEST: f32 = 120.0;
+
+/// A longer name makes its tab no wider, and ends with `…`. At a side the tabs are this wide.
+const WIDEST: f32 = 200.0;
+
+/// The height of a tab in rems, as the tabs of the library have it.
+const HEIGHT: f32 = 2.0;
+
+/// The side in rems of the button with three dots, as the smallest buttons of the library have it.
+const DOTS: f32 = 1.25;
+
+/// The longest entry of the list of all the tabs.
+const LONGEST_ENTRY: f32 = 280.0;
+
+/// The room in rems the button of the list takes in the row, with the space after it.
+const LIST_ROOM: f32 = 1.75;
+
+/// What taking a button or an entry does.
+pub(crate) type Pressed = Rc<dyn Fn(&mut Window, &mut App)>;
+
+/// What a press on a tab does; `None` is the pinned one.
+pub(crate) type Taken = Rc<dyn Fn(Option<usize>, &mut Window, &mut App)>;
+
+/// What the menu of the tab at this position holds. It is asked each time the menu opens.
+pub(crate) type Actions = Rc<dyn Fn(usize, &App) -> Vec<TabAction>>;
+
+/// One entry of the menu of a tab.
+pub(crate) enum TabAction {
+    Item {
+        label: SharedString,
+        /// Without it the entry is dimmed and cannot be taken.
+        chosen: Option<Pressed>,
+    },
+    Separator,
+}
+
+/// The tab before the others, which neither scrolls away nor has a menu.
+pub(crate) struct Pinned {
+    pub(crate) name: SharedString,
+    pub(crate) picture: AnyElement,
+}
+
+/// The button after the last tab.
+pub(crate) struct Adds {
+    pub(crate) name: SharedString,
+    pub(crate) pressed: Pressed,
+}
+
+pub(crate) struct Tabs {
+    /// Another one makes the tabs anew, with none of their menus open.
+    pub(crate) id: usize,
+    pub(crate) pinned: Pinned,
+    pub(crate) names: Vec<SharedString>,
+    /// The shown tab; `None` is the pinned one.
+    pub(crate) shown: Option<usize>,
+    pub(crate) taken: Taken,
+    /// What assistive technology reads before the name of a tab on the button of its menu.
+    pub(crate) menu_of: &'static str,
+    pub(crate) actions: Actions,
+    /// What assistive technology reads on the button of the list of all the tabs.
+    pub(crate) list: &'static str,
+    /// Whether the tabs did not all fit when they were drawn last. The button of the list of them
+    /// is there only then.
+    pub(crate) listed: Rc<Cell<bool>>,
+    pub(crate) adds: Adds,
+    /// The part of the window the menus stay inside.
+    pub(crate) area: Bounds<Pixels>,
+}
+
+/// Whether a menu of the library is open.
+pub(crate) fn is_menu_open(cx: &App) -> bool {
+    GlobalState::is_in_deferred_context(cx)
+}
+
+impl Tabs {
+    /// The tabs at `place`. Those of the names scroll when they do not fit, through `across` above
+    /// and below and through `down` at a side, and a list of them all opens beside the button that
+    /// adds.
+    pub(crate) fn element(
+        self,
+        place: TabsPlace,
+        across: &ScrollHandle,
+        down: &Scrolling,
+        cx: &App,
+    ) -> AnyElement {
+        let line = theme::palette(cx).line;
+        let text = theme::text_body(cx);
+        let column = matches!(place, TabsPlace::Left | TabsPlace::Right);
+        // Every menu opens towards the inside of the content area.
+        let menus = Menus {
+            actions: self.actions,
+            anchor: match place {
+                TabsPlace::Top | TabsPlace::Left => Anchor::TopLeft,
+                TabsPlace::Bottom => Anchor::BottomLeft,
+                TabsPlace::Right => Anchor::TopRight,
+            },
+            area: self.area,
+        };
+
+        let Pinned { name, picture } = self.pinned;
+        let taken = Rc::clone(&self.taken);
+        let pinned = tab("tab-pinned", self.shown.is_none(), place, cx)
+            .debug_selector(|| "tab-pinned".into())
+            .pr_1()
+            .when(column, |tab| tab.w_full())
+            .accessibility_label(name.clone())
+            .child(div().flex_none().child(picture))
+            .child(named(name, text))
+            .on_click(move |_, window, cx| taken(None, window, cx));
+
+        let tabs = self.names.iter().enumerate().map(|(at, name)| {
+            let shown = self.shown == Some(at);
+            let taken = Rc::clone(&self.taken);
+            let menu = format!("{} {name}", self.menu_of);
+            let found_by = name.clone();
+            let group = SharedString::from(format!("tab-{at}"));
+            // One stop for the keyboard, whatever the number of tabs.
+            let dots = dots(at, menu, group.clone(), shown, &menus);
+            tab(("tab", at), shown, place, cx)
+                .debug_selector(move || format!("tab-{found_by}"))
+                .group(group)
+                .when(column, |tab| tab.w_full())
+                .accessibility_label(name.clone())
+                .child(div().flex_none().child(Icon::new(IconName::Folder).small()))
+                .child(named(name.clone(), text))
+                // As far from the edge at the end as from the top and the bottom.
+                .child(
+                    div()
+                        .flex_none()
+                        .pr(rems((HEIGHT - DOTS) / 2.0))
+                        .child(dots),
+                )
+                .on_click(move |_, window, cx| taken(Some(at), window, cx))
+        });
+        let list = div()
+            .id("tab-scroll")
+            .debug_selector(|| "tab-scroll".into())
+            .flex()
+            .children(tabs);
+        let list = if column {
+            down.fitted("tab-column-bar", list.flex_col(), 0.0, cx)
+                .into_any_element()
+        } else {
+            list.min_w_0()
+                .overflow_x_scroll()
+                .track_scroll(across)
+                .into_any_element()
+        };
+
+        // The library moves the keyboard along the tabs with the arrows of the axis.
+        let tabs = base::Tabs::new(("tabs", self.id))
+            .axis(if column {
+                Axis::Vertical
+            } else {
+                Axis::Horizontal
+            })
+            .flex()
+            .when(column, |tabs| tabs.flex_col().min_h_0())
+            .when(!column, |tabs| tabs.min_w_0())
+            .child(pinned)
+            .child(list);
+
+        let listed = self.listed;
+        let shows = listed.get() && !self.names.is_empty();
+        // After the tabs, so that it sees how far what they take goes past their place.
+        let measure = {
+            let (across, down) = (across.clone(), down.handle.clone());
+            canvas(
+                move |_, window, cx| {
+                    let past = if column {
+                        down.max_offset().y
+                    } else {
+                        across.max_offset().x
+                    };
+                    // In a row the button itself takes room: with it there, the tabs would fit
+                    // without it when they go past by no more than that.
+                    let room = if shows && !column {
+                        rems(LIST_ROOM).to_pixels(window.rem_size())
+                    } else {
+                        px(0.0)
+                    };
+                    let needed = past > room + px(0.5);
+                    if listed.replace(needed) != needed {
+                        let view = window.current_view();
+                        cx.defer(move |cx| cx.notify(view));
+                    }
+                },
+                |_, _, _, _| {},
+            )
+            .absolute()
+            .size_0()
+        };
+        let list = shows.then(|| {
+            let anchor = match place {
+                TabsPlace::Bottom => Anchor::BottomRight,
+                _ => menus.anchor,
+            };
+            all(
+                self.list,
+                self.names.clone(),
+                self.shown,
+                Rc::clone(&self.taken),
+                anchor,
+                menus.area,
+            )
+        });
+        let buttons = div().flex().flex_none().items_center();
+        // At a side the button that adds is one more line of the column, with its name.
+        let buttons = if column {
+            buttons
+                .child(div().flex_1().min_w_0().child(adds_line(self.adds, text)))
+                .children(list.map(|list| div().flex_none().px_1().child(list)))
+        } else {
+            buttons.gap_1().px_1().children(list).child(adds(self.adds))
+        };
+
+        let whole = div().flex();
+        if column {
+            whole
+                .flex_col()
+                .flex_none()
+                .w(px(WIDEST))
+                .h_full()
+                .min_h_0()
+                // The line stands between the column and the rest of the place.
+                .map(|column| match place {
+                    TabsPlace::Right => column.border_l_1(),
+                    _ => column.border_r_1(),
+                })
+                .border_color(line)
+                .child(tabs)
+                .child(buttons)
+                .child(measure)
+        } else {
+            // One line, between the row and the rest of the place. It lies under the tabs, so the
+            // shown one breaks it and runs into what it shows.
+            let between = div()
+                .absolute()
+                .left_0()
+                .right_0()
+                .h(px(theme::LINE_THICKNESS))
+                .bg(line)
+                .map(|between| match place {
+                    TabsPlace::Bottom => between.top_0(),
+                    _ => between.bottom_0(),
+                });
+            whole
+                .relative()
+                .w_full()
+                .items_center()
+                .child(between)
+                .child(tabs)
+                .child(buttons)
+                .child(measure)
+        }
+        .into_any_element()
+    }
+}
+
+/// How the menus of the tabs open.
+struct Menus {
+    actions: Actions,
+    anchor: Anchor,
+    area: Bounds<Pixels>,
+}
+
+/// A tab without what stands in it. The corners away from the line are rounded as those of a
+/// control, where the tabs stand side by side.
+fn tab(id: impl Into<ElementId>, selected: bool, place: TabsPlace, cx: &App) -> base::Tab {
+    let palette = theme::palette(cx);
+    let (at_rest, taken, shade) = (
+        palette.text_secondary,
+        palette.text_primary,
+        palette.selected,
+    );
+    let radius = px(theme::control_radius(cx));
+    base::Tab::new(id)
+        .selected(selected)
+        .flex_none()
+        .h(rems(HEIGHT))
+        .min_w(px(NARROWEST))
+        .max_w(px(WIDEST))
+        .pl_2()
+        .gap_2()
+        .line_height(relative(1.25))
+        .map(|tab| match place {
+            TabsPlace::Top => tab.rounded_tl(radius).rounded_tr(radius),
+            TabsPlace::Bottom => tab.rounded_bl(radius).rounded_br(radius),
+            TabsPlace::Left | TabsPlace::Right => tab,
+        })
+        .map(|tab| {
+            if selected {
+                tab.bg(shade).text_color(taken)
+            } else {
+                tab.text_color(at_rest)
+                    .hover(move |tab| tab.text_color(taken))
+            }
+        })
+        .focus_visible(move |tab| {
+            tab.shadow(vec![BoxShadow {
+                color: at_rest.into(),
+                offset: point(px(0.0), px(0.0)),
+                blur_radius: px(0.0),
+                spread_radius: px(2.0),
+                inset: true,
+            }])
+        })
+}
+
+/// The name of a tab, at the size of the text of a side panel. It takes what is left of the tab, so
+/// that it starts right after the picture.
+fn named(name: SharedString, size: f32) -> Div {
+    div()
+        .flex_auto()
+        .min_w_0()
+        .mr_2()
+        .whitespace_nowrap()
+        .text_size(px(size))
+        .child(running(name))
+}
+
+/// An entry of a menu of the tabs, with the text every menu of the product has.
+fn entry(label: SharedString) -> PopupMenuItem {
+    let read = label.clone();
+    PopupMenuItem::element(move |_, cx| {
+        div()
+            .min_w_0()
+            .max_w(px(LONGEST_ENTRY))
+            .text_size(px(theme::text_small(cx)))
+            .child(running(label.clone()))
+    })
+    .accessibility_label(read)
+}
+
+/// The button after the last tab.
+fn adds(adds: Adds) -> Button {
+    let pressed = adds.pressed;
+    Button::new("tab-add")
+        .debug_selector(|| "tab-add".into())
+        .ghost()
+        .small()
+        .icon(IconName::Plus)
+        .accessibility_label(adds.name)
+        .on_click(move |_, window, cx| pressed(window, cx))
+}
+
+/// The button after the last tab of a column: its picture and its name stand where those of a tab
+/// do, and it is as high as a tab and as square.
+fn adds_line(adds: Adds, size: f32) -> Button {
+    let Adds { name, pressed } = adds;
+    Button::new("tab-add")
+        .debug_selector(|| "tab-add".into())
+        .ghost()
+        .small()
+        .rounded(ButtonRounded::None)
+        .w_full()
+        .h(rems(HEIGHT))
+        .px_0()
+        .pl_2()
+        .accessibility_label(name.clone())
+        .child(
+            div()
+                .flex()
+                .w_full()
+                .items_center()
+                .gap_2()
+                .child(Icon::new(IconName::Plus).small())
+                .child(named(name, size).debug_selector(|| "tab-add-name".into())),
+        )
+        .on_click(move |_, window, cx| pressed(window, cx))
+}
+
+/// The button that opens the list of all the tabs.
+fn all(
+    label: &'static str,
+    names: Vec<SharedString>,
+    shown: Option<usize>,
+    taken: Taken,
+    anchor: Anchor,
+    area: Bounds<Pixels>,
+) -> impl IntoElement {
+    let button = Button::new("tab-list")
+        .debug_selector(|| "tab-list".into())
+        .ghost()
+        .small()
+        .icon(IconName::ChevronDown)
+        .accessibility_label(label);
+    dropdown::within("tab-list-menu", button, anchor, area, move |menu, _, _| {
+        names
+            .iter()
+            .enumerate()
+            .fold(menu.scrollable(true), |menu, (at, name)| {
+                let taken = Rc::clone(&taken);
+                menu.item(
+                    entry(name.clone())
+                        .checked(shown == Some(at))
+                        .on_click(move |_, window, cx| taken(Some(at), window, cx)),
+                )
+            })
+    })
+}
+
+/// The button with three dots that opens the menu of a tab.
+fn dots(
+    at: usize,
+    name: String,
+    group: SharedString,
+    tab_stop: bool,
+    menus: &Menus,
+) -> impl IntoElement {
+    let button = Button::new(("tab-menu", at))
+        .debug_selector(move || format!("tab-menu-{at}"))
+        .ghost()
+        .xsmall()
+        // A circle, whatever the roundings of the product.
+        .rounded(ButtonRounded::Size(px(f32::MAX)))
+        .icon(IconName::EllipsisVertical)
+        .accessibility_label(name)
+        .tab_stop(tab_stop);
+    let actions = Rc::clone(&menus.actions);
+    let dots = Dots { button, group };
+    dropdown::within(
+        ("tab-actions", at),
+        dots,
+        menus.anchor,
+        menus.area,
+        move |menu, _, cx| {
+            actions(at, cx)
+                .into_iter()
+                .fold(menu, |menu, action| match action {
+                    TabAction::Separator => menu.separator(),
+                    TabAction::Item { label, chosen } => menu.item(
+                        entry(label)
+                            .disabled(chosen.is_none())
+                            .when_some(chosen, |item, chosen| {
+                                item.on_click(move |_, window, cx| chosen(window, cx))
+                            }),
+                    ),
+                })
+        },
+    )
+}
+
+/// A button that is seen only while the pointer is over the group it belongs to, while the keyboard
+/// is on it and while its menu is open. It keeps its place when it is not seen.
+#[derive(IntoElement)]
+struct Dots {
+    button: Button,
+    group: SharedString,
+}
+
+impl Dots {
+    fn dressed(self) -> Button {
+        if self.button.is_open() {
+            return self.button;
+        }
+        self.button
+            .opacity(0.0)
+            .group_hover(self.group, |button| button.opacity(1.0))
+            .focus_visible(|button| button.opacity(1.0))
+    }
+}
+
+impl RenderOnce for Dots {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        self.dressed()
+    }
+}
+
+// What the popover of a menu needs of its button; all of it goes to the button inside.
+impl Selectable for Dots {
+    fn selected(mut self, selected: bool) -> Self {
+        self.button = self.button.selected(selected);
+        self
+    }
+
+    fn is_selected(&self) -> bool {
+        self.button.is_selected()
+    }
+
+    fn open(mut self, open: bool) -> Self {
+        self.button = self.button.open(open);
+        self
+    }
+
+    fn is_open(&self) -> bool {
+        self.button.is_open()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::Styled as _;
+    use gpui_kit::component::Selectable as _;
+    use gpui_kit::component::button::Button;
+
+    use super::Dots;
+
+    #[test]
+    fn the_dots_are_unseen_until_the_menu_is_open() {
+        let dots = || Dots {
+            button: Button::new("dots"),
+            group: "tab".into(),
+        };
+
+        assert_eq!(dots().dressed().style().opacity, Some(0.0));
+        assert_eq!(dots().open(true).dressed().style().opacity, None);
+    }
+}

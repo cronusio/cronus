@@ -46,18 +46,18 @@ The general section has a field that shows the chosen language. Pressing it open
 
 ### settings.6 — Sections
 
-The side panel lists the sections under their groups, after the way back and a search field: `Onboarding checklist`; under `Agents`: `Agent roster`, `Providers / ACP`, `Orchestration`, `Computer use`, `Voice`; under `Set up`: `General`, `Integrations`, `Process monitor`; under `Workflows`: `Git & source control`, `Task sources`, `Terminal`, `Quick commands`, `Scheduler`; under `Interface`: `Appearance`, `Input & editing`, `Notifications`. The open one is marked, and beside the panel is its page under its name. `General` holds the language and `Appearance` the colour scheme and the themes; every other page says that it is not built yet. The way back and the search stand still above the sections, which scroll (design.7), as the page does. The search field takes no text, and tells assistive technology so.
+The side panel lists the sections under their groups, after the way back and a search field: `Onboarding checklist`; under `Agents`: `Agent roster`, `Providers / ACP`, `Orchestration`, `Computer use`, `Voice`; under `Set up`: `General`, `Integrations`, `Process monitor`; under `Workflows`: `Git & source control`, `Task sources`, `Terminal`, `Quick commands`, `Scheduler`; under `Interface`: `Appearance`, `Input & editing`, `Notifications`. The open one is marked, and beside the panel is its page under its name. `General` holds the language and `Appearance` the colour scheme, the themes and the place of the strip of tabs (workspaces.8); every other page says that it is not built yet. The way back and the search stand still above the sections, which scroll (design.7), as the page does. The search field takes no text, and tells assistive technology so.
 
 - Accept: each section can be opened by pointer and by keys and its page carries its name; the panel and the page lie inside the window at its smallest size
-- Rev: 4 — C14
+- Rev: 5 — C30
 
 ### settings.7 — Interface file
 
-The shape of the interface is set by hand in the file `interface.ron`, in the RON format, beside the kept choices on the device. Cronus writes it, with a comment on its keys, when there is none, and never writes over it. It sets: the rounding of corners (0 to 10), the font family, left empty for the one Cronus carries, and the size of ordinary text (11 to 16), the same two for code (10 to 20), the side of the side panel, its width and the limits of that width (180 to 600), the heights of the title strip (28 to 44) and of the status bar (20 to 36), and the widest a page grows (560 to 1400). A key left out keeps its default. A saved change is taken up within a second while Cronus runs. A value outside its range is brought inside it, a font that is not installed is not used, and a file that cannot be read leaves the values in force; each of these is said on the appearance page and in the log. That page shows where the file is, opens it in Notepad and shows it in its folder. Language, colour scheme and theme are not in the file.
+The shape of the interface is set by hand in the file `interface.ron`, in the RON format, beside the kept choices on the device. Cronus writes it, with a comment on its keys, when there is none, and never writes over it. It sets: the rounding of corners (0 to 10), the font family, left empty for the one Cronus carries, and the size of ordinary text (11 to 16), the same two for code (10 to 20), the side of the side panel, its width and the limits of that width (180 to 600), the heights of the title strip (28 to 44) and of the status bar (20 to 36), the widest a page grows (560 to 1400), and the place of the strip of tabs (workspaces.8). A key left out keeps its default. A saved change is taken up within a second while Cronus runs. A value outside its range is brought inside it, a font that is not installed is not used, and a file that cannot be read leaves the values in force; each of these is said on the appearance page and in the log. That page shows where the file is, opens it in Notepad and shows it in its folder. Language, colour scheme and theme are not in the file.
 
 - Accept: a new installation has the file and it gives the defaults; a saved change of each key shows in the window without a restart; a broken file changes nothing and is reported with its place
 - Assumption: Notepad is the editor offered, Windows having no program for this kind of file — if wrong: the program the person chose for it is asked
-- Rev: 3 — C12
+- Rev: 4 — C30
 
 ### settings.8 — Width of the side panel
 

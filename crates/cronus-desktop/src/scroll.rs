@@ -30,16 +30,26 @@ impl Scrolling {
         inset: f32,
         cx: &App,
     ) -> Div {
+        self.fitted(name, list.flex_1(), inset, cx).flex_1()
+    }
+
+    /// As [`Self::area`], but the box is no taller than the list: what follows it stands right
+    /// under the list until that no longer fits.
+    pub(crate) fn fitted(
+        &self,
+        name: &'static str,
+        list: Stateful<Div>,
+        inset: f32,
+        cx: &App,
+    ) -> Div {
         div()
             .relative()
             .flex()
             .flex_col()
-            .flex_1()
             .min_w_0()
             .min_h_0()
             .child(
-                list.flex_1()
-                    .min_h_0()
+                list.min_h_0()
                     .w_full()
                     .overflow_y_scroll()
                     .track_scroll(&self.handle),

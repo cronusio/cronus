@@ -11,7 +11,7 @@ use gpui_kit::component::command::{Command, CommandItem, CommandState};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{Icon, IconName, IndexPath, Sizable as _, Size};
 
-use crate::language::shown;
+use crate::language::{fitting, shown};
 use crate::theme;
 
 /// The library's unit that its spaces are parts of.
@@ -184,14 +184,9 @@ fn item(row: FinderRow, height: f32) -> CommandItem {
                 .gap(px(theme::SPACE_WIDE))
                 .text_size(px(theme::text_body(cx)))
                 .text_color(palette.text_primary)
-                .child(shown(label.clone()).min_w_0().truncate())
+                .child(fitting(label.clone()))
                 .when_some(note.clone(), |row, note| {
-                    row.child(
-                        shown(note)
-                            .min_w_0()
-                            .truncate()
-                            .text_color(palette.text_secondary),
-                    )
+                    row.child(fitting(note).text_color(palette.text_secondary))
                 })
                 .when_some(keys.clone(), |row, keys| {
                     row.child(

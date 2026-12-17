@@ -350,7 +350,7 @@ mod tests {
             assert_eq!(panel.size.width, px(theme::PALETTE_WIDTH));
             assert_eq!(panel.left(), px((width - theme::PALETTE_WIDTH) / 2.0));
             assert_eq!(field.size.height, px(theme::PALETTE_FIELD_HEIGHT + 1.0));
-            let rows = ["found-settings.open", "found-app.exit"]
+            let rows = ["found-settings.open", "found-project.add"]
                 .map(|row| window.debug_bounds(row).unwrap());
             assert_eq!(rows[1].top() - rows[0].top(), px(theme::PALETTE_ROW_HEIGHT));
 

@@ -179,8 +179,86 @@
 - Extends: commands — finding commands by a text and the words they are found by; design — the text, the sizes and the corners of the palette; shell — its entry in the menu and its combination
 - Closes: palette
 
+## M21 — The tabs of the workspaces
+
+- Priority: must
+- Works after it: the person sees a strip of tabs under the title strip with the home workspace first, adds their projects by the plus, goes from one to another and closes them, also when there are more than fit
+- Observed by: the checks of workspaces, of design on the sizes and the contrast, and of shell on the menu and the shortcuts pass; then the program is started, folders are added by the button, and pictures show the strip with none, a few and sixteen projects in both variants and at the smallest size, with the list of all the projects open
+- Needs: M1, M19, M20
+- Extends: design — the text, the sizes and the corners of the tabs; shell — the strip in the content area, the entry in the menu and the combination; commands — the command that adds a project
+- Closes: workspaces
+
+## M22 — The place of the strip of tabs
+
+- Priority: must
+- Works after it: the person puts the strip of tabs at the top, the bottom, the left or the right, on the appearance page or by a key of the interface file
+- Observed by: the checks of workspaces on the place and of settings on the sections and the file pass; then the program is started, each place is chosen in the settings and by the file, and pictures show the four places with a few and with sixteen projects
+- Needs: M2, M21
+- Extends: workspaces — the place of the strip; settings — the choice and the key
+- Revises: workspaces — when the dots of a tab are seen and how far its name stands from its picture; design — the column at a side and its menus
+- Closes: —
+
+## M23 — Projects are kept
+
+- Priority: must
+- Works after it: the person starts Cronus again and finds the projects they had open
+- Observed by: the checks of workspaces on keeping and of commands on what a command changes pass; then the program is started twice, with a folder moved away in between, and pictures show the tabs
+- Needs: M19, M21
+- Extends: workspaces — keeping the open projects; commands — what adding a project changes
+- Closes: —
+
+## M24 — Pictures of projects
+
+- Priority: should
+- Works after it: the person gives a project a picture of their own and recognises its tab by it
+- Observed by: the checks of workspaces on the picture pass; then a picture is chosen and taken back on the real window
+- Needs: M21
+- Observed after: M23
+- Extends: workspaces — the picture and the menu of a tab
+- Closes: —
+
+## M25 — The tabs of the component library
+
+- Priority: must
+- Works after it: the person sees the tabs of the component library, and opens the menu of a tab by its three dots to show its folder, copy its path or close it
+- Observed by: the checks of workspaces and of design on the library pass; then the program is started, folders are added, and pictures show the strip, the menu of a tab and the list of sixteen projects in both variants and at the smallest size
+- Needs: M1, M21
+- Revises: workspaces — how the tabs look, what a tab holds and how it is closed; design — the sizes and corners of the tabs
+- Closes: —
+
+## M26 — One line and one text
+
+- Priority: must
+- Works after it: at the bottom the tabs and the status bar read as one, and the text of the tabs is that of the side panel of the settings
+- Observed by: the checks of workspaces pass; then the program is started and pictures show the four places and the menu in both variants
+- Needs: M1, M22
+- Revises: workspaces — the line at the bottom and the row of tabs; design — the text of the tabs and of their menus
+- Closes: —
+
+## M27 — The shape of a tab and names that do not fit
+
+- Priority: must
+- Works after it: the strip shows the button of the list only when tabs are out of sight, the shown tab is a shade rounded away from the line, and a cut name can be read by putting the pointer on it
+- Observed by: the checks of workspaces and of design pass; then the program is started and pictures show a few and many tabs at the four places, a long name at rest and running, and the list
+- Needs: M1, M26
+- Revises: workspaces — the shape of a tab and when the list is offered; design — names that do not fit
+- Closes: —
+
+## M28 — A round button on a tab, words at a side
+
+- Priority: must
+- Works after it: the dots of a tab stand in an even circle, and at a side the button that adds says what it does
+- Observed by: the checks of workspaces pass; then the program is started and pictures show the button under the pointer and the column
+- Needs: M1, M27
+- Revises: workspaces — the button of a tab and the button that adds at a side; design — the corners of the button on a tab
+- Closes: —
+
 ## Backlog
 
+- Signs on a tab for what goes on in its project: work that runs, is paused or waits for the person — must — waits for work that Cronus can run, since a sign shows only what is true; what it holds is decided with the user
+- Back and forward through the visited tabs (shell.11) — must — waits for the reaction of the user to the strip
+- Moving a tab by dragging it, adding a project by dropping its folder on the strip, closing a tab by the middle button, the menu of a tab by the right button — should — wait for the same
+- Adding, listing and closing projects from the command line — must — waits for the command-line program and for M23, which keeps the projects where both can read them
 - Theme, colour scheme and language as commands with a value to choose — must — waits for the palette, the first place where a value is chosen
 - The command-line program that reads the same list — must — waits for commands with values, the first that do something without the window
 - A drop-down whose list outgrows the window has no scroll bar, against design.7 — must — waits for a set of choices that long; the only set has three
