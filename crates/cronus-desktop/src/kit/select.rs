@@ -1,15 +1,19 @@
-//! A field that shows one choice out of a list and opens the list under itself: the drop-down of
-//! the library, filled from a [`Choice`].
+//! A field that shows one choice out of a list and opens the list under itself, or over itself
+//! where there is no room under it. The surface of the list and the symbols are the library's.
 
+use std::cell::Cell;
 use std::fmt::Debug;
+use std::marker::PhantomData;
+use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, Focusable as _, InteractiveElement as _,
-    IntoElement, ParentElement as _, Render, SharedString, Styled as _, Window, div, px,
+    App, Bounds, Context, FocusHandle, InteractiveElement as _, IntoElement, KeyDownEvent,
+    ParentElement as _, Pixels, Render, Role, StatefulInteractiveElement as _, Styled as _, Window,
+    anchored, deferred, div, point, prelude::FluentBuilder as _, px,
 };
-use gpui_kit::component::select::{Select as KitSelect, SelectEvent, SelectItem, SelectState};
-use gpui_kit::component::{IndexPath, Sizable as _};
+use gpui_kit::component::{Icon, IconName};
 
+use super::popup;
 use crate::language::shown;
 use crate::theme;
 
@@ -29,123 +33,216 @@ pub(crate) trait Choice: Copy + PartialEq + Debug + 'static {
     fn choose(self, cx: &mut App);
 }
 
-/// One row of the list.
-#[derive(Clone)]
-struct Entry<T: Choice> {
-    choice: T,
-    caption: &'static str,
-}
-
-impl<T: Choice> SelectItem for Entry<T> {
-    type Value = T;
-
-    fn title(&self) -> SharedString {
-        self.caption.into()
-    }
-
-    fn display_title(&self) -> Option<AnyElement> {
-        Some(shown(self.caption).into_any_element())
-    }
-
-    fn render(&self, _: &mut Window, cx: &mut App) -> impl IntoElement {
-        let choice = self.choice;
-        div()
-            .debug_selector(move || format!("{}-{choice:?}", T::NAME))
-            .text_size(px(theme::text_small(cx)))
-            .child(shown(self.caption))
-    }
-
-    fn value(&self) -> &T {
-        &self.choice
-    }
-}
-
-/// What the list was last filled with: the captions change with the language.
-#[derive(PartialEq)]
-struct Filled<T> {
-    captions: Vec<&'static str>,
-    current: T,
-}
-
 pub(crate) struct Select<T: Choice> {
-    state: Entity<SelectState<Vec<Entry<T>>>>,
-    filled: Filled<T>,
+    field: FocusHandle,
+    list: FocusHandle,
+    /// Where the field was drawn last; the list is placed by it.
+    place: Rc<Cell<Bounds<Pixels>>>,
+    /// While the list is open, its highlighted row.
+    open: Option<usize>,
+    choices: PhantomData<T>,
 }
 
 impl<T: Choice> Select<T> {
-    pub(crate) fn new(tab_index: isize, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let filled = Self::wanted(cx);
-        let entries = Self::entries(&filled);
-        let selected = Self::row_of(filled.current);
-        let state = cx.new(|cx| SelectState::new(entries, selected, window, cx));
-        // The library puts the field in the tab order; this is its place there.
-        let _ = state.focus_handle(cx).tab_index(tab_index).tab_stop(true);
-
-        cx.subscribe(&state, |_, _, event: &SelectEvent<Vec<Entry<T>>>, cx| {
-            let SelectEvent::Confirm(chosen) = event;
-            if let Some(choice) = chosen {
-                choice.choose(cx);
-                cx.notify();
-            }
-        })
-        .detach();
-
-        Self { state, filled }
-    }
-
-    fn wanted(cx: &App) -> Filled<T> {
-        Filled {
-            captions: T::ALL.iter().map(|choice| choice.caption(cx)).collect(),
-            current: T::current(cx),
+    pub(crate) fn new(tab_index: isize, cx: &mut Context<Self>) -> Self {
+        Self {
+            field: cx.focus_handle().tab_index(tab_index).tab_stop(true),
+            list: cx.focus_handle(),
+            place: Rc::default(),
+            open: None,
+            choices: PhantomData,
         }
     }
 
-    fn entries(filled: &Filled<T>) -> Vec<Entry<T>> {
-        T::ALL
-            .iter()
-            .zip(&filled.captions)
-            .map(|(&choice, &caption)| Entry { choice, caption })
-            .collect()
+    fn open(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let current = T::current(cx);
+        self.open = Some(
+            T::ALL
+                .iter()
+                .position(|&choice| choice == current)
+                .unwrap_or(0),
+        );
+        window.focus(&self.list, cx);
+        cx.notify();
     }
 
-    fn row_of(choice: T) -> Option<IndexPath> {
-        T::ALL
-            .iter()
-            .position(|&one| one == choice)
-            .map(|row| IndexPath::default().row(row))
+    fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.open = None;
+        window.focus(&self.field, cx);
+        cx.notify();
     }
+
+    fn choose(&mut self, row: usize, window: &mut Window, cx: &mut Context<Self>) {
+        self.close(window, cx);
+        if let Some(choice) = T::ALL.get(row) {
+            choice.choose(cx);
+        }
+    }
+
+    fn highlight(&mut self, row: usize, cx: &mut Context<Self>) {
+        if self.open != Some(row) {
+            self.open = Some(row);
+            cx.notify();
+        }
+    }
+
+    /// The arrows open the list from the field, as Enter and Space do by pressing it.
+    fn field_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if matches!(event.keystroke.key.as_str(), "up" | "down") {
+            cx.stop_propagation();
+            self.open(window, cx);
+        }
+    }
+
+    fn list_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        // While the list is open the other keys stay in it.
+        cx.stop_propagation();
+        match (event.keystroke.key.as_str(), self.open) {
+            ("escape", _) => self.close(window, cx),
+            (key @ ("up" | "down"), at) => {
+                self.open = popup::around(at, T::ALL.len(), key == "down");
+                cx.notify();
+            }
+            ("enter", Some(row)) => self.choose(row, window, cx),
+            _ => {}
+        }
+    }
+
+    /// The list and, under it, a layer over the whole window that closes it on a press elsewhere.
+    fn layer(
+        &self,
+        highlighted: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<T> {
+        let size = window.viewport_size();
+        let field = self.place.get();
+        // Under the field, unless the status bar is in the way.
+        let height = popup::height(T::ALL.len(), cx);
+        let under = f32::from(field.bottom()) + theme::SPACE;
+        let floor = f32::from(size.height) - theme::status_bar_height(cx) - theme::SPACE;
+        let top = if under + height <= floor {
+            under
+        } else {
+            f32::from(field.top()) - theme::SPACE - height
+        };
+        // The text of a row stands under the text of the field.
+        let inset =
+            theme::LINE_THICKNESS + field_padding(cx) - popup::part(cx, popup::LIST_PADDING);
+        let current = T::current(cx);
+
+        let list = popup::list(theme::SELECT_WIDTH, cx)
+            .id("choices")
+            .role(Role::ListBox)
+            .aria_label(T::label(cx))
+            .absolute()
+            .left(field.left())
+            .top(px(top))
+            .children(T::ALL.iter().enumerate().map(|(row, &choice)| {
+                popup::row(row == highlighted, cx)
+                    .id(("choice", row))
+                    .debug_selector(move || format!("{}-{choice:?}", T::NAME))
+                    .role(Role::ListBoxOption)
+                    .aria_label(choice.caption(cx))
+                    .aria_selected(row == highlighted)
+                    .aria_position_in_set(row + 1)
+                    .aria_size_of_set(T::ALL.len())
+                    .px(px(inset))
+                    .on_hover(cx.listener(move |select, hovered, _, cx| {
+                        if *hovered {
+                            select.highlight(row, cx);
+                        }
+                    }))
+                    .on_click(cx.listener(move |select, _, window, cx| {
+                        select.choose(row, window, cx);
+                    }))
+                    .child(shown(choice.caption(cx)))
+                    .when(choice == current, |row| {
+                        row.child(
+                            Icon::new(IconName::Check)
+                                .size(px(theme::STRIP_GLYPH))
+                                .flex_none(),
+                        )
+                    })
+            }));
+
+        deferred(
+            anchored().position(point(px(0.0), px(0.0))).child(
+                div()
+                    .track_focus(&self.list)
+                    .on_key_down(cx.listener(Self::list_key))
+                    .occlude()
+                    .on_any_mouse_down(cx.listener(|select, _, window, cx| {
+                        cx.stop_propagation();
+                        select.close(window, cx);
+                    }))
+                    .w(size.width)
+                    .h(size.height)
+                    .child(list),
+            ),
+        )
+        .with_priority(1)
+    }
+}
+
+/// Space between the line of the field and its text.
+fn field_padding(cx: &App) -> f32 {
+    theme::even_padding(theme::MENU_ENTRY_HEIGHT, theme::text_small(cx))
 }
 
 impl<T: Choice> Render for Select<T> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let wanted = Self::wanted(cx);
-        if wanted != self.filled {
-            let entries = Self::entries(&wanted);
-            let selected = Self::row_of(wanted.current);
-            self.state.update(cx, |state, cx| {
-                state.set_items(entries, window, cx);
-                state.set_selected_index(selected, window, cx);
-            });
-            self.filled = wanted;
-        }
+        let palette = theme::palette(cx);
+        let caption = T::current(cx).caption(cx);
+        let layer = self.open.map(|row| self.layer(row, window, cx));
+        let place = Rc::clone(&self.place);
+        let open = self.open.is_some();
 
         div()
             .debug_selector(|| format!("{}-field", T::NAME))
             .flex_none()
             .w(px(theme::SELECT_WIDTH))
             .h(px(theme::MENU_ENTRY_HEIGHT))
+            .on_children_prepainted(move |parts, _, _| {
+                if let Some(&field) = parts.first() {
+                    place.set(field);
+                }
+            })
             .child(
-                KitSelect::new(&self.state)
-                    .xsmall()
-                    .accessibility_label(T::label(cx))
-                    .w(px(theme::SELECT_WIDTH))
-                    .h(px(theme::MENU_ENTRY_HEIGHT))
-                    .px(px(theme::even_padding(
-                        theme::MENU_ENTRY_HEIGHT,
-                        theme::text_small(cx),
-                    )))
-                    .bg(theme::palette(cx).ground)
-                    .text_size(px(theme::text_small(cx))),
+                div()
+                    .id("select-field")
+                    .track_focus(&self.field)
+                    .role(Role::ComboBox)
+                    .aria_label(T::label(cx))
+                    .aria_value(caption)
+                    .aria_expanded(open)
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(theme::SPACE))
+                    .size_full()
+                    .px(px(field_padding(cx)))
+                    .rounded(px(theme::panel_radius(cx)))
+                    .border(px(theme::LINE_THICKNESS))
+                    .border_color(if open {
+                        palette.text_secondary
+                    } else {
+                        palette.line
+                    })
+                    .focus(move |style| style.border_color(palette.text_secondary))
+                    .bg(palette.ground)
+                    .text_size(px(theme::text_small(cx)))
+                    .text_color(palette.text_primary)
+                    .on_key_down(cx.listener(Self::field_key))
+                    .on_click(cx.listener(|select, _, window, cx| select.open(window, cx)))
+                    .child(shown(caption).min_w_0().truncate())
+                    .child(
+                        Icon::new(IconName::ChevronDown)
+                            .size(px(theme::STRIP_GLYPH))
+                            .flex_none()
+                            .text_color(palette.text_secondary),
+                    ),
             )
+            .children(layer)
     }
 }

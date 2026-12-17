@@ -95,13 +95,14 @@ The shell gives `env!("CARGO_PKG_VERSION")` to the version panel and to the bar,
 
 ### shell.b7 — Main menu
 
-The button is a view of `main_menu.rs`; groups and entries are constant tables there, an entry with its keys where it has them. An open menu is a `kit::Menu` made of them, laid over a layer that covers the window below the title strip's button, so that a press elsewhere closes the menu and does nothing more. The lists, the keys that move in them and close them, and the return of the focus to the button are the library's. `Settings`, `Exit` and full screen give the focus to the button and dispatch actions of `actions.rs` that `Shell` handles; a placeholder dispatches nothing. The other keys stay in the open menu, and the settings opened by their keys close it.
+The button is a view of `main_menu.rs`; groups and entries are constant tables there, an entry with its keys where it has them. An open menu is a `kit::Menu` made of them, laid over a layer that covers the window below the title strip's button, so that a press elsewhere closes the menu and does nothing more. The lists, the keys that move in them and close them, and the return of the focus to the button are those of `kit::Menu`. `Settings`, `Exit` and full screen give the focus to the button and dispatch actions of `actions.rs` that `Shell` handles; a placeholder dispatches nothing. The other keys stay in the open menu, and the settings opened by their keys close it.
 
 - Defines: MainMenu
 - Visibility: interface
 - Realizes: shell.10
 - Accept: a `#[gpui::test]` opens the menu, reaches `Settings` by pointer and by keys, chooses a placeholder, fills the screen, closes the menu in each way and finds the entries of every list between the strips in the smallest window
-- Rev: 4 — C19
+- Rev: 5 — C23
+- Was (rev 4): the lists, their keys and their focus were the library's
 - Was (rev 3): a module of the product drew the lists and handled their keys
 - Was (rev 2): no entry had keys
 - Was (rev 1): one list with the entry `Settings`

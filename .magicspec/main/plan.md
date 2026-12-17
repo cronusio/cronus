@@ -125,6 +125,35 @@
 - Extends: design — padding; shell — the title strip and the status item
 - Closes: —
 
+## M15 — Roundings inside roundings
+
+- Priority: must
+- Works after it: what the product itself draws inside a rounded box is rounded by the box's radius less the gap between them
+- Observed by: the checks of the function pass; then a picture of the real window shows the pictures inside their tiles rounded less than the tiles
+- Needs: M14
+- Extends: design — corners
+- Closes: —
+
+## M16 — The rows of the menu
+
+- Priority: must
+- Works after it: the shade of a row of the menu is rounded by the rounding of its list less the distance between them; nothing else about the menu changes
+- Observed by: the checks of the menu pass; then a picture of the real window shows the shaded row rounded less than its list, with its rows where they were
+- Needs: M15
+- Extends: design — corners; shell — the main menu
+- Closes: —
+
+## M17 — The rows of the drop-down
+
+- Priority: must
+- Works after it: the shade of a row of the drop-down is rounded by the rounding of its list less the distance between them, as in the menu, and its text stands under the text of the field
+- Observed by: the checks of the drop-down pass; then a picture of the real window shows the shaded row rounded less than its list
+- Needs: M16
+- Extends: design — corners
+- Closes: —
+
 ## Backlog
+
+- A drop-down whose list outgrows the window has no scroll bar, against design.7 — must — waits for a set of choices that long; the only set has three
 
 - The way Cronus reaches a person: a packaged build, its installation and its updates on Windows — should — waits until there is something worth installing; until then the program is built and started from its source

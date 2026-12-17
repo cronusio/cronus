@@ -6,9 +6,9 @@
 use std::rc::Rc;
 
 use gpui::{
-    Action, App, Context, FocusHandle, InteractiveElement as _, IntoElement, MouseButton,
-    ParentElement as _, Render, Role, StatefulInteractiveElement as _, Styled as _, Window,
-    anchored, deferred, div, point, px,
+    Action, App, Context, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _,
+    Render, Role, StatefulInteractiveElement as _, Styled as _, Window, anchored, deferred, div,
+    point, px,
 };
 
 use crate::actions::{OpenSettings, Quit, ToggleFullScreen};
@@ -174,7 +174,7 @@ impl MainMenu {
             anchored().position(point(px(0.0), px(0.0))).child(
                 div()
                     .occlude()
-                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                    .on_any_mouse_down(menu.leave())
                     // While the menu is open the keys it does not take stay in it.
                     .on_key_down(|_, _, cx| cx.stop_propagation())
                     .w(size.width)
@@ -185,7 +185,7 @@ impl MainMenu {
                             .absolute()
                             .left(px(theme::title_strip_height(cx)))
                             .top(px(theme::title_strip_height(cx)))
-                            .child(menu.element(cx)),
+                            .child(menu.element()),
                     ),
             ),
         )
@@ -359,6 +359,32 @@ pub(crate) mod tests {
 
         assert!(!shown(window, "menu-panel"));
         assert!(shown(window, "settings-page"));
+    }
+
+    #[gpui::test]
+    fn left_goes_back_to_the_first_list(cx: &mut TestAppContext) {
+        let window = window(cx);
+        click(window, "menu-button");
+
+        // Into the list of View, back out, up to File and into its list.
+        window.simulate_keystrokes("down down down right left up up right");
+        press_enter(window);
+
+        assert!(shown(window, "settings-page"));
+    }
+
+    #[gpui::test]
+    fn a_press_on_a_list_beside_its_rows_keeps_it_open(cx: &mut TestAppContext) {
+        let window = window(cx);
+        click(window, "menu-button");
+        let list = window.debug_bounds("menu-panel").unwrap();
+
+        window.simulate_click(
+            point(list.left() + px(1.0), list.top() + px(10.0)),
+            Modifiers::default(),
+        );
+
+        assert!(shown(window, "menu-panel"));
     }
 
     #[gpui::test]

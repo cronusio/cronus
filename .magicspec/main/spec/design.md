@@ -105,3 +105,10 @@ The title strip, the content area between the strips and the status bar have no 
 
 - Accept: in a picture of the real window the space around the digits of the shaded version item differs by one unit at most between its four sides, and the logo stands as far from the left edge as from the top
 - Rev: 1 — C21
+
+### design.10 — Corners
+
+A rounded element that lies closer to the edge of a rounded container than that edge's radius is rounded by the radius less the distance, not below nothing, so that the two curves share a centre. An element farther inside keeps a rounding of its own.
+
+- Accept: in pictures of the real window every shaded row, picture and field close inside a rounded box is rounded less than the box, by the distance between them
+- Rev: 1 — C22

@@ -45,14 +45,14 @@ pub(crate) struct SettingsPage {
 }
 
 impl SettingsPage {
-    pub(crate) fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub(crate) fn new(cx: &mut Context<Self>) -> Self {
         Self {
             focus: cx.focus_handle(),
             back: cx.focus_handle().tab_index(1).tab_stop(true),
             entries: sections()
                 .map(|section| (section, cx.focus_handle().tab_index(2).tab_stop(true)))
                 .collect(),
-            language: cx.new(|cx| Select::new(3, window, cx)),
+            language: cx.new(|cx| Select::new(3, cx)),
             schemes: ColorScheme::ALL.map(|_| cx.focus_handle().tab_index(3).tab_stop(true)),
             themes: Theme::ALL.map(|_| cx.focus_handle().tab_index(3).tab_stop(true)),
             file: [(); 2].map(|()| cx.focus_handle().tab_index(3).tab_stop(true)),
@@ -662,11 +662,16 @@ fn button(id: &'static str, name: Text, focus: &FocusHandle, cx: &App) -> Statef
         .child(shown(name))
 }
 
+/// Rounding of the small picture of a window: it lies inside the edge and the padding of its tile.
+fn preview_radius(cx: &App) -> f32 {
+    theme::nested_radius(theme::card_radius(cx), theme::LINE_THICKNESS + theme::SPACE)
+}
+
 /// The small picture of a window, its side panel in the first colours and its page in the second.
 fn preview(left: Palette, right: Palette, cx: &App) -> Div {
-    let radius = theme::panel_radius(cx);
+    let radius = preview_radius(cx);
     // A half is rounded inside the line of the frame.
-    let corner = (radius - theme::LINE_THICKNESS).max(0.0);
+    let corner = theme::nested_radius(radius, theme::LINE_THICKNESS);
 
     div()
         .flex()
@@ -721,7 +726,8 @@ fn preview_page(palette: Palette, cx: &App) -> Div {
                 .flex_1()
                 .gap(px(theme::PANEL_PADDING))
                 .p(px(theme::PANEL_PADDING))
-                .rounded(px(theme::inner_radius(cx)))
+                // Never rounder than the picture it lies in.
+                .rounded(px(theme::inner_radius(cx).min(preview_radius(cx))))
                 .bg(palette.card)
                 .border(px(theme::LINE_THICKNESS))
                 .border_color(palette.line)
@@ -895,7 +901,37 @@ mod tests {
             assert!(row.left() >= px(0.0) && row.right() <= px(640.0), "{part}");
             assert!(row.top() > px(32.0), "{part}: {row:?}");
             assert!(row.bottom() < px(400.0 - 26.0), "{part}: {row:?}");
+            // There is no room under the field, so the list stands over it.
+            assert!(row.bottom() < field.top(), "{part}: {row:?}");
         }
+    }
+
+    #[gpui::test]
+    fn the_language_list_opens_under_its_field_where_there_is_room(cx: &mut TestAppContext) {
+        let window = settings(cx);
+        window.simulate_resize(size(px(1280.0), px(800.0)));
+        let field = window.debug_bounds("language-field").unwrap();
+
+        click(window, "language-field");
+
+        let first = window.debug_bounds("language-System").unwrap();
+        assert!(first.top() > field.bottom(), "{first:?} {field:?}");
+    }
+
+    #[gpui::test]
+    fn an_arrow_opens_the_language_list(cx: &mut TestAppContext) {
+        let window = settings(cx);
+        let tabs = 1 + sections().count() + 1;
+
+        window.simulate_keystrokes(&format!("{}down", "tab ".repeat(tabs)));
+
+        assert!(shown(window, OPEN_LIST));
+        window.simulate_keystrokes("escape");
+        assert!(!shown(window, OPEN_LIST));
+        assert!(
+            shown(window, "settings-page"),
+            "Escape only closed the list"
+        );
     }
 
     #[gpui::test]

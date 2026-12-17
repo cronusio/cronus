@@ -11,7 +11,11 @@ publish = false
 
 [workspace.dependencies]
 gpui = "0.3.0"
-gpui-kit = { version = "1.0.0", default-features = false, features = ["gpui-pre", "component", "assets"] }
+gpui-kit = { version = "1.0.0", default-features = false, features = [
+    "gpui-pre",
+    "component",
+    "assets",
+] }
 gpui_platform = "0.3.0"
 ron = "0.12.3"
 semver = "1.0.28"

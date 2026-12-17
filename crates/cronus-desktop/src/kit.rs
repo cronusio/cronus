@@ -3,6 +3,7 @@
 //! theme.
 
 mod menu;
+mod popup;
 mod select;
 
 pub(crate) use menu::{Group, Menu, Row};

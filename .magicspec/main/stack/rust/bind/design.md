@@ -8,13 +8,15 @@ Modules `crate::theme` (the sizes and the colours in use), `crate::palettes` (th
 
 ### design.b1 — Theme values
 
-`theme::Palette` is a plain struct of `gpui::Rgba` fields, one for each name of the table, and `theme::palette(cx)` gives the one in use, of the chosen theme, dark or light as the colour scheme says. Sizes are `f32` constants in logical pixels in `theme`, and those the interface file sets are functions there that answer for the running application; a size or colour is added when the first element needs it. The sizes of text other than ordinary follow the size of ordinary text. No module but these two writes a colour, and none but `theme` a text size or a size of the strips; the size of the window belongs to `shell`. `even_padding(height, text)` gives the space at the sides of an element of that height with a line of text of that size, as much as its capitals leave above and below; the version item, the drop-down and the buttons of a card take it.
+`theme::Palette` is a plain struct of `gpui::Rgba` fields, one for each name of the table, and `theme::palette(cx)` gives the one in use, of the chosen theme, dark or light as the colour scheme says. Sizes are `f32` constants in logical pixels in `theme`, and those the interface file sets are functions there that answer for the running application; a size or colour is added when the first element needs it. The sizes of text other than ordinary follow the size of ordinary text. No module but these two writes a colour, and none but `theme` a text size or a size of the strips; the size of the window belongs to `shell`. `even_padding(height, text)` gives the space at the sides of an element of that height with a line of text of that size, as much as its capitals leave above and below; the version item, the drop-down and the buttons of a card take it. `nested_radius(outer, gap)` gives the rounding of an element that lies that far inside a container of that rounding; the picture of a window in its tile takes it, and so does the shade of a row of the menu and of the drop-down.
 
-- Defines: Palette, palette, title_strip_height, WINDOW_BUTTON_WIDTH, status_bar_height, SPACE_WIDE, even_padding, text_small, text_status, text_code
+- Defines: Palette, palette, title_strip_height, WINDOW_BUTTON_WIDTH, status_bar_height, SPACE_WIDE, even_padding, nested_radius, text_small, text_status, text_code
 - Visibility: interface
-- Realizes: design.1, design.2, design.3, design.5, design.9
+- Realizes: design.1, design.2, design.3, design.5, design.9, design.10
 - Accept: compiles; a unit test compares each value of both variants of `Cronus` with the table, and a search of the other modules for `rgb(` and `rgba(` finds nothing
-- Rev: 8 — C21
+- Rev: 10 — C23
+- Was (rev 9): only the picture of a window in its tile took the rounding of a nested element
+- Was (rev 8): nothing gave the rounding of a nested element
 - Was (rev 7): the wide space was named after the status bar, and elements padded by it whatever their height
 - Was (rev 6): there was no size of code
 - Was (rev 5): the status bar had the size of small text, and no font family was set
@@ -68,13 +70,15 @@ A test-only function in the test module of `palettes.rs` computes the WCAG contr
 
 ### design.b6 — GPUI Kit
 
-`crate::kit` is the one module that names GPUI Kit. It sets the library up before the first window opens, gives it the pictures its controls are drawn with, and dresses what is taken from it: the scroll bar, shown always, the drop-down `Select`, which lists any set that implements `Choice` and writes the chosen one, and the menu `Menu`, made of groups of rows, whose sizes it brings to those of the theme by the size of the rem and the height of a line inside it. The theme of the library takes the colours, roundings and fonts in use whenever the appearance or the interface file changes.
+`crate::kit` is the one module that names GPUI Kit. It sets the library up before the first window opens, gives it the pictures its controls are drawn with, and dresses what is taken from it: the scroll bar, shown always, the surface of a popup and the symbols. The drop-down `Select`, which lists any set that implements `Choice` and writes the chosen one, and the menu `Menu`, made of groups of rows, are the module's own on that surface: they draw their rows in one place, and handle their keys and the pointer, because the rows of the library are rounded like the list around them. The sizes of the lists grow with the text and are whole numbers; the drop-down opens under its field, or over it where the status bar is in the way. The theme of the library takes the colours, roundings and fonts in use whenever the appearance or the interface file changes.
 
 - Defines: Select, Choice, Menu, Group, Row
 - Visibility: interface
-- Realizes: design.2, design.3, design.7
+- Realizes: design.2, design.3, design.7, design.10
 - Accept: a search of the other modules for `gpui_kit` finds nothing; a `#[gpui::test]` finds the colours of each variant in the theme of the library; pictures of the real window show the bar, the list and the menu in the colours and sizes of the theme
-- Rev: 3 — C19
+- Rev: 5 — C24
+- Was (rev 4): the drop-down was the library's
+- Was (rev 3): the menu was the library's, its rows and their keys included
 - Was (rev 2): the menu was not taken
 - Was (rev 1): the scroll bar was the only control taken
 

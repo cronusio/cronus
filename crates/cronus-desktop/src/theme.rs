@@ -106,6 +106,13 @@ pub(crate) fn inner_radius(cx: &App) -> f32 {
     interface::current(cx).corner_radius * 0.4
 }
 
+/// Rounding of the corners of an element that lies `gap` inside the edge of a container rounded by
+/// `outer`: the two curves then share a centre. An element farther in than that keeps a rounding of
+/// its own.
+pub(crate) fn nested_radius(outer: f32, gap: f32) -> f32 {
+    (outer - gap).max(0.0)
+}
+
 /// Size of ordinary text: menus of sections and what is typed.
 pub(crate) fn text_body(cx: &App) -> f32 {
     interface::current(cx).text.size
@@ -174,6 +181,9 @@ mod tests {
         assert_eq!(WINDOW_BUTTON_WIDTH, 46.0);
         assert_eq!(SPACE_WIDE, 12.0);
         assert_eq!(even_padding(26.0, 11.0), 9.0);
+        assert_eq!(nested_radius(10.0, 7.0), 3.0);
+        assert_eq!(nested_radius(6.0, 12.0), 0.0);
+        assert_eq!(nested_radius(0.0, 4.0), 0.0);
         assert_eq!(even_padding(MENU_ENTRY_HEIGHT, 12.0), 10.0);
         assert_eq!(MENU_ENTRY_HEIGHT, 28.0);
         assert_eq!(LINE_THICKNESS, 1.0);

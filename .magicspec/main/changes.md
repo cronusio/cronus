@@ -230,3 +230,36 @@
 - Built by: M14
 - Evidence: the version stood 12 units from the sides of its shade and 9 from its top and bottom; the logo stood 9 units from the edge of the window and 7 from the top
 - Why: a shade of uneven padding looks off centre
+
+## C22 — Roundings inside roundings share a centre
+
+- Source: request of the user, 2026-12-17, over a picture of the menu: the radius must shrink with the distance from the edge of the container; remember it and check every such place
+- Kind: addition
+- Status: placed
+- Affects: design.10, design.b1
+- Changes: design.10 — new, the rounding of an element close inside a rounded one; design.b1 — the function that gives it
+- Built by: M15
+- Evidence: the shaded row of the menu was rounded like the list around it, and the picture of a window inside its tile more than the gap to the tile's edge allows
+- Why: two curves of one radius a few units apart look wrong
+
+## C23 — The rows of the menu are drawn by the product
+
+- Source: request of the user, 2026-12-17: draw the rows ourselves, in a standard way, and change only the rounding of the shade of a menu entry
+- Kind: revision
+- Status: placed
+- Affects: design.b1, design.b6, shell.b7
+- Changes: design.b6 — the menu is drawn by the module on the popup surface of the library; design.b1 — the shade of a row takes the rounding of a nested element; shell.b7 — the lists and their keys are those of the module
+- Built by: M16
+- Evidence: the shaded row of the menu was rounded like the list around it, and the library offers no setting that separates the two
+- Why: a rounding inside a rounding shares its centre
+
+## C24 — The rows of the drop-down are drawn by the product
+
+- Source: request of the user, 2026-12-17: do the drop-down of the language the same way, and everywhere it is needed
+- Kind: revision
+- Status: placed
+- Affects: design.b6
+- Changes: design.b6 — the drop-down is drawn by the module, with the rows of the menu, on the popup surface of the library
+- Built by: M17
+- Evidence: the shaded row of the drop-down was rounded like the list around it, and its text stood one unit from the edge of the shade
+- Why: a rounding inside a rounding shares its centre, and a shade holds its text evenly

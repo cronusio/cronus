@@ -69,7 +69,7 @@ impl Shell {
         // A shortcut reaches here with the menu still open.
         self.menu.update(cx, |menu, cx| menu.dismiss(cx));
         if self.settings.is_none() {
-            let page = cx.new(|cx| SettingsPage::new(window, cx));
+            let page = cx.new(SettingsPage::new);
             window.focus(&page.read(cx).focus.clone(), cx);
             self.settings = Some(page);
             cx.notify();
