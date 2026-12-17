@@ -1238,9 +1238,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "cronus-commands"
+version = "0.1.0"
+
+[[package]]
 name = "cronus-desktop"
 version = "0.1.0"
 dependencies = [
+ "cronus-commands",
  "gpui",
  "gpui-devtools",
  "gpui-kit",

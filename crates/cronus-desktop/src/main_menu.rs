@@ -6,30 +6,22 @@
 use std::rc::Rc;
 
 use gpui::{
-    Action, App, Context, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _,
-    Render, Role, StatefulInteractiveElement as _, Styled as _, Window, anchored, deferred, div,
-    point, px,
+    App, Context, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _, Render,
+    Role, StatefulInteractiveElement as _, Styled as _, Window, anchored, deferred, div, point, px,
 };
 
-use crate::actions::{OpenSettings, Quit, ToggleFullScreen};
+use crate::commands::{self, APP_EXIT, Run, SETTINGS_OPEN, WINDOW_TOGGLE_FULL_SCREEN};
 use crate::icons::icon;
 use crate::kit::{Group, Menu, Row};
-use crate::language::{Text, text};
-use crate::shortcuts::{self, Shortcut};
+use crate::language::{Text, text, title};
 use crate::theme;
 
 #[derive(Clone, Copy)]
-enum Command {
-    OpenSettings,
-    Exit,
-    FullScreen,
-    /// A feature that is not built yet.
-    Placeholder,
-}
-
-#[derive(Clone, Copy)]
 enum Entry {
-    Item(Text, Command, Option<Shortcut>),
+    /// The command with this name, which brings its title and its keys.
+    Command(&'static str),
+    /// A feature that is not built yet, with the keys it will have.
+    Placeholder(Text, Option<&'static str>),
     Separator,
 }
 
@@ -39,56 +31,47 @@ struct Section {
 }
 
 const fn placeholder(label: Text) -> Entry {
-    Entry::Item(label, Command::Placeholder, None)
+    Entry::Placeholder(label, None)
 }
 
-/// A placeholder whose feature will be reached by keys as well.
-const fn keyed(label: Text, keys: Shortcut) -> Entry {
-    Entry::Item(label, Command::Placeholder, Some(keys))
+const fn keyed(label: Text, keys: &'static str) -> Entry {
+    Entry::Placeholder(label, Some(keys))
 }
 
 const SECTIONS: &[Section] = &[
     Section {
         title: Text::File,
         entries: &[
-            Entry::Item(
-                Text::Settings,
-                Command::OpenSettings,
-                Some(shortcuts::SETTINGS),
-            ),
+            Entry::Command(SETTINGS_OPEN.name),
             Entry::Separator,
-            Entry::Item(Text::Exit, Command::Exit, Some(shortcuts::QUIT)),
+            Entry::Command(APP_EXIT.name),
         ],
     },
     Section {
         title: Text::Edit,
         entries: &[
-            keyed(Text::Undo, shortcuts::UNDO),
-            keyed(Text::Redo, shortcuts::REDO),
+            keyed(Text::Undo, "Ctrl+Z"),
+            keyed(Text::Redo, "Ctrl+Y"),
             Entry::Separator,
-            keyed(Text::Cut, shortcuts::CUT),
-            keyed(Text::Copy, shortcuts::COPY),
-            keyed(Text::Paste, shortcuts::PASTE),
-            keyed(Text::SelectAll, shortcuts::SELECT_ALL),
+            keyed(Text::Cut, "Ctrl+X"),
+            keyed(Text::Copy, "Ctrl+C"),
+            keyed(Text::Paste, "Ctrl+V"),
+            keyed(Text::SelectAll, "Ctrl+A"),
         ],
     },
     Section {
         title: Text::View,
         entries: &[
-            keyed(Text::Reload, shortcuts::RELOAD),
+            keyed(Text::Reload, "Ctrl+R"),
             Entry::Separator,
-            keyed(Text::ResetSize, shortcuts::RESET_SIZE),
-            keyed(Text::ZoomIn, shortcuts::ZOOM_IN),
-            keyed(Text::ZoomOut, shortcuts::ZOOM_OUT),
+            keyed(Text::ResetSize, "Ctrl+0"),
+            keyed(Text::ZoomIn, "Ctrl+="),
+            keyed(Text::ZoomOut, "Ctrl+-"),
             Entry::Separator,
-            keyed(Text::ToggleLeftSidebar, shortcuts::LEFT_SIDEBAR),
-            keyed(Text::ToggleRightSidebar, shortcuts::RIGHT_SIDEBAR),
+            keyed(Text::ToggleLeftSidebar, "Ctrl+B"),
+            keyed(Text::ToggleRightSidebar, "Ctrl+L"),
             placeholder(Text::ShowStatusBar),
-            Entry::Item(
-                Text::ToggleFullScreen,
-                Command::FullScreen,
-                Some(shortcuts::FULL_SCREEN),
-            ),
+            Entry::Command(WINDOW_TOGGLE_FULL_SCREEN.name),
         ],
     },
     Section {
@@ -129,7 +112,7 @@ impl MainMenu {
                 rows: section
                     .entries
                     .iter()
-                    .map(|entry| self.row(*entry, cx))
+                    .filter_map(|entry| self.row(*entry, cx))
                     .collect(),
             })
             .collect();
@@ -144,18 +127,36 @@ impl MainMenu {
         cx.notify();
     }
 
-    fn row(&self, entry: Entry, cx: &App) -> Row {
-        let Entry::Item(name, command, keys) = entry else {
-            return Row::Separator;
+    /// The row of an entry, or none for a command that is not in the list.
+    fn row(&self, entry: Entry, cx: &App) -> Option<Row> {
+        let name = match entry {
+            Entry::Separator => return Some(Row::Separator),
+            Entry::Placeholder(label, keys) => {
+                return Some(Row::Item {
+                    name: format!("{label:?}").into(),
+                    label: text(cx, label).into(),
+                    keys: keys.map(Into::into),
+                    chosen: Rc::new(|_, _| {}),
+                });
+            }
+            Entry::Command(name) => name,
+        };
+        let Some(command) = commands::list(cx).and_then(|commands| commands.get(name)) else {
+            tracing::warn!(name, "the menu names a command that is not in the list");
+            return None;
         };
         let button = self.button.clone();
 
-        Row::Item {
-            name: format!("{name:?}"),
-            label: text(cx, name),
-            keys: keys.map(|keys| keys.shown),
-            chosen: Rc::new(move |window, cx| run(command, &button, window, cx)),
-        }
+        Some(Row::Item {
+            name: name.into(),
+            label: title(cx, command.title()).to_owned().into(),
+            keys: command.keys().map(|keys| keys.to_string().into()),
+            // The focus goes to the button first, so that the command reaches the window from there.
+            chosen: Rc::new(move |window, cx| {
+                window.focus(&button, cx);
+                window.dispatch_action(Box::new(Run::new(name)), cx);
+            }),
+        })
     }
 
     /// Lets the menu go. Where the focus stands is left as it is.
@@ -191,19 +192,6 @@ impl MainMenu {
         )
         .with_priority(1)
     }
-}
-
-/// Does what an entry stands for. The focus goes to the button first, so that the action reaches
-/// the window from there.
-fn run(command: Command, button: &FocusHandle, window: &mut Window, cx: &mut App) {
-    let action: Box<dyn Action> = match command {
-        Command::OpenSettings => Box::new(OpenSettings),
-        Command::Exit => Box::new(Quit),
-        Command::FullScreen => Box::new(ToggleFullScreen),
-        Command::Placeholder => return,
-    };
-    window.focus(button, cx);
-    window.dispatch_action(action, cx);
 }
 
 impl Render for MainMenu {
@@ -245,11 +233,16 @@ pub(crate) mod tests {
     };
 
     use super::{Entry, SECTIONS};
+    use crate::commands;
+    use crate::language::{self, LanguageChoice};
     use crate::shell::Shell;
     use crate::theme;
 
     fn window(cx: &mut TestAppContext) -> &mut VisualTestContext {
-        cx.update(crate::kit::init);
+        cx.update(|cx| {
+            crate::kit::init(cx);
+            commands::start(cx);
+        });
         let (_, window) = cx.add_window_view(|window, cx| Shell::new("0.1.0", window, cx));
         window.simulate_resize(size(px(640.0), px(400.0)));
         window
@@ -294,10 +287,41 @@ pub(crate) mod tests {
         click(window, "menu-button");
         assert!(shown(window, "menu-panel"));
         press_group(window, FILE);
-        click(window, "entry-Settings");
+        click(window, "entry-settings.open");
 
         assert!(!shown(window, "menu-panel"));
         assert!(shown(window, "settings-page"));
+    }
+
+    #[gpui::test]
+    fn an_entry_shows_the_title_and_the_keys_of_its_command(cx: &mut TestAppContext) {
+        let window = window(cx);
+        click(window, "menu-button");
+        press_group(window, FILE);
+        for text in ["text:Settings", "text:Ctrl+,", "text:Exit", "text:Ctrl+Q"] {
+            assert!(shown(window, text), "{text}");
+        }
+
+        window.simulate_keystrokes("escape");
+        window.update(|_, cx| language::choose(cx, LanguageChoice::Russian));
+        click(window, "menu-button");
+        press_group(window, FILE);
+        for text in ["text:Настройки", "text:Выход"] {
+            assert!(shown(window, text), "{text}");
+        }
+    }
+
+    #[gpui::test]
+    fn every_command_of_the_menu_is_in_the_list(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            commands::start(cx);
+            let list = commands::list(cx).unwrap();
+            for entry in SECTIONS.iter().flat_map(|section| section.entries) {
+                if let Entry::Command(name) = entry {
+                    assert!(list.get(name).is_some(), "{name}");
+                }
+            }
+        });
     }
 
     #[gpui::test]
@@ -316,7 +340,7 @@ pub(crate) mod tests {
         let window = window(cx);
         click(window, "menu-button");
         press_group(window, VIEW);
-        click(window, "entry-ToggleFullScreen");
+        click(window, "entry-window.toggle-full-screen");
 
         window.update(|window, _| assert!(window.is_fullscreen()));
     }
@@ -407,10 +431,12 @@ pub(crate) mod tests {
         for (group, section) in SECTIONS.iter().enumerate() {
             press_group(window, group);
             for entry in section.entries {
-                let Entry::Item(name, ..) = entry else {
-                    continue;
+                let name = match entry {
+                    Entry::Command(name) => (*name).to_owned(),
+                    Entry::Placeholder(label, _) => format!("{label:?}"),
+                    Entry::Separator => continue,
                 };
-                let named: &'static str = Box::leak(format!("entry-{name:?}").into_boxed_str());
+                let named: &'static str = Box::leak(format!("entry-{name}").into_boxed_str());
                 let row = window.debug_bounds(named).unwrap();
 
                 assert!(row.right() <= px(640.0), "{named}: {row:?}");

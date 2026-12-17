@@ -50,9 +50,6 @@ The side panel lists the sections under their groups, after the way back and a s
 
 - Accept: each section can be opened by pointer and by keys and its page carries its name; the panel and the page lie inside the window at its smallest size
 - Rev: 4 — C14
-- Was (rev 3): the way back and the search scrolled with the sections, and no bar showed it
-- Was (rev 2): `Appearance` held the colour scheme alone
-- Was (rev 1): only the general section held anything
 
 ### settings.7 — Interface file
 
@@ -61,8 +58,6 @@ The shape of the interface is set by hand in the file `interface.ron`, in the RO
 - Accept: a new installation has the file and it gives the defaults; a saved change of each key shows in the window without a restart; a broken file changes nothing and is reported with its place
 - Assumption: Notepad is the editor offered, Windows having no program for this kind of file — if wrong: the program the person chose for it is asked
 - Rev: 3 — C12
-- Was (rev 2): the file set nothing for code
-- Was (rev 1): a font family left empty was the font of the operating system
 
 ### settings.8 — Width of the side panel
 

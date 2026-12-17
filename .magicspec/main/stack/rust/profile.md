@@ -8,7 +8,7 @@ Rust 1.100.1, the latest stable toolchain for `x86_64-pc-windows-msvc`, with Car
 
 | Neutral notion | Here |
 | --- | --- |
-| component | a module of the package `cronus-desktop` in `crates/cronus-desktop`; it becomes a package of its own when something other than the desktop program needs it |
+| component | a module of the package `cronus-desktop` in `crates/cronus-desktop`; it becomes a package of its own when something other than the desktop program needs it, and `commands` is one from the start |
 | interface | what the module exports with `pub` or `pub(crate)` |
 | manifest | `Cargo.toml` at the root, for the whole workspace, and one in each package |
 | optional integration | a Cargo feature |

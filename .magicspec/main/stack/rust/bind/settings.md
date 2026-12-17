@@ -15,9 +15,6 @@ Modules `crate::settings` (the choices and their keeping, callable without GPUI)
 - Realizes: settings.1
 - Accept: a `#[gpui::test]` finds the page between the title strip and the status bar at two sizes of the window and leaves it in both ways
 - Rev: 4 — C14
-- Was (rev 3): the side panel scrolled as a whole and no bar showed it
-- Was (rev 2): the view was as large as the window and drew a strip of its own
-- Was (rev 1): the view took the place of the content area and had a close button
 
 ### settings.b2 — Colour scheme
 
@@ -58,8 +55,6 @@ The page shows a card for each `appearance::Theme`, with a picture of the window
 - Realizes: settings.5
 - Accept: a `#[gpui::test]` chooses languages by pointer and by keys, finds the texts in them, and closes the list in each way
 - Rev: 3 — C17
-- Was (rev 2): a module of the product drew the field and the list
-- Was (rev 1): the choices stood in a row
 
 ### settings.b6 — Sections
 
@@ -80,7 +75,6 @@ The page shows a card for each `appearance::Theme`, with a picture of the window
 - Realizes: settings.7
 - Accept: unit tests: the written file says the defaults, a key left out, a value outside its range, a mistake with its place, the file written once; a `#[gpui::test]` saves changes and a broken file under a running application
 - Rev: 2 — C12
-- Was (rev 1): the file set nothing for code
 
 ### settings.b8 — Width of the side panel
 

@@ -11,6 +11,7 @@ publish.workspace = true
 devtools = ["dep:gpui-devtools"]
 
 [dependencies]
+cronus-commands.workspace = true
 gpui.workspace = true
 gpui-devtools = { workspace = true, optional = true }
 gpui-kit.workspace = true

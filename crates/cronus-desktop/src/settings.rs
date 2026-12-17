@@ -185,8 +185,8 @@ mod tests {
     use gpui::{Modifiers, TestAppContext, px, size};
 
     use super::{Settings, load, save, start};
-    use crate::actions::OpenSettings;
     use crate::appearance::{self, ColorScheme, Theme};
+    use crate::commands::{self, Run, SETTINGS_OPEN};
     use crate::interface::DraggedWidth;
     use crate::language::{self, LanguageChoice, LanguageSetting};
     use crate::shell::Shell;
@@ -331,11 +331,12 @@ mod tests {
         let file = folder.file();
         cx.update(|cx| {
             crate::kit::init(cx);
+            commands::start(cx);
             start(cx, Some(file.clone()));
         });
         let (_, window) = cx.add_window_view(|window, cx| Shell::new("0.1.0", window, cx));
         window.simulate_resize(size(px(1280.0), px(1000.0)));
-        window.dispatch_action(OpenSettings);
+        window.dispatch_action(Run::new(SETTINGS_OPEN.name));
 
         for part in [
             "language-field",

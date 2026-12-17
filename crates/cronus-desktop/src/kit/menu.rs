@@ -6,7 +6,8 @@ use std::rc::Rc;
 use gpui::{
     App, AppContext as _, Context, DismissEvent, Entity, EventEmitter, FocusHandle,
     InteractiveElement as _, IntoElement, KeyDownEvent, MouseDownEvent, ParentElement as _, Render,
-    Role, StatefulInteractiveElement as _, Styled as _, Subscription, Window, anchored, div, px,
+    Role, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window,
+    anchored, div, px,
 };
 use gpui_kit::component::{Icon, IconName};
 
@@ -35,10 +36,10 @@ pub(crate) struct Group {
 pub(crate) enum Row {
     Item {
         /// Tests find the row by this.
-        name: String,
-        label: &'static str,
+        name: SharedString,
+        label: SharedString,
         /// The keys that do the same, as they are written beside the label.
-        keys: Option<&'static str>,
+        keys: Option<SharedString>,
         chosen: Chosen,
     },
     Separator,
@@ -218,13 +219,13 @@ impl Lists {
                         .into_any_element();
                 };
                 let highlighted = self.row == Some(at);
-                let (name, label, chosen) = (name.clone(), *label, Rc::clone(chosen));
+                let (name, label, chosen) = (name.clone(), label.clone(), Rc::clone(chosen));
 
                 row(highlighted, cx)
                     .id(("menu-row", at))
                     .debug_selector(move || format!("entry-{name}"))
                     .role(Role::MenuItem)
-                    .aria_label(label)
+                    .aria_label(label.clone())
                     .aria_selected(highlighted)
                     .aria_position_in_set(items(&group.rows[..at]) + 1)
                     .aria_size_of_set(items(&group.rows))
@@ -243,7 +244,7 @@ impl Lists {
                         chosen(window, cx);
                     }))
                     .child(shown(label))
-                    .children(keys.map(|keys| {
+                    .children(keys.clone().map(|keys| {
                         shown(keys)
                             .pl(px(theme::SPACE_WIDE))
                             .text_color(theme::palette(cx).text_faint)
@@ -295,13 +296,15 @@ fn step(rows: &[Row], from: Option<usize>, down: bool) -> Option<usize> {
 mod tests {
     use std::rc::Rc;
 
+    use gpui::SharedString;
+
     use super::{Row, step};
 
     #[test]
     fn the_arrows_go_around_and_past_lines() {
         let item = || Row::Item {
-            name: String::new(),
-            label: "",
+            name: SharedString::default(),
+            label: SharedString::default(),
             keys: None,
             chosen: Rc::new(|_, _| {}),
         };

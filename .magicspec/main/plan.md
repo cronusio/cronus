@@ -161,8 +161,20 @@
 - Extends: design — corners, colours, contrast, themes and depth
 - Closes: —
 
+## M19 — One list of commands
+
+- Priority: must
+- Works after it: the person notices no change; the settings, the exit and the full screen are declared once, and the menu and the keys follow that declaration
+- Observed by: the checks of commands and of shell on the menu and the shortcuts pass; then the program is started, each of the three commands is used from the menu and by its combination, in a Latin and a non-Latin layout, and a picture shows the menu as it was
+- Needs: M1, M6
+- Extends: shell — the menu, the shortcuts and the commands of Cronus; language — the titles of commands
+- Closes: commands
+
 ## Backlog
 
+- A palette that lists the commands, found by words in either language, opened by `Ctrl+Shift+P` — must — waits for the list of commands and is the next step after it
+- Theme, colour scheme and language as commands with a value to choose — must — waits for the palette, the first place where a value is chosen
+- The command-line program that reads the same list — must — waits for commands with values, the first that do something without the window
 - A drop-down whose list outgrows the window has no scroll bar, against design.7 — must — waits for a set of choices that long; the only set has three
 
 - The way Cronus reaches a person: a packaged build, its installation and its updates on Windows — should — waits until there is something worth installing; until then the program is built and started from its source

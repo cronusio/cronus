@@ -191,3 +191,27 @@
 - Rejected: one number of units on every side of the box of the line — the sides would look narrower than the top; the window buttons squared as well — they keep the shape Windows gives its own
 - Affects: design.9
 - Moves to: stays
+
+## D25 — One list of commands, with its own package and one handler beside each declaration
+
+- Layer: neutral
+- Why: the person approved it on 2026-12-17. Three comparable applications were read: each keeps apart the keys, the palette, the menu and the command line, and holds them together by tests, by fallbacks or by hand; here the declaration carries all of it and a command cannot exist without what it does
+- Rejected: the actions of the GUI library as the list — it is fixed when the program is built, so a plugin could add nothing, and the command line would carry the library; a list inside the desktop program, taken out later — the library would grow into it
+- Affects: commands.1, commands.2, commands.5
+- Moves to: stays
+
+## D26 — A clash of keys costs the keys, never the command
+
+- Layer: neutral
+- Why: of the applications read one refuses the command and one switches off both plugins that clash, so a person loses a feature over a key
+- Rejected: the later one wins — a plugin could take `Ctrl+Q`; refusing the set — the loss is out of proportion
+- Affects: commands.5
+- Moves to: stays
+
+## D27 — What joins the declaration later, and with what
+
+- Layer: neutral
+- Why: each part is specified with the first thing that uses it, so that nothing is kept that no one reads; a part added later must be given by every declaration, so none is forgotten. With the palette: words to search by, and the search reads the titles of every language. With theme, colour scheme and language: parameters, each a closed list of values with a code and a title, checked before the command runs and read by the palette and the command line alike. With the first command that cannot always run: why it cannot now, as a reason shown to the person. With the command line: where a command can run, in the window or anywhere, and what it answers. With plugins: leaving the list with the owner, and names that cannot collide. With the choice of keys by the person: only what differs from the declaration is kept
+- Rejected: declaring all of it now — parts without a use are guesses
+- Affects: commands.2, commands.5
+- Moves to: stays

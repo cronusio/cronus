@@ -2,7 +2,7 @@
 
 ## Interface
 
-Package `cronus-desktop` in `crates/cronus-desktop`, a program of the same name. The name `cronus` stays free for the later command-line program. Modules: `src/main.rs` (entry), `src/logging.rs`, `src/shell.rs` (window and content area), `src/title_strip.rs`, `src/status_bar.rs` and, as their units are built, `src/main_menu.rs`, `src/version_panel.rs` and `src/shortcuts.rs`.
+Package `cronus-desktop` in `crates/cronus-desktop`, a program of the same name. The name `cronus` stays free for the later command-line program. Modules: `src/main.rs` (entry), `src/logging.rs`, `src/shell.rs` (window and content area), `src/title_strip.rs`, `src/status_bar.rs` and, as their units are built, `src/main_menu.rs`, `src/version_panel.rs`, `src/shortcuts.rs` and `src/commands.rs`.
 
 ## Units
 
@@ -68,7 +68,6 @@ panic = "deny"
 - Realizes: shell.1, shell.2, shell.5
 - Accept: a `#[gpui::test]` opens `Shell` and finds by `debug_bounds` that the content area begins where the title strip ends and ends where the status bar begins; a test of `window_options` finds the title, the transparent title bar and both sizes
 - Rev: 4 — C15
-- Was (rev 3): the lines stood in every state
 
 ### shell.b5 — Status bar
 
@@ -79,7 +78,6 @@ The shell gives `env!("CARGO_PKG_VERSION")` to the version panel and to the bar,
 - Realizes: shell.2, shell.6, shell.7, shell.8
 - Accept: a `#[gpui::test]` finds the bar 26 pixels high with a short version and with one of 200 characters, the text inside the bar; another opens `Shell` at 640 by 400 and at 1280 by 800 and finds that the bar's bottom and width equal the window's and that the content area ends at the bar's top
 - Rev: 3 — C20
-- Was (rev 2): the bar padded its ends, and the unit declared a function for the text that the program no longer has
 
 ### shell.b6 — Title strip
 
@@ -90,22 +88,16 @@ The shell gives `env!("CARGO_PKG_VERSION")` to the version panel and to the bar,
 - Realizes: shell.8, shell.9
 - Accept: a `#[gpui::test]` finds the strip 32 pixels high with the logo and the three buttons at its left in squares of that side and three buttons 46 wide at its right end; the running window answers `WM_NCHITTEST` over each button and over the empty part with the matching system code
 - Rev: 3 — C21
-- Was (rev 2): the place of the logo was 36 units wide, and the widths at the left did not follow the height
-- Was (rev 1): the height was a constant
 
 ### shell.b7 — Main menu
 
-The button is a view of `main_menu.rs`; groups and entries are constant tables there, an entry with its keys where it has them. An open menu is a `kit::Menu` made of them, laid over a layer that covers the window below the title strip's button, so that a press elsewhere closes the menu and does nothing more. The lists, the keys that move in them and close them, and the return of the focus to the button are those of `kit::Menu`. `Settings`, `Exit` and full screen give the focus to the button and dispatch actions of `actions.rs` that `Shell` handles; a placeholder dispatches nothing. The other keys stay in the open menu, and the settings opened by their keys close it.
+The button is a view of `main_menu.rs`; groups and entries are constant tables there. An entry is the name of a command, whose title and keys the menu reads from the registry, a placeholder with a text and the keys it will have, or a separator; a command that is not registered is left out and logged. An open menu is a `kit::Menu` made of them, laid over a layer that covers the window below the title strip's button, so that a press elsewhere closes the menu and does nothing more. The lists, the keys that move in them and close them, and the return of the focus to the button are those of `kit::Menu`. A command gives the focus to the button and dispatches `Run` with its name, which `Shell` handles (shell.b13); a placeholder dispatches nothing. The other keys stay in the open menu, and the settings opened by their keys close it.
 
 - Defines: MainMenu
 - Visibility: interface
 - Realizes: shell.10
-- Accept: a `#[gpui::test]` opens the menu, reaches `Settings` by pointer and by keys, chooses a placeholder, fills the screen, closes the menu in each way and finds the entries of every list between the strips in the smallest window
-- Rev: 5 — C23
-- Was (rev 4): the lists, their keys and their focus were the library's
-- Was (rev 3): a module of the product drew the lists and handled their keys
-- Was (rev 2): no entry had keys
-- Was (rev 1): one list with the entry `Settings`
+- Accept: a `#[gpui::test]` opens the menu, reaches `Settings` by pointer and by keys, chooses a placeholder, fills the screen, closes the menu in each way and finds the entries of every list between the strips in the smallest window; a unit test finds every command of the tables in the registry
+- Rev: 6 — C27
 
 ### shell.b8 — Back and forward
 
@@ -126,8 +118,6 @@ A view of `version_panel.rs` opened from the status item. The item fills the hei
 - Realizes: shell.6, shell.7, shell.12
 - Accept: with the replaced source each state of the panel is reached; without a press on the button the source is never called; a `#[gpui::test]` finds the item at the right edge of the bar, as high as the bar, its text 9 units inside it
 - Rev: 3 — C21
-- Was (rev 2): the text stood 12 units from the sides of the item
-- Was (rev 1): the item stood four units from the edge
 
 ### shell.b10 — Logo
 
@@ -141,13 +131,13 @@ The logo is drawn by the program itself, not read from a file: a light letter C 
 
 ### shell.b11 — Shortcuts
 
-`shortcuts.rs` holds each combination as it is bound and as the menu writes it, and binds those that have a feature, again after every change of the keyboard layout. Keys are named as on the United States keyboard and follow their physical place (`use_key_equivalents`).
+`shortcuts.rs` binds the combination of every command of the registry to `Run` with its name, again after every change of the keyboard layout, when the bindings of others, such as those of the component library, are put back as they were. Keys are named as on the United States keyboard and follow their physical place (`use_key_equivalents`).
 
-- Defines: Shortcut
+- Defines: —
 - Visibility: internal
 - Realizes: shell.13
-- Accept: a unit test finds the action behind each bound combination and a `#[gpui::test]` sends the keys; on the real window they work in a Latin and in a non-Latin layout
-- Rev: 1 — C10
+- Accept: a unit test finds the command behind each bound combination and a `#[gpui::test]` sends the keys; on the real window they work in a Latin and in a non-Latin layout
+- Rev: 2 — C27
 
 ### shell.b12 — Clear strips
 
@@ -158,3 +148,13 @@ What is laid over the window stays between the strips: the main menu opens below
 - Realizes: shell.14
 - Accept: a `#[gpui::test]` opens the list of languages in the smallest window and finds it between the strips
 - Rev: 1 — C13
+
+### shell.b13 — The commands of Cronus
+
+`crate::commands` of `cronus-desktop` holds the declarations of Cronus as constants, each beside its handler `fn(&mut Shell, &mut Window, &mut Context<Shell>)`, and registers them with the owner `cronus` when the main window opens, in a registry that is a global. Dropped combinations and a refusal go to the log as warnings. `Run` is the one GPUI action for all commands and carries the name; `Shell` handles it by `run`, which takes the handler out of the registry before it calls it, and logs a name it does not find. GPUI fixes its list of actions when the program is built, so a command that arrives later can have no action of its own. The development build adds `devtools.toggle-inspector` to the same set. `CloseSettings` stays an action of the settings page: it is the way out of one page and nothing the person asks for elsewhere.
+
+- Defines: Run
+- Visibility: internal
+- Realizes: commands.1, commands.3, commands.4, commands.6
+- Accept: a unit test registers the set of Cronus with no refusal and no dropped combination; a `#[gpui::test]` runs each command from the menu and by its keys, and an unknown name, and finds the same result and the line in the log
+- Rev: 1 — C27

@@ -6,7 +6,7 @@ use gpui_devtools::Config;
 
 /// Installs the tools; after the component library, whose inspector they take the place of.
 pub(crate) fn init(cx: &mut App) {
-    // The keys are bound with the others, which are cleared when the keyboard layout changes.
+    // Opening them is a command, whose keys are bound with those of the others.
     gpui_devtools::init_with(Config::default().key_binding(None), cx);
 }
 
@@ -15,13 +15,14 @@ mod tests {
     use gpui::TestAppContext;
 
     use crate::shell::Shell;
-    use crate::{kit, shortcuts};
+    use crate::{commands, kit, shortcuts};
 
     #[gpui::test]
     fn the_keys_open_and_close_the_tools(cx: &mut TestAppContext) {
         cx.update(|cx| {
             kit::init(cx);
             super::init(cx);
+            commands::start(cx);
             shortcuts::bind(cx);
         });
         let (_, window) = cx.add_window_view(|window, cx| Shell::new("0.1.0", window, cx));

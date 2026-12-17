@@ -1,6 +1,10 @@
 //! The texts of the interface in each language, and which language is in use.
 
-use gpui::{App, BorrowAppContext as _, Global, InteractiveElement as _, ParentElement as _, div};
+use cronus_commands::Title;
+use gpui::{
+    App, BorrowAppContext as _, Global, InteractiveElement as _, ParentElement as _, SharedString,
+    div,
+};
 
 /// A language the interface speaks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -94,20 +98,33 @@ pub(crate) fn choose(cx: &mut App, choice: LanguageChoice) {
     cx.refresh_windows();
 }
 
-/// The text in the language in use.
-pub(crate) fn text(cx: &App, text: Text) -> &'static str {
-    let language = cx
-        .try_global::<LanguageSetting>()
+/// The language in use.
+fn in_use(cx: &App) -> Language {
+    cx.try_global::<LanguageSetting>()
         .map_or(Language::English, |setting| {
             setting.choice.resolve(setting.system.as_deref())
-        });
-    text.in_language(language)
+        })
+}
+
+/// The text in the language in use.
+pub(crate) fn text(cx: &App, text: Text) -> &'static str {
+    text.in_language(in_use(cx))
+}
+
+/// The title of a command in the language in use.
+pub(crate) fn title<'a>(cx: &App, title: Title<'a>) -> &'a str {
+    match in_use(cx) {
+        Language::English => title.english,
+        Language::Russian => title.russian,
+    }
 }
 
 /// A text as it is drawn. In a debug build a test can find it by what it says.
-pub(crate) fn shown(text: &'static str) -> gpui::Div {
+pub(crate) fn shown(text: impl Into<SharedString>) -> gpui::Div {
+    let text = text.into();
+    let found_by = text.clone();
     div()
-        .debug_selector(move || format!("text:{text}"))
+        .debug_selector(move || format!("text:{found_by}"))
         .child(text)
 }
 
@@ -154,9 +171,7 @@ texts! {
     Window => "Window", "Окно";
     Help => "Help", "Справка";
 
-    // Their entries.
-    Settings => "Settings", "Настройки";
-    Exit => "Exit", "Выход";
+    // Their entries for features that are not built yet; the others have the title of their command.
     Undo => "Undo", "Отменить";
     Redo => "Redo", "Повторить";
     Cut => "Cut", "Вырезать";
@@ -170,7 +185,6 @@ texts! {
     ToggleLeftSidebar => "Toggle Left Sidebar", "Левая боковая панель";
     ToggleRightSidebar => "Toggle Right Sidebar", "Правая боковая панель";
     ShowStatusBar => "Show Status Bar", "Строка состояния";
-    ToggleFullScreen => "Toggle Full Screen", "Во весь экран";
     ReportProblem => "Report a Problem...", "Сообщить о проблеме...";
     GettingStarted => "Getting Started", "С чего начать";
     About => "About Cronus", "О программе Cronus";
@@ -241,7 +255,10 @@ texts! {
 
 #[cfg(test)]
 mod tests {
-    use super::{Language, LanguageChoice, Text};
+    use cronus_commands::Title;
+    use gpui::TestAppContext;
+
+    use super::{Language, LanguageChoice, Text, choose, title};
 
     #[test]
     fn every_text_is_there_in_each_language() {
@@ -250,6 +267,23 @@ mod tests {
                 assert!(!text.in_language(language).is_empty(), "{text:?}");
             }
         }
+    }
+
+    #[gpui::test]
+    fn a_command_has_its_title_in_the_language_in_use(cx: &mut TestAppContext) {
+        let exit = Title {
+            english: "Exit",
+            russian: "Выход",
+        };
+        cx.update(|cx| {
+            for (choice, expected) in [
+                (LanguageChoice::English, "Exit"),
+                (LanguageChoice::Russian, "Выход"),
+            ] {
+                choose(cx, choice);
+                assert_eq!(title(cx, exit), expected);
+            }
+        });
     }
 
     #[test]

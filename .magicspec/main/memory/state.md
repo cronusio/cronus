@@ -40,3 +40,15 @@
 - Done: M18.T1 — ran and passed: 81 tests, fmt and clippy exit 0; on the real window in the dark and the light scheme the tiles are rounded by 6 units inside a card of 10, and the version panel by 10 around a button of 6; the smallest window was not tried
 - Done: M18.T2 — ran and passed: 81 tests, fmt and clippy exit 0; pictures of the real window show the appearance section in the four themes in both variants, and the version panel, the menu and the language list in Cronus; the keyboard focus on a chosen entry was checked by the test of the steps only
 - Done: M9 — the title strip and the status bar stay around the settings, three keyboard shortcuts work and the menu states the keys, and the window is drawn in Geist in the declared sizes
+- Done: M19.T1 — ran and passed: cargo test -p cronus-commands 11 passed, clippy exit 0, cargo tree lists the package alone; a declaration without a field not compiling is the compiler's doing and has no test
+- Done: M19.T2 — ran and passed: 100 tests and 101 with the developer tools, fmt and clippy exit 0; four tests failed when the title and keys of one command were changed in its declaration; on the real window Settings, Exit and Full screen work from the menu, Ctrl+comma in the English and Russian layouts, F11 and Ctrl+Q by keys, and pictures show the menu as it was; the inspector was run by a test only
+- Done: M10 — a path is shown in JetBrains Mono, lines set the strips off, and the sections of the settings scroll under a fixed way back with a bar
+- Done: M11 — long lists show the bar of the component library in the colours of the theme, and the main view has no lines while the settings have them
+- Done: M12 — the language is chosen from the drop-down of the component library, the symbols of the title strip stand in its middle and the way back of the settings is an arrow like those of the strip
+- Done: M13 — the main menu is the menu of the component library at the sizes of the theme, and the shade of the version item reaches the edge of the window
+- Done: M14 — the strips and the body between them add no padding, and every element with a shade or an edge holds its text evenly
+- Done: M15 — what the product itself draws inside a rounded box is rounded by the box's radius less the gap between them
+- Done: M16 — the shade of a row of the menu is rounded by the rounding of its list less the distance between them; nothing else about the menu changes
+- Done: M17 — the shade of a row of the drop-down is rounded by the rounding of its list less the distance between them, as in the menu, and its text stands under the text of the field
+- Done: M18 — what stands inside a rounded box is always rounded less than the box, and every area and control is a step away from what it lies on, in one direction, in every theme
+- Done: M19 — the person notices no change; the settings, the exit and the full screen are declared once, and the menu and the keys follow that declaration

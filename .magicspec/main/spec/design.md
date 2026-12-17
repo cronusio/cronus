@@ -26,7 +26,6 @@ Every theme draws the button that closes the window as the system does: danger `
 
 - Accept: each name gives exactly the value of the table in each variant of `Cronus`; the three areas of the window are one colour in every theme and variant
 - Rev: 6 — C26
-- Was (rev 5): the colour of a popup was called surface, a theme also gave the shades of hover and selected and the line, and text faint was `#808080` and `#6e6e6e`
 
 ### design.2 — Text
 
@@ -34,9 +33,6 @@ Text uses Geist, a font with a free licence that Cronus carries with it, or the 
 
 - Accept: with no font named and no size set, the window is drawn in Geist in these sizes, Cyrillic letters included; at 200 % display scaling the status bar text is 22 dots high
 - Rev: 4 — C12
-- Was (rev 3): no font for code was declared
-- Was (rev 2): text used the font of the operating system, and that of the status bar was 12 units
-- Was (rev 1): the font and the size could not be set
 
 ### design.3 — Sizes
 
@@ -44,12 +40,6 @@ These are the sizes until the person's interface file says otherwise. The title 
 
 - Accept: the sizes measured in the drawn window equal these values
 - Rev: 7 — C25
-- Was (rev 6): nothing said that the other roundings follow from that of a card
-- Was (rev 5): the status bar had 12 units of space between its left and right edges and what it shows
-- Was (rev 4): the heading of a page was 26 units high and its text 13
-- Was (rev 3): the sizes could not be set, and a card had corners of 12 units
-- Was (rev 2): no sizes of a side panel, a page or a card
-- Was (rev 1): The status bar is 26 units high, the line on its upper edge included, with 12 units of space between its left and right edges and what it shows. A separating line is 1 unit thick.
 
 ### design.4 — Readable contrast
 
@@ -57,7 +47,6 @@ Every text colour has a contrast ratio of at least 4.5 to 1 against each area co
 
 - Accept: a test computes the ratio for every text colour on ground, card and popup, for text primary on each of them under the shades of hover and selected, for text secondary on ground and card under the shade of hover, for text faint on ground and card under the shade of a control, and for on danger on danger, and finds each at 4.5 or more
 - Rev: 3 — C26
-- Was (rev 2): no shade but selected was computed
 
 ### design.5 — Patterns not used
 
@@ -65,10 +54,6 @@ The interface draws no gradient, no shadow under a permanent bar, no coloured st
 
 - Accept: a picture of the window shows none of these patterns
 - Rev: 5 — C26
-- Was (rev 4): that colour was called surface
-- Was (rev 3): the lines stood in every state
-- Was (rev 2): no line separated the three areas
-- Was (rev 1): A separation is made by a thin line or by the next area colour.
 
 ### design.6 — Themes
 
@@ -76,7 +61,6 @@ There are four themes: `Cronus`, the neutral one and the default, `Nord`, `Catpp
 
 - Accept: a test reads every name in both variants of every theme and finds the contrast of design.4 and the order of design.11 in each
 - Rev: 3 — C26
-- Was (rev 2): a theme was free in the order of its areas, and in the dark variant of Catppuccin a card was darker than the ground
 
 ### design.7 — Long lists
 
@@ -113,7 +97,6 @@ What stands inside a rounded element is always rounded less than it. Near its ed
 
 - Accept: a test finds the rounding of what lies inside less than that of its container at every level and distance; in pictures of the real window every tile, row, picture, field and button inside a rounded box is rounded less than the box
 - Rev: 2 — C25
-- Was (rev 1): an element farther inside than the rounding of its container kept a rounding of its own, which could be that of the container
 
 ### design.11 — Depth
 

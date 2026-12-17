@@ -1,8 +1,8 @@
 // A release build opens no console window beside the application.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-mod actions;
 mod appearance;
+mod commands;
 #[cfg(feature = "devtools")]
 mod devtools;
 mod fonts;
@@ -77,8 +77,9 @@ mod tests {
 
     use super::handle_open_result;
 
+    /// What is logged while a test runs something.
     #[derive(Clone, Default)]
-    struct Log(Arc<Mutex<Vec<u8>>>);
+    pub(crate) struct Log(Arc<Mutex<Vec<u8>>>);
 
     impl Write for Log {
         fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
@@ -92,7 +93,7 @@ mod tests {
     }
 
     impl Log {
-        fn record(run: impl FnOnce()) -> String {
+        pub(crate) fn record(run: impl FnOnce()) -> String {
             let log = Self::default();
             let writer = log.clone();
             let subscriber = tracing_subscriber::fmt()

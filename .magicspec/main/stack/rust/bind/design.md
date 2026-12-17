@@ -15,16 +15,6 @@ Modules `crate::theme` (the sizes and the colours in use), `crate::palettes` (th
 - Realizes: design.1, design.2, design.3, design.5, design.9, design.10, design.11
 - Accept: compiles; a unit test compares each value of both variants of `Cronus` with the table, and a search of the other modules for `rgb(` and `rgba(` finds nothing
 - Rev: 12 — C26
-- Was (rev 11): a theme listed its shades and its line
-- Was (rev 10): the rounding of a nested element was the difference alone, and a tile took the rounding of a card
-- Was (rev 9): only the picture of a window in its tile took the rounding of a nested element
-- Was (rev 8): nothing gave the rounding of a nested element
-- Was (rev 7): the wide space was named after the status bar, and elements padded by it whatever their height
-- Was (rev 6): there was no size of code
-- Was (rev 5): the status bar had the size of small text, and no font family was set
-- Was (rev 4): every size was a constant
-- Was (rev 3): the colours of `Cronus` were given by two functions in `theme`
-- Was (rev 2): there was the dark variant alone
 
 ### design.b2 — Contrast check
 
@@ -35,7 +25,6 @@ A test-only function in the test module of `palettes.rs` computes the WCAG contr
 - Realizes: design.4, design.11
 - Accept: every ratio is at least 4.5, and every step goes from the ground towards the text
 - Rev: 3 — C26
-- Was (rev 2): no shade was laid over an area
 
 ### design.b3 — Themes
 
@@ -56,7 +45,6 @@ A test-only function in the test module of `palettes.rs` computes the WCAG contr
 - Realizes: design.2
 - Accept: compiles; a picture of the real window shows its text in Geist and a path in JetBrains Mono
 - Rev: 2 — C12
-- Was (rev 1): Geist alone was carried
 
 ### design.b5 — Scrolling
 
@@ -67,7 +55,6 @@ A test-only function in the test module of `palettes.rs` computes the WCAG contr
 - Realizes: design.7
 - Accept: a `#[gpui::test]` scrolls a list by its bar, both ways
 - Rev: 2 — C16
-- Was (rev 1): the bar was painted by this module
 
 ### design.b6 — GPUI Kit
 
@@ -78,10 +65,6 @@ A test-only function in the test module of `palettes.rs` computes the WCAG contr
 - Realizes: design.2, design.3, design.7, design.10
 - Accept: a search of the other modules for `gpui_kit` finds nothing; a `#[gpui::test]` finds the colours of each variant in the theme of the library; pictures of the real window show the bar, the list and the menu in the colours and sizes of the theme
 - Rev: 5 — C24
-- Was (rev 4): the drop-down was the library's
-- Was (rev 3): the menu was the library's, its rows and their keys included
-- Was (rev 2): the menu was not taken
-- Was (rev 1): the scroll bar was the only control taken
 
 ### design.b7 — Symbols
 

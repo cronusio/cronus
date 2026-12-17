@@ -10,6 +10,7 @@ repository = "https://github.com/cronusio/cronus"
 publish = false
 
 [workspace.dependencies]
+cronus-commands = { path = "crates/cronus-commands" }
 gpui = "0.3.0"
 gpui-devtools = "0.8.0"
 gpui-kit = { version = "1.0.0", default-features = false, features = [

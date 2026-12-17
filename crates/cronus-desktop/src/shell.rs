@@ -8,14 +8,14 @@ use gpui::{
     Window, WindowBounds, WindowHandle, WindowOptions, div, px, size,
 };
 
-use crate::actions::{CloseSettings, OpenSettings, Quit, ToggleFullScreen};
 use crate::appearance;
+use crate::commands;
 use crate::fonts;
 use crate::interface;
 use crate::kit;
 use crate::main_menu::MainMenu;
 use crate::settings;
-use crate::settings_page::SettingsPage;
+use crate::settings_page::{CloseSettings, SettingsPage};
 use crate::shortcuts;
 use crate::status_bar::StatusBar;
 use crate::theme;
@@ -65,8 +65,8 @@ impl Shell {
         }
     }
 
-    fn open_settings(&mut self, _: &OpenSettings, window: &mut Window, cx: &mut Context<Self>) {
-        // A shortcut reaches here with the menu still open.
+    pub(crate) fn open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // The keys reach here with the menu still open.
         self.menu.update(cx, |menu, cx| menu.dismiss(cx));
         if self.settings.is_none() {
             let page = cx.new(SettingsPage::new);
@@ -102,10 +102,8 @@ impl Render for Shell {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let mut window = div()
             .track_focus(&self.focus)
-            .on_action(cx.listener(Self::open_settings))
+            .on_action(cx.listener(commands::run))
             .on_action(cx.listener(Self::close_settings))
-            .on_action(cx.listener(|_, _: &Quit, _, cx| cx.quit()))
-            .on_action(cx.listener(|_, _: &ToggleFullScreen, window, _| window.toggle_fullscreen()))
             .on_key_down(cx.listener(Self::key_down))
             .flex()
             .flex_col()
@@ -178,6 +176,7 @@ pub(crate) fn open_main_window(cx: &mut App) -> Task<gpui::Result<WindowHandle<S
     crate::devtools::init(cx);
     // Before the interface file, which may name a font.
     fonts::load(cx);
+    commands::start(cx);
     shortcuts::bind(cx);
     settings::start(cx, settings::default_path());
     interface::start(cx, interface::default_path());
@@ -197,7 +196,7 @@ mod tests {
     use gpui::{Bounds, TestAppContext, point, px, size};
 
     use super::{Shell, WINDOW_TITLE, window_options};
-    use crate::actions::OpenSettings;
+    use crate::commands::{self, Run, SETTINGS_OPEN};
     use crate::shortcuts;
 
     #[gpui::test]
@@ -228,6 +227,7 @@ mod tests {
     fn the_keys_open_the_settings_and_fill_the_screen(cx: &mut TestAppContext) {
         cx.update(|cx| {
             crate::kit::init(cx);
+            commands::start(cx);
             shortcuts::bind(cx);
         });
         let (_, window) = cx.add_window_view(|window, cx| Shell::new("0.1.0", window, cx));
@@ -244,7 +244,7 @@ mod tests {
         // With the menu open the keys still reach the settings, and the menu goes.
         let menu = window.debug_bounds("menu-button").unwrap();
         window.simulate_click(menu.center(), gpui::Modifiers::default());
-        window.dispatch_action(OpenSettings);
+        window.dispatch_action(Run::new(SETTINGS_OPEN.name));
         assert!(window.debug_bounds("menu-panel").is_none());
         assert!(window.debug_bounds("settings-page").is_some());
     }
@@ -253,6 +253,7 @@ mod tests {
     fn lines_set_the_strips_off_only_around_a_view_over_the_main_one(cx: &mut TestAppContext) {
         cx.update(|cx| {
             crate::kit::init(cx);
+            commands::start(cx);
             shortcuts::bind(cx);
         });
         let (_, window) = cx.add_window_view(|window, cx| Shell::new("0.1.0", window, cx));
@@ -261,7 +262,7 @@ mod tests {
         };
         assert_eq!(lines(window), [false, false]);
 
-        window.dispatch_action(OpenSettings);
+        window.dispatch_action(Run::new(SETTINGS_OPEN.name));
         assert_eq!(lines(window), [true, true]);
 
         window.simulate_keystrokes("escape");

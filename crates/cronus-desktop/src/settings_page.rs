@@ -6,11 +6,10 @@ use std::cell::Cell;
 use gpui::{
     App, AppContext as _, Context, Div, DragMoveEvent, ElementId, Empty, Entity, FocusHandle,
     FontWeight, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Render,
-    Rgba, Role, Stateful, StatefulInteractiveElement as _, Styled as _, Toggled, Window, div, px,
-    relative,
+    Rgba, Role, Stateful, StatefulInteractiveElement as _, Styled as _, Toggled, Window, actions,
+    div, px, relative,
 };
 
-use crate::actions::CloseSettings;
 use crate::appearance::{self, ColorScheme, Theme, Variant};
 use crate::icons::icon;
 use crate::interface::{self, Side};
@@ -20,6 +19,14 @@ use crate::scroll::Scrolling;
 use crate::settings::{choose_color_scheme, choose_language, choose_theme, keep_panel_width};
 use crate::settings_sections::{GROUPS, Section, sections};
 use crate::theme::{self, Palette};
+
+actions!(
+    cronus,
+    [
+        /// The way out of the settings. No command: nothing but the page itself asks for it.
+        CloseSettings
+    ]
+);
 
 /// What is dragged while the edge of the side panel is moved.
 struct PanelEdge;
@@ -825,19 +832,22 @@ mod tests {
         TestAppContext, VisualTestContext, point, px, size,
     };
 
-    use crate::actions::OpenSettings;
     use crate::appearance::{self, ColorScheme, Theme, Variant};
+    use crate::commands::{self, Run, SETTINGS_OPEN};
     use crate::interface;
     use crate::main_menu::tests::press_group;
     use crate::settings_sections::{Section, sections};
     use crate::shell::Shell;
 
     fn settings(cx: &mut TestAppContext) -> &mut VisualTestContext {
-        cx.update(crate::kit::init);
+        cx.update(|cx| {
+            crate::kit::init(cx);
+            commands::start(cx);
+        });
         let (_, window) = cx.add_window_view(|window, cx| Shell::new("0.1.0", window, cx));
         // Tall enough to show every section of the side panel.
         window.simulate_resize(size(px(1280.0), px(1000.0)));
-        window.dispatch_action(OpenSettings);
+        window.dispatch_action(Run::new(SETTINGS_OPEN.name));
         window
     }
 
@@ -983,7 +993,7 @@ mod tests {
         assert!(!shown(window, "settings-page"));
         assert!(shown(window, "status-bar"));
 
-        window.dispatch_action(OpenSettings);
+        window.dispatch_action(Run::new(SETTINGS_OPEN.name));
         window.simulate_keystrokes("escape");
         assert!(!shown(window, "settings-page"));
     }
@@ -1010,7 +1020,7 @@ mod tests {
 
         click(window, "settings-section-Terminal");
         click(window, "settings-back");
-        window.dispatch_action(OpenSettings);
+        window.dispatch_action(Run::new(SETTINGS_OPEN.name));
         assert!(shown(window, "settings-card"));
     }
 
@@ -1167,7 +1177,7 @@ mod tests {
         }
         window.simulate_keystrokes("escape");
 
-        window.dispatch_action(OpenSettings);
+        window.dispatch_action(Run::new(SETTINGS_OPEN.name));
         choose(window, "language-English");
         assert!(shown(window, "text:Back to app"));
         assert!(!shown(window, "text:Назад в приложение"));

@@ -125,7 +125,7 @@
 
 - Source: request of the user, 2026-12-16: a monospaced font for code, JetBrains Mono if it can be used, else a free one like it
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: design.2, design.b1, design.b4, settings.7, settings.b7
 - Changes: design.2 and design.b4 — JetBrains Mono for code and paths; design.b1 — its size; settings.7 and settings.b7 — its family and size are set in the interface file
 - Built by: M10
@@ -136,7 +136,7 @@
 
 - Source: request of the user, 2026-12-16: horizontal separators between the upper and the lower bar, taking the settings window as the example, and for the future the bars are seen in every state, under any modal window as well
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: shell.6, shell.9, shell.14, design.5, shell.b4, shell.b12
 - Changes: shell.6, shell.9 and design.5 — a thin line between each strip and the content area; shell.14 — new, nothing covers the strips; shell.b4 — the lines belong to the content area; shell.b12 — new, what is laid over the window is fitted between the strips
 - Built by: M10
@@ -147,7 +147,7 @@
 
 - Source: request of the user, 2026-12-16: a scroll bar for the side panel, with the way back and the search fixed above, and the same in what is built later
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: design.7, design.b5, settings.6, settings.b1
 - Changes: design.7 and design.b5 — new, scrolling lists and their bar; settings.6 and settings.b1 — the way back and the search stand above the scrolling sections
 - Built by: M10
@@ -158,7 +158,7 @@
 
 - Source: request of the user, 2026-12-16: the separators are not there by default, they appear when windows like the settings are open
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: shell.6, shell.9, design.5, shell.b4
 - Changes: design.5, shell.6 and shell.9 — the main view is one surface with the strips, and a view over it is set off by lines; shell.b4 — the lines come with such a view
 - Built by: M11
@@ -169,7 +169,7 @@
 
 - Source: request of the user, 2026-12-16: take GPUI Kit in and replace the scroll bar with its one
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: design.b5, design.b6
 - Changes: design.b6 — new, the one module that names the library; design.b5 — its bar in place of the own one
 - Built by: M11
@@ -180,7 +180,7 @@
 
 - Source: request of the user, 2026-12-16: move the list of languages to GPUI Kit
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: design.b6, settings.b5
 - Changes: design.b6 — the module dresses the drop-down, keeps the theme of the library in step with ours and carries its pictures; settings.b5 — the field of the library in place of the own one
 - Built by: M12
@@ -191,7 +191,7 @@
 
 - Source: request of the user, 2026-12-16: centre the top strip, and give the arrows of the strip and of the settings one style, with a shaft, while menus keep chevrons
 - Kind: addition
-- Status: placed
+- Status: built
 - Affects: design.8, design.b7
 - Changes: design.8 — new, where a symbol stands and which arrow means what; design.b7 — new, the one place that draws a symbol
 - Built by: M12
@@ -202,7 +202,7 @@
 
 - Source: request of the user, 2026-12-17: go on moving to GPUI Kit
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: design.b6, shell.b7
 - Changes: design.b6 — the module builds the menu of the library and gives it the sizes of the theme; shell.b7 — the lists, their keys and their focus are the library's
 - Built by: M13
@@ -213,7 +213,7 @@
 
 - Source: request of the user, 2026-12-17: no gap between the shaded version item and the edge of the application, the padding of the item is enough
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: shell.6, shell.b5, shell.b9
 - Changes: shell.6 — the shade reaches the right edge and fills the height of the bar; shell.b5 — the bar has no padding of its own, and the unit brought in line with the built bar; shell.b9 — the item pads its text itself
 - Built by: M13
@@ -224,7 +224,7 @@
 
 - Source: request of the user, 2026-12-17: no padding in the status bar, the title strip and the body between them; the inner padding of an element, as of the version in the status bar, the same on its sides
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: design.3, design.9, design.b1, shell.b6, shell.b9
 - Changes: design.9 — new, where padding belongs and how much; design.3 — the space beside the version follows it; design.b1 — the function of the even padding, and the wide space named for what it is; shell.b6 — the places at the left of the strip are square; shell.b9 — the padding of the item
 - Built by: M14
@@ -235,7 +235,7 @@
 
 - Source: request of the user, 2026-12-17, over a picture of the menu: the radius must shrink with the distance from the edge of the container; remember it and check every such place
 - Kind: addition
-- Status: placed
+- Status: built
 - Affects: design.10, design.b1
 - Changes: design.10 — new, the rounding of an element close inside a rounded one; design.b1 — the function that gives it
 - Built by: M15
@@ -246,7 +246,7 @@
 
 - Source: request of the user, 2026-12-17: draw the rows ourselves, in a standard way, and change only the rounding of the shade of a menu entry
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: design.b1, design.b6, shell.b7
 - Changes: design.b6 — the menu is drawn by the module on the popup surface of the library; design.b1 — the shade of a row takes the rounding of a nested element; shell.b7 — the lists and their keys are those of the module
 - Built by: M16
@@ -257,7 +257,7 @@
 
 - Source: request of the user, 2026-12-17: do the drop-down of the language the same way, and everywhere it is needed
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: design.b6
 - Changes: design.b6 — the drop-down is drawn by the module, with the rows of the menu, on the popup surface of the library
 - Built by: M17
@@ -268,7 +268,7 @@
 
 - Source: request of the user, 2026-12-17: a block and the tile inside it have the same rounding; work out a system, after how other desktop applications do it
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: design.3, design.10, design.b1
 - Changes: design.10 — three levels by role, and what stands inside is always rounded less; design.3 — the other roundings follow from that of a card; design.b1 — the levels and the function that gives the rounding inside
 - Built by: M18
@@ -279,9 +279,20 @@
 
 - Source: request of the user, 2026-12-17: look at how the panels are coloured, where lighter and where darker, and work out a system
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: design.1, design.4, design.5, design.6, design.11, design.b1, design.b2
 - Changes: design.11 — new, every step goes from the ground towards the text, and the shades of controls are the text colour thinned; design.1 — the shades and the line leave the table of a theme, surface is called popup, text faint is a little stronger; design.4 — the shades are computed too; design.5 — the name; design.6 — the order of the areas; design.b1 and design.b2 — the same in code and its tests
 - Built by: M18
 - Evidence: the language field was darker than its card while the search field was lighter than its ground, the shade under the pointer was stronger than that of what is chosen, and in the dark variant of Catppuccin a card was darker than the ground
 - Why: the person reads depth from the shade only while it always goes one way
+
+## C27 — Commands are declared once
+
+- Source: request of the user, 2026-12-17: design a list of commands that the menu, the keys, a later palette, the command line and plugins all read; look at how three comparable applications build theirs, and do better
+- Kind: addition
+- Status: built
+- Affects: P18, shell.10, shell.13, commands.1, commands.2, commands.3, commands.4, commands.5, commands.6, commands.b1, commands.b2, commands.b3, commands.b4, shell.b7, shell.b11, shell.b13, language.b1
+- Changes: P18 — new; commands.1 to commands.6 — new, the declaration, its name, what it changes and reaches, joining the list and running; shell.10 — an entry that does something is a command and shows its title and keys; shell.13 — the combinations are those of the commands; commands.b1 to commands.b4 — new, the package; shell.b13 — new, the commands of Cronus and how they run; shell.b7 — the entries name commands; shell.b11 — the keys come from the list; language.b1 — the titles of commands stand in their declarations
+- Built by: M19
+- Evidence: `Settings` is described in four places, an action, a combination, an entry of the menu and a handler, and nothing but care keeps them in step
+- Why: almost everything that comes later is asked for by a command, and a second list of them is what the applications looked at keep in step by tests or by hand
