@@ -34,8 +34,7 @@ impl RenderOnce for StatusBar {
             .justify_end()
             .w_full()
             .h(px(theme::status_bar_height(cx)))
-            // The item pads its text as far again, so that the text stands where it should.
-            .px(px(theme::PANEL_PADDING))
+            // The item reaches the edges of the window and pads its own text.
             .text_size(px(theme::text_status(cx)))
             .text_color(theme::palette(cx).text_secondary)
             .child(self.panel)

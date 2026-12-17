@@ -107,6 +107,24 @@
 - Extends: design — symbols and the component library; settings — the field of the language
 - Closes: —
 
+## M13 — The library's menu, and the version item at the edge
+
+- Priority: must
+- Works after it: the main menu is the menu of the component library at the sizes of the theme, and the shade of the version item reaches the edge of the window
+- Observed by: the checks of the menu pass on the menu of the library; then pictures of the real window show the menu and its lists in both variants and the shaded version item
+- Needs: M12
+- Extends: design — the menu of the component library; shell — the main menu and the status bar
+- Closes: —
+
+## M14 — Even padding
+
+- Priority: must
+- Works after it: the strips and the body between them add no padding, and every element with a shade or an edge holds its text evenly
+- Observed by: the checks of the places of the title strip and of the version item pass; then pictures of the real window show the shaded item with the same space around its digits
+- Needs: M13
+- Extends: design — padding; shell — the title strip and the status item
+- Closes: —
+
 ## Backlog
 
 - The way Cronus reaches a person: a packaged build, its installation and its updates on Windows — should — waits until there is something worth installing; until then the program is built and started from its source

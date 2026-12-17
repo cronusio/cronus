@@ -274,9 +274,28 @@ mod tests {
         let text = window.debug_bounds("status-text").unwrap();
 
         assert_eq!(bar.size, size(px(640.0), px(26.0)));
-        assert!(text.left() >= bar.left() + px(12.0));
-        assert!(text.right() <= bar.right() - px(12.0));
+        assert!(text.left() >= bar.left() + px(9.0));
+        assert!(text.right() <= bar.right() - px(9.0));
         assert!(text.top() >= bar.top() && text.bottom() <= bar.bottom());
+        // The item, and so its shade under the pointer, fills the bar to both edges.
+        let item = window.debug_bounds("version-item").unwrap();
+        assert_eq!((item.left(), item.right()), (bar.left(), bar.right()));
+    }
+
+    #[gpui::test]
+    fn the_version_item_reaches_the_edge_of_the_window(cx: &mut TestAppContext) {
+        let (_, window) = cx.add_window_view(|window, cx| Shell::new("0.1.0", window, cx));
+        window.simulate_resize(size(px(640.0), px(400.0)));
+
+        let bar = window.debug_bounds("status-bar").unwrap();
+        let item = window.debug_bounds("version-item").unwrap();
+        let text = window.debug_bounds("status-text").unwrap();
+
+        assert_eq!((item.right(), item.top()), (bar.right(), bar.top()));
+        assert_eq!(item.bottom(), bar.bottom());
+        // As far from the sides as the capitals are from the top and bottom of the bar.
+        assert_eq!(text.right(), item.right() - px(9.0));
+        assert_eq!(text.left(), item.left() + px(9.0));
     }
 
     #[gpui::test]

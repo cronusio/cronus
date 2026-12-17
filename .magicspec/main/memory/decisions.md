@@ -175,3 +175,19 @@
 - Rejected: chevrons everywhere — the person chose the shaft for going back and forward
 - Affects: design.8
 - Moves to: stays
+
+## D23 — The library's menu at the sizes of the theme
+
+- Layer: stack
+- Why: the library gives its menus in rems and offers no size for them, so inside the menu the rem is set to what makes its text the text of a menu, and the height of a line to that of an entry
+- Rejected: the sizes of the library, 14 and 26 units — the menu would be larger than the rest of the interface; a menu of our own — keys, focus and placing would again be kept by hand
+- Affects: design.b6, shell.b7
+- Moves to: stays
+
+## D24 — Padding is measured to the capitals
+
+- Layer: neutral
+- Why: the line of a text is taller than its letters, so equal numbers above and beside do not look equal; the space beside is what the capitals and digits leave above and below
+- Rejected: one number of units on every side of the box of the line — the sides would look narrower than the top; the window buttons squared as well — they keep the shape Windows gives its own
+- Affects: design.9
+- Moves to: stays

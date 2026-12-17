@@ -13,8 +13,8 @@ use crate::{appearance, interface};
 pub(crate) const WINDOW_BUTTON_WIDTH: f32 = 46.0;
 /// Size of the symbol on a window button, as Windows draws its own.
 pub(crate) const WINDOW_BUTTON_GLYPH: f32 = 10.0;
-/// Space between the side edges of the status bar and what it shows.
-pub(crate) const STATUS_BAR_PADDING: f32 = 12.0;
+/// Space between the parts of a panel, a card, a row and a page.
+pub(crate) const SPACE_WIDE: f32 = 12.0;
 /// Space between the parts of a small box, and between such boxes in a row.
 pub(crate) const SPACE: f32 = 6.0;
 /// Width of the bar that says how far a list is scrolled.
@@ -45,12 +45,8 @@ pub(crate) const PREVIEW_HEIGHT: f32 = 64.0;
 pub(crate) const PREVIEW_BAR: f32 = 4.0;
 /// Width of a field that opens a list, and of the list.
 pub(crate) const SELECT_WIDTH: f32 = 220.0;
-/// Width of the place of the logo at the left end of the title strip.
-pub(crate) const LOGO_SLOT_WIDTH: f32 = 36.0;
 /// Width and height of the logo.
 pub(crate) const LOGO_SIZE: f32 = 18.0;
-/// Width of a button at the left of the title strip.
-pub(crate) const STRIP_BUTTON_WIDTH: f32 = 32.0;
 /// Size of the symbol on such a button.
 pub(crate) const STRIP_GLYPH: f32 = 12.0;
 /// Height of an entry of a menu.
@@ -65,6 +61,15 @@ pub(crate) const VERSION_PANEL_WIDTH: f32 = 260.0;
 pub(crate) const PANEL_PADDING: f32 = 4.0;
 /// Thickness of a line.
 pub(crate) const LINE_THICKNESS: f32 = 1.0;
+
+/// Height of a capital letter or a digit as a part of the text size.
+const CAP_HEIGHT: f32 = 0.71;
+
+/// Space at the sides of an element `height` high that holds a line of text of the size `text`: as
+/// much as is left above and below its capitals, so that the text stands as far from every edge.
+pub(crate) fn even_padding(height: f32, text: f32) -> f32 {
+    ((height - text * CAP_HEIGHT) / 2.0).round()
+}
 
 /// The dark square of the logo. The mark keeps its colours in every theme.
 pub(crate) fn logo_ground() -> Rgba {
@@ -167,7 +172,9 @@ mod tests {
             assert_eq!(panel_radius(cx), 6.0);
         });
         assert_eq!(WINDOW_BUTTON_WIDTH, 46.0);
-        assert_eq!(STATUS_BAR_PADDING, 12.0);
+        assert_eq!(SPACE_WIDE, 12.0);
+        assert_eq!(even_padding(26.0, 11.0), 9.0);
+        assert_eq!(even_padding(MENU_ENTRY_HEIGHT, 12.0), 10.0);
         assert_eq!(MENU_ENTRY_HEIGHT, 28.0);
         assert_eq!(LINE_THICKNESS, 1.0);
     }

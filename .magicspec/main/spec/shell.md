@@ -47,10 +47,11 @@ The content area is drawn in the ground colour of the design system. It holds no
 
 ### shell.6 — Status bar
 
-The status bar is drawn in the ground colour, with no line between it and the content area in the main view (design.5). It shows one item, at its right end: the version of the running program, as in `0.1.0`, without the name of the product. The version is taken from the one place where it is declared. Pressing the version opens the version panel (shell.12).
+The status bar is drawn in the ground colour, with no line between it and the content area in the main view (design.5). It shows one item, at its right end: the version of the running program, as in `0.1.0`, without the name of the product. The version is taken from the one place where it is declared. Under the pointer the item is shaded over the whole height of the bar and as far as the edge of the window. Pressing the version opens the version panel (shell.12).
 
-- Accept: the text at the right end equals the declared version; after the declared version is changed and the program is built again, the new version is shown with no other edit; pressing it opens the panel
-- Rev: 4 — C15
+- Accept: the text at the right end equals the declared version; after the declared version is changed and the program is built again, the new version is shown with no other edit; the shade of the item leaves no gap at the right edge; pressing it opens the panel
+- Rev: 5 — C20
+- Was (rev 4): the shade ended four units before the edge
 - Was (rev 3): a line always set the bar off
 - Was (rev 2): no line stood between the bar and the content area
 - Was (rev 1): The status bar is drawn in the chrome colour with the separating line on its upper edge. It shows one item, at its right end: the name of the product and its version, as in `Cronus 0.1.0`. The status bar only informs; nothing in it reacts to the pointer.

@@ -165,9 +165,9 @@ impl SettingsPage {
             .flex()
             .flex_none()
             .items_center()
-            .gap(px(theme::STATUS_BAR_PADDING))
+            .gap(px(theme::SPACE_WIDE))
             .h(px(theme::SIDE_ENTRY_HEIGHT))
-            .px(px(theme::STATUS_BAR_PADDING))
+            .px(px(theme::SPACE_WIDE))
             .rounded(px(theme::panel_radius(cx)))
             .bg(palette.card)
             .border(px(theme::LINE_THICKNESS))
@@ -228,8 +228,8 @@ impl SettingsPage {
             .role(Role::TabList)
             .flex()
             .flex_col()
-            .px(px(theme::STATUS_BAR_PADDING))
-            .pb(px(theme::STATUS_BAR_PADDING))
+            .px(px(theme::SPACE_WIDE))
+            .pb(px(theme::SPACE_WIDE))
             .gap(px(theme::LIST_GAP));
         // The rows of the list so far, headings and sections, and whether one has the keyboard.
         let mut rows = 0;
@@ -242,7 +242,7 @@ impl SettingsPage {
                     shown(text(cx, heading))
                         .flex_none()
                         .pt(px(theme::SPACE))
-                        .px(px(theme::STATUS_BAR_PADDING))
+                        .px(px(theme::SPACE_WIDE))
                         .text_size(px(theme::text_group(cx)))
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(palette.text_faint),
@@ -268,7 +268,7 @@ impl SettingsPage {
             .flex()
             .flex_col()
             .flex_none()
-            .p(px(theme::STATUS_BAR_PADDING))
+            .p(px(theme::SPACE_WIDE))
             .pb(px(theme::SPACE))
             .gap(px(theme::LIST_GAP))
             .child(self.back(cx))
@@ -336,7 +336,7 @@ impl SettingsPage {
                     .role(Role::RadioGroup)
                     .aria_label(text(cx, Text::ColorScheme))
                     .flex()
-                    .gap(px(theme::STATUS_BAR_PADDING))
+                    .gap(px(theme::SPACE_WIDE))
                     .children(
                         ColorScheme::ALL
                             .into_iter()
@@ -384,7 +384,7 @@ impl SettingsPage {
                     .aria_label(text(cx, Text::Themes))
                     .grid()
                     .grid_cols(columns)
-                    .gap(px(theme::STATUS_BAR_PADDING))
+                    .gap(px(theme::SPACE_WIDE))
                     .children(
                         Theme::ALL
                             .into_iter()
@@ -419,7 +419,7 @@ impl SettingsPage {
                     div()
                         .flex()
                         .flex_wrap()
-                        .gap(px(theme::STATUS_BAR_PADDING))
+                        .gap(px(theme::SPACE_WIDE))
                         .child(
                             button("open-in-notepad", Text::OpenInNotepad, open, cx).on_click(
                                 move |_, _, _| {
@@ -448,7 +448,7 @@ impl SettingsPage {
                     .flex()
                     .flex_col()
                     .gap(px(theme::PANEL_PADDING))
-                    .p(px(theme::STATUS_BAR_PADDING))
+                    .p(px(theme::SPACE_WIDE))
                     .rounded(px(theme::panel_radius(cx)))
                     .border(px(theme::LINE_THICKNESS))
                     .border_color(palette.danger)
@@ -477,7 +477,7 @@ impl SettingsPage {
                     .flex_wrap()
                     .items_center()
                     .justify_between()
-                    .gap(px(theme::STATUS_BAR_PADDING))
+                    .gap(px(theme::SPACE_WIDE))
                     .child(
                         div()
                             .child(
@@ -516,7 +516,7 @@ impl SettingsPage {
             .flex_none()
             .w_full()
             .max_w(px(interface::current(cx).page.max_width))
-            .gap(px(theme::STATUS_BAR_PADDING))
+            .gap(px(theme::SPACE_WIDE))
             .px(px(side))
             .py(px(theme::PAGE_TOP))
             .child(
@@ -537,7 +537,7 @@ impl SettingsPage {
                 div()
                     .flex_none()
                     .h(px(theme::LINE_THICKNESS))
-                    .my(px(theme::STATUS_BAR_PADDING))
+                    .my(px(theme::SPACE_WIDE))
                     .bg(palette.line),
             );
 
@@ -568,7 +568,7 @@ fn card(heading: Text, cx: &App) -> Div {
     div()
         .flex()
         .flex_col()
-        .gap(px(theme::STATUS_BAR_PADDING))
+        .gap(px(theme::SPACE_WIDE))
         .p(px(theme::CARD_PADDING))
         .rounded(px(theme::card_radius(cx)))
         .bg(palette.card)
@@ -650,7 +650,10 @@ fn button(id: &'static str, name: Text, focus: &FocusHandle, cx: &App) -> Statef
         .flex_none()
         .items_center()
         .h(px(theme::MENU_ENTRY_HEIGHT))
-        .px(px(theme::STATUS_BAR_PADDING))
+        .px(px(theme::even_padding(
+            theme::MENU_ENTRY_HEIGHT,
+            theme::text_small(cx),
+        )))
         .rounded(px(theme::panel_radius(cx)))
         .border(px(theme::LINE_THICKNESS))
         .border_color(palette.line)
@@ -757,9 +760,9 @@ fn side_entry(id: impl Into<ElementId>, cx: &App) -> Stateful<Div> {
         .flex()
         .flex_none()
         .items_center()
-        .gap(px(theme::STATUS_BAR_PADDING))
+        .gap(px(theme::SPACE_WIDE))
         .h(px(theme::SIDE_ENTRY_HEIGHT))
-        .px(px(theme::STATUS_BAR_PADDING))
+        .px(px(theme::SPACE_WIDE))
         .rounded(px(theme::panel_radius(cx)))
 }
 
@@ -808,6 +811,7 @@ mod tests {
     use crate::actions::OpenSettings;
     use crate::appearance::{self, ColorScheme, Theme, Variant};
     use crate::interface;
+    use crate::main_menu::tests::press_group;
     use crate::settings_sections::{Section, sections};
     use crate::shell::Shell;
 
@@ -1110,8 +1114,8 @@ mod tests {
 
         click(window, "settings-back");
         click(window, "menu-button");
-        click(window, "section-File");
-        for text in ["text:Файл", "text:Правка", "text:Выход"] {
+        press_group(window, 0);
+        for text in ["text:Настройки", "text:Выход"] {
             assert!(shown(window, text), "{text}");
         }
         window.simulate_keystrokes("escape");

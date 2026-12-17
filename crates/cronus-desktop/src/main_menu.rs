@@ -3,15 +3,18 @@
 //! Most entries are placeholders for features that do not exist yet: choosing one closes the menu
 //! and does nothing.
 
+use std::rc::Rc;
+
 use gpui::{
-    Action, App, Context, FocusHandle, InteractiveElement as _, IntoElement, KeyDownEvent,
-    MouseButton, ParentElement as _, Render, Role, StatefulInteractiveElement as _, Styled as _,
-    Window, anchored, deferred, div, point, px,
+    Action, App, Context, FocusHandle, InteractiveElement as _, IntoElement, MouseButton,
+    ParentElement as _, Render, Role, StatefulInteractiveElement as _, Styled as _, Window,
+    anchored, deferred, div, point, px,
 };
 
 use crate::actions::{OpenSettings, Quit, ToggleFullScreen};
 use crate::icons::icon;
-use crate::language::{Text, shown, text};
+use crate::kit::{Group, Menu, Row};
+use crate::language::{Text, text};
 use crate::shortcuts::{self, Shortcut};
 use crate::theme;
 
@@ -104,282 +107,110 @@ const SECTIONS: &[Section] = &[
     },
 ];
 
-/// Height a separator takes: its line and the space above and below it.
-const SEPARATOR_HEIGHT: f32 = theme::LINE_THICKNESS + 2.0 * theme::PANEL_PADDING;
-
-/// The next entry of a list that can be chosen, going `down` or up and around the ends.
-fn step(entries: &[Entry], from: Option<usize>, down: bool) -> Option<usize> {
-    let items: Vec<usize> = entries
-        .iter()
-        .enumerate()
-        .filter(|(_, entry)| matches!(entry, Entry::Item(..)))
-        .map(|(index, _)| index)
-        .collect();
-    let at = from.and_then(|from| items.iter().position(|&index| index == from));
-    items.get(around(at, items.len(), down)).copied()
-}
-
-/// The position after or before `at` in a list of `count`, going around the ends.
-fn around(at: Option<usize>, count: usize, down: bool) -> usize {
-    let last = count.saturating_sub(1);
-    match (at, down) {
-        (Some(at), true) if at < last => at + 1,
-        (Some(_), true) | (None, true) => 0,
-        (Some(at), false) if at > 0 => at - 1,
-        (Some(_), false) | (None, false) => last,
-    }
-}
-
+/// The button with three dots and, while it is open, the menu under it.
 pub(crate) struct MainMenu {
-    open: bool,
-    /// The section that is highlighted; its list is shown beside the menu.
-    section: Option<usize>,
-    /// The highlighted entry of that list; while there is one, the arrows move in the list.
-    entry: Option<usize>,
+    menu: Option<Menu>,
     button: FocusHandle,
-    list: FocusHandle,
 }
 
 impl MainMenu {
     pub(crate) fn new(cx: &mut Context<Self>) -> Self {
         Self {
-            open: false,
-            section: None,
-            entry: None,
+            menu: None,
             button: cx.focus_handle().tab_index(0).tab_stop(true),
-            list: cx.focus_handle(),
         }
     }
 
     fn open(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.open = true;
-        self.section = None;
-        self.entry = None;
-        window.focus(&self.list, cx);
-        cx.notify();
-    }
-
-    fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.open = false;
-        window.focus(&self.button, cx);
-        cx.notify();
-    }
-
-    /// Closes the menu when something else takes over, without taking the focus back.
-    pub(crate) fn dismiss(&mut self, cx: &mut Context<Self>) {
-        if self.open {
-            self.open = false;
-            cx.notify();
-        }
-    }
-
-    fn highlight(&mut self, section: usize, entry: Option<usize>, cx: &mut Context<Self>) {
-        if self.section != Some(section) || self.entry != entry {
-            self.section = Some(section);
-            self.entry = entry;
-            cx.notify();
-        }
-    }
-
-    fn choose(&mut self, command: Command, window: &mut Window, cx: &mut Context<Self>) {
-        self.close(window, cx);
-        let action: Option<Box<dyn Action>> = match command {
-            Command::OpenSettings => Some(Box::new(OpenSettings)),
-            Command::Exit => Some(Box::new(Quit)),
-            Command::FullScreen => Some(Box::new(ToggleFullScreen)),
-            Command::Placeholder => None,
-        };
-        if let Some(action) = action {
-            window.dispatch_action(action, cx);
-        }
-    }
-
-    fn key_down(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
-        let entries = self
-            .section
-            .and_then(|section| SECTIONS.get(section))
-            .map(|section| section.entries);
-        match (event.keystroke.key.as_str(), entries, self.entry) {
-            ("escape", _, _) => self.close(window, cx),
-            (key @ ("up" | "down"), Some(entries), Some(entry)) => {
-                self.entry = step(entries, Some(entry), key == "down");
-                cx.notify();
-            }
-            (key @ ("up" | "down"), _, _) => {
-                self.section = Some(around(self.section, SECTIONS.len(), key == "down"));
-                cx.notify();
-            }
-            ("left", _, Some(_)) => {
-                self.entry = None;
-                cx.notify();
-            }
-            ("right" | "enter" | "space", Some(entries), None) => {
-                self.entry = step(entries, None, true);
-                cx.notify();
-            }
-            ("enter" | "space", Some(entries), Some(entry)) => {
-                if let Some(Entry::Item(_, command, _)) = entries.get(entry) {
-                    self.choose(*command, window, cx);
-                }
-            }
-            // While the menu is open the other keys stay in it.
-            _ => {}
-        }
-        cx.stop_propagation();
-    }
-
-    /// The floating box both the menu and its lists are drawn in.
-    fn panel(name: &'static str, left: f32, top: f32, width: f32, cx: &App) -> gpui::Div {
-        let palette = theme::palette(cx);
-        div()
-            .debug_selector(move || name.into())
-            .occlude()
-            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .absolute()
-            .left(px(left))
-            .top(px(top))
-            .w(px(width))
-            .flex()
-            .flex_col()
-            .p(px(theme::PANEL_PADDING))
-            .rounded(px(theme::panel_radius(cx)))
-            .border(px(theme::LINE_THICKNESS))
-            .border_color(palette.line)
-            .bg(palette.surface)
-            .text_size(px(theme::text_small(cx)))
-            .text_color(palette.text_primary)
-    }
-
-    fn row(highlighted: bool, cx: &App) -> gpui::Div {
-        let row = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .justify_between()
-            .whitespace_nowrap()
-            .h(px(theme::MENU_ENTRY_HEIGHT))
-            .px(px(theme::STATUS_BAR_PADDING))
-            .rounded(px(theme::inner_radius(cx)));
-        if highlighted {
-            row.bg(theme::palette(cx).hover)
-        } else {
-            row
-        }
-    }
-
-    fn sections(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        Self::panel(
-            "menu-panel",
-            theme::LOGO_SLOT_WIDTH,
-            theme::title_strip_height(cx),
-            theme::MENU_WIDTH,
+        let groups = SECTIONS
+            .iter()
+            .map(|section| Group {
+                title: text(cx, section.title),
+                rows: section
+                    .entries
+                    .iter()
+                    .map(|entry| self.row(*entry, cx))
+                    .collect(),
+            })
+            .collect();
+        self.menu = Some(Menu::open(
+            text(cx, Text::MainMenu),
+            groups,
+            &self.button,
+            window,
             cx,
-        )
-        .id("menu-panel")
-        .role(Role::Menu)
-        .aria_label(text(cx, Text::MainMenu))
-        .children(SECTIONS.iter().enumerate().map(|(index, section)| {
-            let group = section.title;
-            let title = text(cx, group);
-            Self::row(self.section == Some(index), cx)
-                .id(("menu-section", index))
-                .debug_selector(move || format!("section-{group:?}"))
-                .role(Role::MenuItem)
-                .aria_label(title)
-                .on_mouse_move(cx.listener(move |menu, _, _, cx| menu.highlight(index, None, cx)))
-                .on_click(cx.listener(move |menu, _, _, cx| menu.highlight(index, None, cx)))
-                .child(shown(title))
-                .child(
-                    icon("\u{e76c}", theme::text_small(cx), cx)
-                        .text_color(theme::palette(cx).text_secondary),
-                )
-        }))
+            Self::dismiss,
+        ));
+        cx.notify();
     }
 
-    fn entries(
-        &self,
-        index: usize,
-        section: &Section,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement + use<> {
-        // Beside the menu, level with the section it belongs to.
-        let top = theme::title_strip_height(cx) + index as f32 * theme::MENU_ENTRY_HEIGHT;
-        let left = theme::LOGO_SLOT_WIDTH + theme::MENU_WIDTH;
+    fn row(&self, entry: Entry, cx: &App) -> Row {
+        let Entry::Item(name, command, keys) = entry else {
+            return Row::Separator;
+        };
+        let button = self.button.clone();
 
-        Self::panel("submenu-panel", left, top, theme::SUBMENU_WIDTH, cx)
-            .id("submenu-panel")
-            .role(Role::Menu)
-            .aria_label(text(cx, section.title))
-            .children(section.entries.iter().enumerate().map(|(at, entry)| {
-                match *entry {
-                    Entry::Separator => div()
-                        .flex()
-                        .flex_none()
-                        .items_center()
-                        .h(px(SEPARATOR_HEIGHT))
-                        .child(
-                            div()
-                                .w_full()
-                                .h(px(theme::LINE_THICKNESS))
-                                .bg(theme::palette(cx).line),
-                        )
-                        .into_any_element(),
-                    Entry::Item(name, command, keys) => Self::row(self.entry == Some(at), cx)
-                        .id(("menu-entry", at))
-                        .debug_selector(move || format!("entry-{name:?}"))
-                        .role(Role::MenuItem)
-                        .aria_label(text(cx, name))
-                        .on_mouse_move(cx.listener(move |menu, _, _, cx| {
-                            menu.highlight(index, Some(at), cx);
-                        }))
-                        .on_click(cx.listener(move |menu, _, window, cx| {
-                            menu.choose(command, window, cx);
-                        }))
-                        .child(shown(text(cx, name)))
-                        .children(keys.map(|keys| {
-                            shown(keys.shown)
-                                .pl(px(theme::STATUS_BAR_PADDING))
-                                .text_color(theme::palette(cx).text_faint)
-                        }))
-                        .into_any_element(),
-                }
-            }))
+        Row::Item {
+            name: format!("{name:?}"),
+            label: text(cx, name),
+            keys: keys.map(|keys| keys.shown),
+            chosen: Rc::new(move |window, cx| run(command, &button, window, cx)),
+        }
+    }
+
+    /// Lets the menu go. Where the focus stands is left as it is.
+    pub(crate) fn dismiss(&mut self, cx: &mut Context<Self>) {
+        if self.menu.take().is_some() {
+            cx.notify();
+        }
     }
 
     /// Everything the open menu draws above the window. The layer under the lists covers the whole
     /// window, so that a press anywhere else closes the menu and does nothing more.
-    fn layer(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    fn layer(menu: &Menu, window: &mut Window, cx: &App) -> impl IntoElement + use<> {
         let size = window.viewport_size();
-        let beside = self
-            .section
-            .and_then(|index| Some((index, SECTIONS.get(index)?)))
-            .map(|(index, section)| self.entries(index, section, cx));
 
         deferred(
             anchored().position(point(px(0.0), px(0.0))).child(
                 div()
-                    .track_focus(&self.list)
-                    .on_key_down(cx.listener(Self::key_down))
                     .occlude()
-                    .on_mouse_down(
-                        MouseButton::Left,
-                        cx.listener(|menu, _, window, cx| menu.close(window, cx)),
-                    )
+                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                    // While the menu is open the keys it does not take stay in it.
+                    .on_key_down(|_, _, cx| cx.stop_propagation())
                     .w(size.width)
                     .h(size.height)
-                    .child(self.sections(cx))
-                    .children(beside),
+                    .child(
+                        div()
+                            .debug_selector(|| "menu-panel".into())
+                            .absolute()
+                            .left(px(theme::title_strip_height(cx)))
+                            .top(px(theme::title_strip_height(cx)))
+                            .child(menu.element(cx)),
+                    ),
             ),
         )
         .with_priority(1)
     }
 }
 
+/// Does what an entry stands for. The focus goes to the button first, so that the action reaches
+/// the window from there.
+fn run(command: Command, button: &FocusHandle, window: &mut Window, cx: &mut App) {
+    let action: Box<dyn Action> = match command {
+        Command::OpenSettings => Box::new(OpenSettings),
+        Command::Exit => Box::new(Quit),
+        Command::FullScreen => Box::new(ToggleFullScreen),
+        Command::Placeholder => return,
+    };
+    window.focus(button, cx);
+    window.dispatch_action(action, cx);
+}
+
 impl Render for MainMenu {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let palette = theme::palette(cx);
         let hover = palette.hover;
-        let layer = self.open.then(|| self.layer(window, cx));
+        let layer = self.menu.as_ref().map(|menu| Self::layer(menu, window, cx));
 
         div()
             .flex_none()
@@ -391,11 +222,11 @@ impl Render for MainMenu {
                     .track_focus(&self.button)
                     .role(Role::Button)
                     .aria_label(text(cx, Text::MainMenu))
-                    .aria_expanded(self.open)
+                    .aria_expanded(self.menu.is_some())
                     .flex()
                     .items_center()
                     .justify_center()
-                    .w(px(theme::STRIP_BUTTON_WIDTH))
+                    .w(px(theme::title_strip_height(cx)))
                     .h_full()
                     .text_color(palette.text_primary)
                     .hover(move |style| style.bg(hover))
@@ -408,11 +239,14 @@ impl Render for MainMenu {
 }
 
 #[cfg(test)]
-mod tests {
-    use gpui::{KeyUpEvent, Keystroke, Modifiers, TestAppContext, VisualTestContext, px, size};
+pub(crate) mod tests {
+    use gpui::{
+        KeyUpEvent, Keystroke, Modifiers, TestAppContext, VisualTestContext, point, px, size,
+    };
 
-    use super::{Entry, SECTIONS, step};
+    use super::{Entry, SECTIONS};
     use crate::shell::Shell;
+    use crate::theme;
 
     fn window(cx: &mut TestAppContext) -> &mut VisualTestContext {
         cx.update(crate::kit::init);
@@ -426,9 +260,31 @@ mod tests {
         window.simulate_click(bounds.center(), Modifiers::default());
     }
 
+    /// The rows of the first list have no name to find them by, so one is pressed by its place.
+    pub(crate) fn press_group(window: &mut VisualTestContext, group: usize) {
+        let list = window.debug_bounds("menu-panel").unwrap();
+        let down = (group as f32 + 0.5) * theme::MENU_ENTRY_HEIGHT + group as f32 * 2.0 + 3.0;
+        window.simulate_click(
+            point(list.left() + px(40.0), list.top() + px(down)),
+            Modifiers::default(),
+        );
+    }
+
     fn shown(window: &mut VisualTestContext, part: &'static str) -> bool {
         window.debug_bounds(part).is_some()
     }
+
+    fn press_enter(window: &mut VisualTestContext) {
+        window.simulate_keystrokes("enter");
+        // A focused button is pressed when the key comes back up.
+        window.simulate_event(KeyUpEvent {
+            keystroke: Keystroke::parse("enter").unwrap(),
+        });
+    }
+
+    const FILE: usize = 0;
+    const EDIT: usize = 1;
+    const VIEW: usize = 2;
 
     #[gpui::test]
     fn the_button_opens_the_menu_and_settings_opens_the_page(cx: &mut TestAppContext) {
@@ -436,16 +292,8 @@ mod tests {
         assert!(!shown(window, "menu-panel"));
 
         click(window, "menu-button");
-        for part in [
-            "section-File",
-            "section-Edit",
-            "section-View",
-            "section-Window",
-            "section-Help",
-        ] {
-            assert!(shown(window, part), "{part}");
-        }
-        click(window, "section-File");
+        assert!(shown(window, "menu-panel"));
+        press_group(window, FILE);
         click(window, "entry-Settings");
 
         assert!(!shown(window, "menu-panel"));
@@ -456,11 +304,21 @@ mod tests {
     fn a_placeholder_closes_the_menu_and_does_nothing(cx: &mut TestAppContext) {
         let window = window(cx);
         click(window, "menu-button");
-        click(window, "section-Edit");
+        press_group(window, EDIT);
         click(window, "entry-Copy");
 
         assert!(!shown(window, "menu-panel"));
         assert!(!shown(window, "settings-page"));
+    }
+
+    #[gpui::test]
+    fn an_entry_reaches_the_window(cx: &mut TestAppContext) {
+        let window = window(cx);
+        click(window, "menu-button");
+        press_group(window, VIEW);
+        click(window, "entry-ToggleFullScreen");
+
+        window.update(|window, _| assert!(window.is_fullscreen()));
     }
 
     #[gpui::test]
@@ -470,8 +328,15 @@ mod tests {
         click(window, "menu-button");
         window.simulate_keystrokes("escape");
         assert!(!shown(window, "menu-panel"));
+        // The focus is back on the button, so that Enter opens the menu again.
+        press_enter(window);
+        assert!(shown(window, "menu-panel"));
+
+        click(window, "content");
+        assert!(!shown(window, "menu-panel"));
 
         click(window, "menu-button");
+        press_group(window, FILE);
         click(window, "content");
         assert!(!shown(window, "menu-panel"));
 
@@ -486,13 +351,11 @@ mod tests {
         let window = window(cx);
 
         window.simulate_keystrokes("tab");
-        // A focused button is pressed when the key comes back up.
-        window.simulate_keystrokes("enter");
-        window.simulate_event(KeyUpEvent {
-            keystroke: Keystroke::parse("enter").unwrap(),
-        });
+        press_enter(window);
         assert!(shown(window, "menu-panel"));
-        window.simulate_keystrokes("down right enter");
+        // Tab stays in the menu. Down goes around the list of the group and past its line.
+        window.simulate_keystrokes("tab down right down down");
+        press_enter(window);
 
         assert!(!shown(window, "menu-panel"));
         assert!(shown(window, "settings-page"));
@@ -510,26 +373,23 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_lists_fit_in_the_smallest_window(cx: &mut TestAppContext) {
+    fn the_lists_stay_between_the_strips_of_the_smallest_window(cx: &mut TestAppContext) {
         let window = window(cx);
+        let status_bar = window.debug_bounds("status-bar").unwrap();
         click(window, "menu-button");
-        for section in ["section-View", "section-Help"] {
-            click(window, section);
-            let list = window.debug_bounds("submenu-panel").unwrap();
 
-            assert!(list.right() <= px(640.0));
-            assert!(list.bottom() <= px(400.0), "{section}: {list:?}");
+        for (group, section) in SECTIONS.iter().enumerate() {
+            press_group(window, group);
+            for entry in section.entries {
+                let Entry::Item(name, ..) = entry else {
+                    continue;
+                };
+                let named: &'static str = Box::leak(format!("entry-{name:?}").into_boxed_str());
+                let row = window.debug_bounds(named).unwrap();
+
+                assert!(row.right() <= px(640.0), "{named}: {row:?}");
+                assert!(row.bottom() <= status_bar.top(), "{named}: {row:?}");
+            }
         }
-    }
-
-    #[test]
-    fn the_arrows_skip_separators_and_go_around() {
-        let file = SECTIONS[0].entries;
-        assert!(matches!(file[1], Entry::Separator));
-
-        assert_eq!(step(file, None, true), Some(0));
-        assert_eq!(step(file, Some(0), true), Some(2));
-        assert_eq!(step(file, Some(2), true), Some(0));
-        assert_eq!(step(file, None, false), Some(2));
     }
 }

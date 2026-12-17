@@ -183,7 +183,7 @@ impl VersionPanel {
             .flex()
             .flex_col()
             .gap(px(theme::PANEL_PADDING))
-            .p(px(theme::STATUS_BAR_PADDING))
+            .p(px(theme::SPACE_WIDE))
             .rounded(px(theme::panel_radius(cx)))
             .border(px(theme::LINE_THICKNESS))
             .border_color(palette.line)
@@ -259,7 +259,11 @@ impl Render for VersionPanel {
                     .items_center()
                     .min_w_0()
                     .h_full()
-                    .px(px(theme::STATUS_BAR_PADDING - theme::PANEL_PADDING))
+                    // The text stands as far from the sides of the item as from its top and bottom.
+                    .px(px(theme::even_padding(
+                        theme::status_bar_height(cx),
+                        theme::text_status(cx),
+                    )))
                     .hover(move |style| style.bg(hover))
                     .focus_visible(move |style| style.bg(hover))
                     .on_click(cx.listener(|panel, _, window, cx| panel.open(window, cx)))

@@ -49,10 +49,11 @@ Text uses Geist, a font with a free licence that Cronus carries with it, or the 
 
 ### design.3 — Sizes
 
-These are the sizes until the person's interface file says otherwise. The title strip is 32 units high and each window button 46 units wide. The status bar is 26 units high, with 12 units of space between its left and right edges and what it shows. An entry of a menu is 28 units high. The panel the version opens is 260 units wide. A line is 1 unit thick. The side panel of the settings is 264 units wide and each of its entries 32 high. A page of the settings is at most 860 units wide, with 52 units at its sides, 24 in a window narrower than 900; its text sizes are those of design.2. A card has corners of 10 units and 22 units inside its edge.
+These are the sizes until the person's interface file says otherwise. The title strip is 32 units high and each window button 46 units wide. The status bar is 26 units high; the space beside what it shows follows design.9. An entry of a menu is 28 units high. The panel the version opens is 260 units wide. A line is 1 unit thick. The side panel of the settings is 264 units wide and each of its entries 32 high. A page of the settings is at most 860 units wide, with 52 units at its sides, 24 in a window narrower than 900; its text sizes are those of design.2. A card has corners of 10 units and 22 units inside its edge.
 
 - Accept: the sizes measured in the drawn window equal these values
-- Rev: 5 — C11
+- Rev: 6 — C21
+- Was (rev 5): the status bar had 12 units of space between its left and right edges and what it shows
 - Was (rev 4): the heading of a page was 26 units high and its text 13
 - Was (rev 3): the sizes could not be set, and a card had corners of 12 units
 - Was (rev 2): no sizes of a side panel, a page or a card
@@ -97,3 +98,10 @@ A symbol on a control stands in the middle of it, the symbols of the title strip
 
 - Accept: in a picture of the real window the middle of each symbol of the title strip lies within one unit of the middle of the strip; the way back of the settings and the two arrows of the strip have one shape
 - Rev: 1 — C18
+
+### design.9 — Padding
+
+The title strip, the content area between the strips and the status bar have no padding of their own: what stands in them may reach their edges. An element that is shaded or edged under the pointer or in any state holds its text or symbol as far from its sides as from its top and bottom, measured to the capitals and digits of the text. The logo and the buttons at the left of the title strip therefore stand in squares as high as the strip; the three window buttons keep the shape the operating system gives its own.
+
+- Accept: in a picture of the real window the space around the digits of the shaded version item differs by one unit at most between its four sides, and the logo stands as far from the left edge as from the top
+- Rev: 1 — C21

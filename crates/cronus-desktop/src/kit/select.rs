@@ -140,7 +140,10 @@ impl<T: Choice> Render for Select<T> {
                     .accessibility_label(T::label(cx))
                     .w(px(theme::SELECT_WIDTH))
                     .h(px(theme::MENU_ENTRY_HEIGHT))
-                    .px(px(theme::STATUS_BAR_PADDING))
+                    .px(px(theme::even_padding(
+                        theme::MENU_ENTRY_HEIGHT,
+                        theme::text_small(cx),
+                    )))
                     .bg(theme::palette(cx).ground)
                     .text_size(px(theme::text_small(cx))),
             )

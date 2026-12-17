@@ -197,3 +197,36 @@
 - Built by: M12
 - Evidence: in a picture of the real window the symbols of the title strip stood one and a half units above the middle, and the way back of the settings was a chevron beside an arrow with a shaft in the strip
 - Why: the frame of the window has to look even
+
+## C19 — The main menu is the menu of GPUI Kit
+
+- Source: request of the user, 2026-12-17: go on moving to GPUI Kit
+- Kind: revision
+- Status: placed
+- Affects: design.b6, shell.b7
+- Changes: design.b6 — the module builds the menu of the library and gives it the sizes of the theme; shell.b7 — the lists, their keys and their focus are the library's
+- Built by: M13
+- Evidence: the menu, its lists and their keys were kept by hand in the product, while the project is built on GPUI Kit
+- Why: controls of the library are not written a second time
+
+## C20 — The shade of the version item reaches the edge of the window
+
+- Source: request of the user, 2026-12-17: no gap between the shaded version item and the edge of the application, the padding of the item is enough
+- Kind: revision
+- Status: placed
+- Affects: shell.6, shell.b5, shell.b9
+- Changes: shell.6 — the shade reaches the right edge and fills the height of the bar; shell.b5 — the bar has no padding of its own, and the unit brought in line with the built bar; shell.b9 — the item pads its text itself
+- Built by: M13
+- Evidence: under the pointer a strip of four units stayed unshaded between the item and the edge of the window
+- Why: the person pointed at the gap
+
+## C21 — The containers have no padding, and elements pad evenly
+
+- Source: request of the user, 2026-12-17: no padding in the status bar, the title strip and the body between them; the inner padding of an element, as of the version in the status bar, the same on its sides
+- Kind: revision
+- Status: placed
+- Affects: design.3, design.9, design.b1, shell.b6, shell.b9
+- Changes: design.9 — new, where padding belongs and how much; design.3 — the space beside the version follows it; design.b1 — the function of the even padding, and the wide space named for what it is; shell.b6 — the places at the left of the strip are square; shell.b9 — the padding of the item
+- Built by: M14
+- Evidence: the version stood 12 units from the sides of its shade and 9 from its top and bottom; the logo stood 9 units from the edge of the window and 7 from the top
+- Why: a shade of uneven padding looks off centre

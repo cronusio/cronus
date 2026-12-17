@@ -85,8 +85,8 @@ impl WindowButton {
     }
 }
 
-/// The mark of the product: a light letter on a dark rounded square. It drags the window like the
-/// empty part of the strip.
+/// The mark of the product: a light letter on a dark rounded square, as far from the edges of the
+/// window as from the bottom of the strip. It drags the window like the empty part of the strip.
 fn logo(cx: &App) -> impl IntoElement {
     div()
         .debug_selector(|| "logo".into())
@@ -95,7 +95,7 @@ fn logo(cx: &App) -> impl IntoElement {
         .flex_none()
         .items_center()
         .justify_center()
-        .w(px(theme::LOGO_SLOT_WIDTH))
+        .w(px(theme::title_strip_height(cx)))
         .h_full()
         .child(
             div()
@@ -132,7 +132,7 @@ fn history_button(
         .flex_none()
         .items_center()
         .justify_center()
-        .w(px(theme::STRIP_BUTTON_WIDTH))
+        .w(px(theme::title_strip_height(cx)))
         .h_full()
         .text_color(colour)
         .child(icon(glyph, theme::STRIP_GLYPH, cx))
@@ -200,11 +200,12 @@ mod tests {
         };
 
         assert_eq!(window.debug_bounds("title-strip"), at(0.0, 640.0));
-        assert_eq!(window.debug_bounds("logo"), at(0.0, 36.0));
-        assert_eq!(window.debug_bounds("menu-button"), at(36.0, 32.0));
-        assert_eq!(window.debug_bounds("Back"), at(68.0, 32.0));
-        assert_eq!(window.debug_bounds("Forward"), at(100.0, 32.0));
-        assert_eq!(window.debug_bounds("title-drag"), at(132.0, 370.0));
+        // The places at the left are square, as high as the strip.
+        assert_eq!(window.debug_bounds("logo"), at(0.0, 32.0));
+        assert_eq!(window.debug_bounds("menu-button"), at(32.0, 32.0));
+        assert_eq!(window.debug_bounds("Back"), at(64.0, 32.0));
+        assert_eq!(window.debug_bounds("Forward"), at(96.0, 32.0));
+        assert_eq!(window.debug_bounds("title-drag"), at(128.0, 374.0));
         assert_eq!(window.debug_bounds("Minimize"), at(502.0, 46.0));
         assert_eq!(window.debug_bounds("Maximize"), at(548.0, 46.0));
         assert_eq!(window.debug_bounds("Close"), at(594.0, 46.0));

@@ -34,6 +34,7 @@ Each layer nests inside the previous one, and plugins add to a layer in its own 
 4. **Sub-tabs**: views inside one feature, only where it needs them.
 
 - The building layer is visible in every state: a page, a dialog, a list or any other overlay stays between the title strip and the status bar. A view that takes the content area over the main one, such as the settings, is set off from them by lines; the main view has none.
+- The title strip, the content area and the status bar have no padding of their own. An element with a shade or an edge holds its text or symbol equally far from its sides; check this for every new element.
 - A list that can outgrow its place scrolls with a visible scrollbar, and the controls that leave it or filter it stay fixed above it.
 
 ## How We Work

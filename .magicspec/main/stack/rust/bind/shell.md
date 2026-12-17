@@ -72,13 +72,14 @@ panic = "deny"
 
 ### shell.b5 — Status bar
 
-`status_text(version: &str) -> String` joins `Cronus`, one space and the version; it knows nothing of GPUI. The shell gives it `env!("CARGO_PKG_VERSION")`, so the workspace manifest is the one place where the version is declared. `Shell` keeps that text and draws the bar below the content area; the bar neither grows nor shrinks. `StatusBar` is a `RenderOnce` element built from the text: height, padding and colours from `theme`, no background and no line of its own, the text at the right end with `truncate()` and `min_w_0()`, with the id `status-bar`, `Role::Status` and `aria_label` with the same text, and no pointer or focus handler.
+The shell gives `env!("CARGO_PKG_VERSION")` to the version panel and to the bar, so the workspace manifest is the one place where the version is declared. `StatusBar` is a `RenderOnce` element of `status_bar.rs` built from the version and the view of the version panel, drawn below the content area; it neither grows nor shrinks. It takes its height and colours from `theme` and has no background, line or padding of its own; the view stands at its right end. It has the id `status-bar`, `Role::Status` and `aria_label` with the version.
 
-- Defines: StatusBar, status_text
+- Defines: StatusBar
 - Visibility: interface
 - Realizes: shell.2, shell.6, shell.7, shell.8
-- Accept: a unit test finds `status_text("0.1.0")` equal to `Cronus 0.1.0`; a `#[gpui::test]` finds the bar 26 pixels high both with that text and with a version of 200 characters, with the text inside the bar; another opens `Shell` at 640 by 400 and at 1280 by 800 and finds that the bar's bottom and width equal the window's and that the content area ends at the bar's top; Narrator or an accessibility inspector reads the same text from the running window
-- Rev: 2 — C1
+- Accept: a `#[gpui::test]` finds the bar 26 pixels high with a short version and with one of 200 characters, the text inside the bar; another opens `Shell` at 640 by 400 and at 1280 by 800 and finds that the bar's bottom and width equal the window's and that the content area ends at the bar's top
+- Rev: 3 — C20
+- Was (rev 2): the bar padded its ends, and the unit declared a function for the text that the program no longer has
 
 ### shell.b6 — Title strip
 
@@ -87,19 +88,21 @@ panic = "deny"
 - Defines: TitleStrip
 - Visibility: interface
 - Realizes: shell.8, shell.9
-- Accept: a `#[gpui::test]` finds the strip 32 pixels high with three buttons 46 wide at its right end; the running window answers `WM_NCHITTEST` over each button and over the empty part with the matching system code
-- Rev: 2 — C8
+- Accept: a `#[gpui::test]` finds the strip 32 pixels high with the logo and the three buttons at its left in squares of that side and three buttons 46 wide at its right end; the running window answers `WM_NCHITTEST` over each button and over the empty part with the matching system code
+- Rev: 3 — C21
+- Was (rev 2): the place of the logo was 36 units wide, and the widths at the left did not follow the height
 - Was (rev 1): the height was a constant
 
 ### shell.b7 — Main menu
 
-The button and the lists are a view of `main_menu.rs`, drawn with `deferred` and `anchored` so that they float over the content; groups and entries are constant tables, an entry with its keys where it has them. `Settings`, `Exit` and full screen dispatch actions of `actions.rs` that `Shell` handles; a placeholder dispatches nothing. Escape, a press outside and the arrow keys are handled by the list's focus, and the settings opened by their keys close the list.
+The button is a view of `main_menu.rs`; groups and entries are constant tables there, an entry with its keys where it has them. An open menu is a `kit::Menu` made of them, laid over a layer that covers the window below the title strip's button, so that a press elsewhere closes the menu and does nothing more. The lists, the keys that move in them and close them, and the return of the focus to the button are the library's. `Settings`, `Exit` and full screen give the focus to the button and dispatch actions of `actions.rs` that `Shell` handles; a placeholder dispatches nothing. The other keys stay in the open menu, and the settings opened by their keys close it.
 
 - Defines: MainMenu
 - Visibility: interface
 - Realizes: shell.10
-- Accept: a `#[gpui::test]` opens the menu, reaches `Settings` by pointer and by keys, chooses a placeholder and closes it in each way
-- Rev: 3 — C10
+- Accept: a `#[gpui::test]` opens the menu, reaches `Settings` by pointer and by keys, chooses a placeholder, fills the screen, closes the menu in each way and finds the entries of every list between the strips in the smallest window
+- Rev: 4 — C19
+- Was (rev 3): a module of the product drew the lists and handled their keys
 - Was (rev 2): no entry had keys
 - Was (rev 1): one list with the entry `Settings`
 
@@ -115,13 +118,15 @@ Two buttons of the title strip, built in the disabled state: dimmed, with no han
 
 ### shell.b9 — Version panel
 
-A view of `version_panel.rs` opened from the status item. The check is a trait that returns the newest release, so that a test replaces it; the real one asks the releases of the repository over HTTPS with no other data than the request needs. The HTTP client is chosen, and listed with the libraries, when this unit is built.
+A view of `version_panel.rs` opened from the status item. The item fills the height of the bar, reaches its right edge and pads its text itself by `theme::even_padding`, so that its shade has no gap and stands evenly round the text. The check is a trait that returns the newest release, so that a test replaces it; the real one asks the releases of the repository over HTTPS with no other data than the request needs. The HTTP client is chosen, and listed with the libraries, when this unit is built.
 
 - Defines: VersionPanel
 - Visibility: interface
 - Realizes: shell.6, shell.7, shell.12
-- Accept: with the replaced source each state of the panel is reached; without a press on the button the source is never called
-- Rev: 1 — C1
+- Accept: with the replaced source each state of the panel is reached; without a press on the button the source is never called; a `#[gpui::test]` finds the item at the right edge of the bar, as high as the bar, its text 9 units inside it
+- Rev: 3 — C21
+- Was (rev 2): the text stood 12 units from the sides of the item
+- Was (rev 1): the item stood four units from the edge
 
 ### shell.b10 — Logo
 

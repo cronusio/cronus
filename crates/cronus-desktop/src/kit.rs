@@ -2,8 +2,10 @@
 //! that it can be replaced, and its controls are dressed here in the colours and sizes of the
 //! theme.
 
+mod menu;
 mod select;
 
+pub(crate) use menu::{Group, Menu, Row};
 pub(crate) use select::{Choice, Select};
 
 use gpui::{App, AssetSource, Hsla, IntoElement, ScrollHandle, px, transparent_black};
