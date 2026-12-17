@@ -39,22 +39,42 @@ pub(crate) const RIGHT_SIDEBAR: Shortcut = shortcut("ctrl-l", "Ctrl+L");
 /// stays on the same physical key in every layout.
 pub(crate) fn bind(cx: &mut App) {
     add(cx);
-    cx.on_keyboard_layout_change(|cx| {
-        cx.clear_key_bindings();
-        add(cx);
-    })
-    .detach();
+    cx.on_keyboard_layout_change(rebind).detach();
 }
 
-fn add(cx: &mut App) {
-    let actions: Vec<(Shortcut, Box<dyn Action>)> = vec![
+/// Binds our keys anew. GPUI can only clear all bindings at once, so those of others, such as the
+/// component library's, are put back as they were.
+fn rebind(cx: &mut App) {
+    let ours = bound();
+    let keymap = cx.key_bindings();
+    let others: Vec<KeyBinding> = keymap
+        .borrow()
+        .bindings()
+        .filter(|binding| {
+            !ours
+                .iter()
+                .any(|(_, action)| binding.action().partial_eq(action.as_ref()))
+        })
+        .cloned()
+        .collect();
+    cx.clear_key_bindings();
+    cx.bind_keys(others);
+    add(cx);
+}
+
+/// The combinations that are bound, each with what it does.
+fn bound() -> Vec<(Shortcut, Box<dyn Action>)> {
+    vec![
         (SETTINGS, Box::new(OpenSettings)),
         (QUIT, Box::new(Quit)),
         (FULL_SCREEN, Box::new(ToggleFullScreen)),
         #[cfg(feature = "devtools")]
         (DEVTOOLS, Box::new(gpui_devtools::ToggleInspector)),
-    ];
-    let bindings = actions.into_iter().filter_map(|(shortcut, action)| {
+    ]
+}
+
+fn add(cx: &mut App) {
+    let bindings = bound().into_iter().filter_map(|(shortcut, action)| {
         // Keys are named as on the United States keyboard and follow their place on others.
         KeyBinding::load(shortcut.keys, action, None, true, None, cx)
             .inspect_err(|error| tracing::warn!(%error, "a shortcut could not be bound"))
@@ -87,6 +107,28 @@ mod tests {
                     .any(|binding| binding.action().partial_eq(action.as_ref()));
                 assert!(reached, "{}", shortcut.shown);
             }
+        });
+    }
+
+    #[gpui::test]
+    fn a_layout_change_keeps_the_keys_of_others_and_doubles_none(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            crate::kit::init(cx);
+            bind(cx);
+            let listed = |cx: &App| -> Vec<String> {
+                let keymap = cx.key_bindings();
+                let keymap = keymap.borrow();
+                let described = keymap.bindings().map(|binding| format!("{binding:?}"));
+                described.collect()
+            };
+            let before = listed(cx);
+            // The library binds its own when it is set up.
+            assert!(before.len() > 3);
+
+            rebind(cx);
+            rebind(cx);
+
+            assert_eq!(listed(cx), before);
         });
     }
 }
