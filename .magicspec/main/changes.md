@@ -296,3 +296,14 @@
 - Built by: M19
 - Evidence: `Settings` is described in four places, an action, a combination, an entry of the menu and a handler, and nothing but care keeps them in step
 - Why: almost everything that comes later is asked for by a command, and a second list of them is what the applications looked at keep in step by tests or by hand
+
+## C28 — A palette of commands
+
+- Source: request of the user, 2026-12-17: the command palette on `Ctrl+Shift+P`, the second step of the order approved with C27
+- Kind: addition
+- Status: built
+- Affects: P19, commands.2, commands.3, commands.4, commands.5, commands.7, palette.1, palette.2, palette.3, palette.4, palette.5, palette.6, design.2, design.3, design.4, design.6, design.10, design.b6, shell.10, shell.13, commands.b2, commands.b5, palette.b1, palette.b2, shell.b13
+- Changes: P19 — new; commands.2 — words a command is also found by; commands.3 and commands.4 — `palette.open`; commands.5 — an empty word is refused; commands.7 and commands.b5 — new, finding commands by a text; palette.1 to palette.6, palette.b1 and palette.b2 — new, the panel; design.2, design.3 and design.10 — its text, sizes and corners; shell.10 and shell.13 — its entry and its combination; commands.b2 and shell.b13 — the same in code; design.4 and design.6 — grey text on a chosen row of a popup is readable in every theme; design.b6 — the field over a list
+- Built by: M20
+- Evidence: a command can be reached only by its place in the menu or by a combination the person remembers
+- Why: with plugins there will be more commands than a menu can hold or a person can remember

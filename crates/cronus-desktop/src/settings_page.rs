@@ -71,6 +71,12 @@ impl SettingsPage {
         }
     }
 
+    /// Leaves the list that is open on the page, if there is one.
+    pub(crate) fn close_list(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.language
+            .update(cx, |language, cx| language.close(window, cx));
+    }
+
     fn show(&mut self, section: Section, cx: &mut Context<Self>) {
         if self.open != section {
             self.page_list.to_top();

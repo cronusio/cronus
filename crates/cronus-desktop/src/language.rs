@@ -1,6 +1,6 @@
 //! The texts of the interface in each language, and which language is in use.
 
-use cronus_commands::Title;
+use cronus_commands::{Shown, Title};
 use gpui::{
     App, BorrowAppContext as _, Global, InteractiveElement as _, ParentElement as _, SharedString,
     div,
@@ -113,9 +113,14 @@ pub(crate) fn text(cx: &App, text: Text) -> &'static str {
 
 /// The title of a command in the language in use.
 pub(crate) fn title<'a>(cx: &App, title: Title<'a>) -> &'a str {
+    title.shown(titles(cx))
+}
+
+/// Which titles of the commands are shown.
+pub(crate) fn titles(cx: &App) -> Shown {
     match in_use(cx) {
-        Language::English => title.english,
-        Language::Russian => title.russian,
+        Language::English => Shown::English,
+        Language::Russian => Shown::Russian,
     }
 }
 
@@ -189,6 +194,11 @@ texts! {
     GettingStarted => "Getting Started", "С чего начать";
     About => "About Cronus", "О программе Cronus";
     CheckForUpdates => "Check for Updates...", "Проверить обновления...";
+
+    // The command palette.
+    CommandPalette => "Command palette", "Палитра команд";
+    TypeCommand => "Type a command", "Введите команду";
+    NothingFound => "Nothing found", "Ничего не найдено";
 
     // The settings: the side panel.
     BackToApp => "Back to app", "Назад в приложение";

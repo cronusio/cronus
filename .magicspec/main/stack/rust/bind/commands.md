@@ -2,7 +2,7 @@
 
 ## Interface
 
-Package `cronus-commands` in `crates/cronus-commands`, a library without GPUI and without any other dependency: modules `name`, `keys`, `declaration` and `registry`, their types exported from the root. The commands of Cronus itself stand in the desktop program (shell.b13).
+Package `cronus-commands` in `crates/cronus-commands`, a library without GPUI and without any other dependency: modules `name`, `keys`, `declaration`, `registry` and `find`, their types exported from the root. The commands of Cronus itself stand in the desktop program (shell.b13).
 
 ## Units
 
@@ -23,6 +23,7 @@ Package `cronus-commands` in `crates/cronus-commands`, a library without GPUI an
 pub struct Declaration<'a> {
     pub name: &'a str,
     pub title: Title<'a>,
+    pub words: &'a [&'a str],
     pub change: Change,
     pub reach: Reach,
     pub keys: Option<&'a str>,
@@ -32,13 +33,13 @@ pub enum Change { Nothing, View, Kept, Final }
 pub enum Reach { Device, Outside }
 ```
 
-A declaration is plain data, written as a constant with every field, so that one that leaves a field out does not compile; no type here has a default. `CommandName` is a checked name with its two halves. `Change` is ordered from the least to the most.
+A declaration is plain data, written as a constant with every field, so that one that leaves a field out does not compile; no type here has a default. `CommandName` is a checked name with its two halves. `Change` is ordered from the least to the most. `words` may be empty but must be written; it holds words of any language in one list.
 
 - Defines: Declaration, Title, Change, Reach, CommandName
 - Visibility: interface
 - Realizes: commands.2, commands.3, commands.4
 - Accept: unit tests accept the three names and refuse each malformed one of commands.3
-- Rev: 1 — C27
+- Rev: 2 — C28
 
 ### commands.b3 — Combinations
 
@@ -59,3 +60,13 @@ A declaration is plain data, written as a constant with every field, so that one
 - Realizes: commands.2, commands.5
 - Accept: unit tests over a registry of plain numbers as handlers: a good set, each refusal with the list unchanged, a taken combination, a combination for typing, the order
 - Rev: 1 — C27
+
+### commands.b5 — Finding
+
+`Registry::find(text, shown)` gives the commands a text finds, best first, each as a `Found` with the command and, when it does not fit by its title in the language `shown`, the text it fits by. It is a plain function over the registry in the module `find`, without GPUI, so that the command line can offer the nearest commands by the same rule. The places of a text are compared as folded text: small letters, `ё` as `е`. The second reading maps the characters of the Russian layout to those on the same keys of the United States one and back, by one constant table. The list is searched whole for every change of the text: it holds tens of commands, hundreds with plugins.
+
+- Defines: Found, Shown
+- Visibility: interface
+- Realizes: commands.7
+- Accept: unit tests for each text commands.7 names, for the four steps of the order and for the second reading both ways
+- Rev: 1 — C28

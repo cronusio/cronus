@@ -19,6 +19,7 @@ This version holds the first visible part of the base: the main window with its 
 - P16 In (must): shape the interface by hand in a file, and drag the side panel to a width → settings, design (rev 1, C8)
 - P17 In (should): open the settings, close the application and fill the screen from the keyboard → shell (rev 1, C10)
 - P18 In (must): whatever the person can ask of the product is declared once, and the menu and the keyboard follow that declaration → commands, shell (rev 1, C27)
+- P19 In (must): find any command by words in either language and run it from the keyboard → palette, commands, shell (rev 1, C28)
 
 ## Glossary
 
@@ -30,6 +31,7 @@ This version holds the first visible part of the base: the main window with its 
 - term:theme — a theme: a named set of colours in a dark and a light variant
 - term:command — a command: one thing the person can ask of the product, with a name that stays the same wherever it is asked for; not used: action, operation
 - term:combination — a combination: the keys that are pressed together to ask for a command; not used: hotkey
+- term:palette — the palette: the panel that lists the commands, finds them by words and runs the chosen one
 - term:owner — the owner of a command: the part that brought it, Cronus itself or, later, a plugin
 
 ## Components
@@ -39,6 +41,7 @@ This version holds the first visible part of the base: the main window with its 
 | design | code | The one place where the colours, text styles and sizes of the interface are defined | — |
 | shell | code | The main window: its opening and closing, the title strip, the content area and the status bar | design |
 | commands | code | The list of what the person can ask of the product, and the one way to ask for it | — |
+| palette | code | The panel that finds a command by words and runs it | commands, design, shell |
 | settings | code | The settings page of the application and the choices it keeps: colour scheme, theme, language and the interface file | design, shell |
 | language | code | The texts of the interface in each language, and which language is in use | — |
 

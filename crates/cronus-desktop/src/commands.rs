@@ -34,6 +34,7 @@ pub(crate) const SETTINGS_OPEN: Declaration = Declaration {
         english: "Settings",
         russian: "Настройки",
     },
+    words: &["preferences", "options", "параметры", "опции"],
     change: Change::View,
     reach: Reach::Device,
     keys: Some("ctrl-,"),
@@ -45,9 +46,22 @@ pub(crate) const APP_EXIT: Declaration = Declaration {
         english: "Exit",
         russian: "Выход",
     },
+    words: &["quit", "close", "закрыть", "завершить"],
     change: Change::Final,
     reach: Reach::Device,
     keys: Some("ctrl-q"),
+};
+
+pub(crate) const PALETTE_OPEN: Declaration = Declaration {
+    name: "palette.open",
+    title: Title {
+        english: "Command Palette",
+        russian: "Палитра команд",
+    },
+    words: &[],
+    change: Change::View,
+    reach: Reach::Device,
+    keys: Some("ctrl-shift-p"),
 };
 
 pub(crate) const WINDOW_TOGGLE_FULL_SCREEN: Declaration = Declaration {
@@ -56,6 +70,13 @@ pub(crate) const WINDOW_TOGGLE_FULL_SCREEN: Declaration = Declaration {
         english: "Toggle Full Screen",
         russian: "Во весь экран",
     },
+    words: &[
+        "fullscreen",
+        "maximize",
+        "полный экран",
+        "полноэкранный",
+        "развернуть",
+    ],
     change: Change::View,
     reach: Reach::Device,
     keys: Some("f11"),
@@ -68,6 +89,7 @@ const DEVTOOLS_TOGGLE_INSPECTOR: Declaration = Declaration {
         english: "Toggle Inspector",
         russian: "Инспектор интерфейса",
     },
+    words: &["devtools"],
     change: Change::View,
     reach: Reach::Device,
     keys: Some("ctrl-alt-i"),
@@ -78,6 +100,7 @@ fn own() -> Vec<(Declaration<'static>, Handler)> {
     vec![
         (SETTINGS_OPEN, Shell::open_settings),
         (APP_EXIT, |_, _, cx| cx.quit()),
+        (PALETTE_OPEN, Shell::open_palette),
         (WINDOW_TOGGLE_FULL_SCREEN, |_, window, _| {
             window.toggle_fullscreen();
         }),
@@ -102,13 +125,25 @@ pub(crate) fn start(cx: &mut App) {
     cx.set_global(commands);
 }
 
+/// Adds commands that all do the same to the list, as a plugin would.
+#[cfg(test)]
+pub(crate) fn join<'a>(cx: &mut App, set: impl Iterator<Item = Declaration<'a>>, handler: Handler) {
+    let commands = cx.global_mut::<Commands>();
+    let joined = commands.0.register("test", set.map(|one| (one, handler)));
+    assert_eq!(joined, Ok(Vec::new()));
+}
+
 /// The list, once it was started.
 pub(crate) fn list(cx: &App) -> Option<&Registry<Handler>> {
     cx.try_global::<Commands>().map(|commands| &commands.0)
 }
 
-/// Does what the command asked for does.
+/// Does what the command asked for does. An open palette goes first, so that the command finds the
+/// window as it was; asking for the palette once more does no more than that.
 pub(crate) fn run(shell: &mut Shell, asked: &Run, window: &mut Window, cx: &mut Context<Shell>) {
+    if shell.close_palette(window, cx) && asked.name == PALETTE_OPEN.name {
+        return;
+    }
     let command = list(cx).and_then(|commands| commands.get(&asked.name));
     // Copied out, since the handler is given all of the application.
     match command.map(|command| *command.handler()) {
@@ -137,6 +172,7 @@ mod tests {
         for (name, change, keys) in [
             ("settings.open", Change::View, "Ctrl+,"),
             ("app.exit", Change::Final, "Ctrl+Q"),
+            ("palette.open", Change::View, "Ctrl+Shift+P"),
             ("window.toggle-full-screen", Change::View, "F11"),
         ] {
             let command = registry.get(name).unwrap();

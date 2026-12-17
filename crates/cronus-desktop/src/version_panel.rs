@@ -47,10 +47,13 @@ impl VersionPanel {
         cx.notify();
     }
 
-    fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.open = false;
-        window.focus(&self.item, cx);
-        cx.notify();
+    /// Leaves the panel if it is open.
+    pub(crate) fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.open {
+            self.open = false;
+            window.focus(&self.item, cx);
+            cx.notify();
+        }
     }
 
     /// Asks for the newest release away from the interface, and shows the answer when it comes.

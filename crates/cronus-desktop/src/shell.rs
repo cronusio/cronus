@@ -3,9 +3,9 @@
 use std::sync::Arc;
 
 use gpui::{
-    App, AppContext as _, Context, Entity, FocusHandle, InteractiveElement as _, IntoElement,
-    KeyDownEvent, ParentElement as _, Render, SharedString, Styled as _, Task, TitlebarOptions,
-    Window, WindowBounds, WindowHandle, WindowOptions, div, px, size,
+    App, AppContext as _, Context, DismissEvent, Entity, FocusHandle, InteractiveElement as _,
+    IntoElement, KeyDownEvent, ParentElement as _, Render, SharedString, Styled as _, Subscription,
+    Task, TitlebarOptions, Window, WindowBounds, WindowHandle, WindowOptions, div, px, size,
 };
 
 use crate::appearance;
@@ -14,6 +14,7 @@ use crate::fonts;
 use crate::interface;
 use crate::kit;
 use crate::main_menu::MainMenu;
+use crate::palette::CommandPalette;
 use crate::settings;
 use crate::settings_page::{CloseSettings, SettingsPage};
 use crate::shortcuts;
@@ -40,6 +41,8 @@ pub(crate) struct Shell {
     menu: Entity<MainMenu>,
     /// The settings while they are open; without them the main view shows.
     settings: Option<Entity<SettingsPage>>,
+    /// The command palette while it is open.
+    palette: Option<(Entity<CommandPalette>, Subscription)>,
 }
 
 impl Shell {
@@ -62,7 +65,40 @@ impl Shell {
             focus,
             menu: cx.new(MainMenu::new),
             settings: None,
+            palette: None,
         }
+    }
+
+    /// Opens the palette over whatever the window shows, in place of an open menu, list or panel.
+    pub(crate) fn open_palette(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // Each gives the focus back to what opened it, and the palette remembers that.
+        self.menu.update(cx, |menu, cx| menu.close(window, cx));
+        self.version_panel
+            .update(cx, |panel, cx| panel.close(window, cx));
+        if let Some(page) = &self.settings {
+            page.update(cx, |page, cx| page.close_list(window, cx));
+        }
+        let palette = cx.new(|cx| CommandPalette::open(window, cx));
+        let dismissed = cx.subscribe_in(
+            &palette,
+            window,
+            |shell, _, _: &DismissEvent, window, cx| {
+                shell.close_palette(window, cx);
+            },
+        );
+        self.palette = Some((palette, dismissed));
+        cx.notify();
+    }
+
+    /// Closes the palette and gives the focus back. Says whether it was open.
+    pub(crate) fn close_palette(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let Some((palette, _)) = self.palette.take() else {
+            return false;
+        };
+        let before = palette.read(cx).before().unwrap_or(&self.focus).clone();
+        window.focus(&before, cx);
+        cx.notify();
+        true
     }
 
     pub(crate) fn open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -127,6 +163,9 @@ impl Render for Shell {
                 .child(separator("line-top", cx))
                 .child(div().flex_1().min_h_0().child(page))
                 .child(separator("line-bottom", cx));
+        }
+        if let Some((palette, _)) = &self.palette {
+            content = content.child(palette.clone());
         }
         window
             .child(TitleStrip::new(self.menu.clone()))

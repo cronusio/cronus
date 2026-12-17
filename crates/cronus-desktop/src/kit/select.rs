@@ -66,10 +66,12 @@ impl<T: Choice> Select<T> {
         cx.notify();
     }
 
-    fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.open = None;
-        window.focus(&self.field, cx);
-        cx.notify();
+    /// Leaves the list if it is open.
+    pub(crate) fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.open.take().is_some() {
+            window.focus(&self.field, cx);
+            cx.notify();
+        }
     }
 
     fn choose(&mut self, row: usize, window: &mut Window, cx: &mut Context<Self>) {

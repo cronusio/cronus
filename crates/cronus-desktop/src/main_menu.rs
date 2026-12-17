@@ -10,7 +10,9 @@ use gpui::{
     Role, StatefulInteractiveElement as _, Styled as _, Window, anchored, deferred, div, point, px,
 };
 
-use crate::commands::{self, APP_EXIT, Run, SETTINGS_OPEN, WINDOW_TOGGLE_FULL_SCREEN};
+use crate::commands::{
+    self, APP_EXIT, PALETTE_OPEN, Run, SETTINGS_OPEN, WINDOW_TOGGLE_FULL_SCREEN,
+};
 use crate::icons::icon;
 use crate::kit::{Group, Menu, Row};
 use crate::language::{Text, text, title};
@@ -62,6 +64,8 @@ const SECTIONS: &[Section] = &[
     Section {
         title: Text::View,
         entries: &[
+            Entry::Command(PALETTE_OPEN.name),
+            Entry::Separator,
             keyed(Text::Reload, "Ctrl+R"),
             Entry::Separator,
             keyed(Text::ResetSize, "Ctrl+0"),
@@ -157,6 +161,14 @@ impl MainMenu {
                 window.dispatch_action(Box::new(Run::new(name)), cx);
             }),
         })
+    }
+
+    /// Leaves the open menu, as Escape does.
+    pub(crate) fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.menu.is_some() {
+            window.focus(&self.button, cx);
+            self.dismiss(cx);
+        }
     }
 
     /// Lets the menu go. Where the focus stands is left as it is.

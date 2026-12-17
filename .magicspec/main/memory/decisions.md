@@ -215,3 +215,19 @@
 - Rejected: declaring all of it now — parts without a use are guesses
 - Affects: commands.2, commands.5
 - Moves to: stays
+
+## D28 — The search is one for the whole product and knows the layout
+
+- Layer: neutral
+- Why: the person works in two languages and two keyboard layouts. Three comparable applications were looked at: one searches the displayed language and English and also guesses at typing errors, one finds only what it displays, one has other names for a command; none tells why a row was found by something it does not show, and none reads a text typed in the wrong layout. With short lists of commands an order in four steps is enough and can be foreseen
+- Rejected: guessing at typing errors and skipped letters — with few commands it mostly finds what was not meant; the filter of the component library — it keeps no order by fit and knows nothing of what it found a row by; showing the last used commands first — worth it with dozens of commands and needs something kept
+- Affects: commands.7, palette.3
+- Moves to: stays
+
+## D29 — The palette does not dim the window
+
+- Layer: neutral
+- Why: menus and panels of Cronus are set apart by the colour of a popup and a thin line (design.5), and what lies behind may be what the person is looking for a command about
+- Rejected: a dark layer over the window, as the applications looked at have — the strips would have to be dimmed too or stand out, and it flashes at every opening
+- Affects: palette.2
+- Moves to: stays

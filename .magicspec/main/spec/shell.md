@@ -72,10 +72,10 @@ A strip runs along the whole top edge of the window in the ground colour, with n
 
 ### shell.10 — Main menu
 
-The button with three horizontal dots opens a list under it of the groups `File`, `Edit`, `View`, `Window` and `Help`, each opening a list of its entries beside it. `File` holds `Settings`, which opens the settings (settings.1), and `Exit`, which closes the application. `View` holds `Full screen`, which fills the screen with the window and gives it back. Every other entry stands for a feature that does not exist yet: choosing it closes the menu and does nothing else. An entry that does something is a command and shows its title and, at its right, its combination (commands.1). An entry of a missing feature states the keys it will have, where it will have any (shell.13). Escape, a press outside the menu or a second press on the button closes it and does nothing else. The arrow keys move through the groups and entries, Enter or the right arrow enters a group, the left arrow leaves it, Enter chooses an entry, and the focus returns to the button.
+The button with three horizontal dots opens a list under it of the groups `File`, `Edit`, `View`, `Window` and `Help`, each opening a list of its entries beside it. `File` holds `Settings`, which opens the settings (settings.1), and `Exit`, which closes the application. `View` begins with `Command palette`, which opens the palette (palette.1), and holds `Full screen`, which fills the screen with the window and gives it back. Every other entry stands for a feature that does not exist yet: choosing it closes the menu and does nothing else. An entry that does something is a command and shows its title and, at its right, its combination (commands.1). An entry of a missing feature states the keys it will have, where it will have any (shell.13). Escape, a press outside the menu or a second press on the button closes it and does nothing else. The arrow keys move through the groups and entries, Enter or the right arrow enters a group, the left arrow leaves it, Enter chooses an entry, and the focus returns to the button.
 
-- Accept: the menu opens with its five groups; `File` then `Settings` shows the settings, `File` then `Exit` closes the application and `View` then `Full screen` fills the screen; any other entry and each way of closing leave the content area as it was
-- Rev: 4 — C27
+- Accept: the menu opens with its five groups; `File` then `Settings` shows the settings, `File` then `Exit` closes the application, `View` then `Command palette` opens the palette and `View` then `Full screen` fills the screen; any other entry and each way of closing leave the content area as it was
+- Rev: 5 — C28
 
 ### shell.11 — Back and forward
 
@@ -93,10 +93,10 @@ Pressing the version in the status bar opens a small panel above it with the nam
 
 ### shell.13 — Keyboard shortcuts
 
-`Ctrl+,` opens the settings, `Ctrl+Q` closes the application and `F11` fills the screen with the window and gives it back. They are the combinations of the commands (commands.2). A combination follows the place of its key on the keyboard, so it works in a layout without Latin letters. The menu states beside each entry the keys it is or will be reached by; the keys of a feature that does not exist yet do nothing.
+`Ctrl+Shift+P` opens the palette, `Ctrl+,` opens the settings, `Ctrl+Q` closes the application and `F11` fills the screen with the window and gives it back. They are the combinations of the commands (commands.2). A combination follows the place of its key on the keyboard, so it works in a layout without Latin letters. The menu states beside each entry the keys it is or will be reached by; the keys of a feature that does not exist yet do nothing.
 
-- Accept: each of the three does what it says, in a Latin and in a non-Latin layout; the menu states them beside their entries
-- Rev: 2 — C27
+- Accept: each of the four does what it says, in a Latin and in a non-Latin layout; the menu states them beside their entries
+- Rev: 3 — C28
 
 ### shell.14 — The strips are always seen
 

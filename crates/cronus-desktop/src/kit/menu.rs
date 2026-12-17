@@ -11,7 +11,7 @@ use gpui::{
 };
 use gpui_kit::component::{Icon, IconName};
 
-use super::popup::{LIST_PADDING, ROW_GAP, around, list, part, row};
+use super::popup::{self, LIST_PADDING, ROW_GAP, around, list, part, row};
 use crate::language::shown;
 use crate::theme;
 
@@ -255,13 +255,19 @@ impl Lists {
 }
 
 impl Render for Lists {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // The menu opens under the title strip, and its lists end above the status bar.
+        let room = f32::from(window.viewport_size().height)
+            - theme::title_strip_height(cx)
+            - theme::status_bar_height(cx)
+            - WINDOW_MARGIN;
         let beside = self
             .group
             .and_then(|index| Some((index, self.groups.get(index)?)))
             .map(|(index, group)| {
-                // Its first row is level with the row of its group.
-                let top = index as f32 * (theme::MENU_ENTRY_HEIGHT + part(cx, ROW_GAP));
+                // Its first row is level with the row of its group, unless it would end too low.
+                let level = index as f32 * (theme::MENU_ENTRY_HEIGHT + part(cx, ROW_GAP));
+                let top = level.min(room - group.height(cx)).max(0.0);
                 let gap = part(cx, BESIDE) - part(cx, LIST_PADDING);
                 div().ml(px(gap)).mt(px(top)).child(
                     anchored()
@@ -277,6 +283,21 @@ impl Render for Lists {
             .items_start()
             .child(self.groups(cx))
             .children(beside)
+    }
+}
+
+impl Group {
+    /// The height of its list.
+    fn height(&self, cx: &App) -> f32 {
+        let lines = self
+            .rows
+            .iter()
+            .filter(|row| matches!(row, Row::Separator))
+            .count();
+        let line = SEPARATOR_HEIGHT + 3.0 * part(cx, ROW_GAP);
+        popup::height(self.rows.len() - lines, cx)
+            + lines as f32 * line
+            + 2.0 * theme::LINE_THICKNESS
     }
 }
 

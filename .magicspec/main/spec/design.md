@@ -29,24 +29,24 @@ Every theme draws the button that closes the window as the system does: danger `
 
 ### design.2 — Text
 
-Text uses Geist, a font with a free licence that Cronus carries with it, or the font the person named in their interface file. Ordinary text is 13 units high until that file says otherwise, and the other sizes move with it. The text of a menu, a field, a button, a panel and a note is 12 units, of the status bar 11, of the name of a group in a side panel 12 in medium weight, of a label of a block and of what a page says it is about 14, of the heading of a block 15 and of the heading of a page 24. Code, paths and whatever else is read character by character use JetBrains Mono, a free monospaced font that Cronus carries too, or the one named in the interface file, in 12 units until that file says otherwise. A unit, here and in every size of the interface, is one dot of the screen at 100 % display scaling; at another scaling it grows with the scaling.
+Text uses Geist, a font with a free licence that Cronus carries with it, or the font the person named in their interface file. Ordinary text is 13 units high until that file says otherwise, and the other sizes move with it. The palette is in ordinary text. The text of a menu, a field, a button, any other panel and a note is 12 units, of the status bar 11, of the name of a group in a side panel 12 in medium weight, of a label of a block and of what a page says it is about 14, of the heading of a block 15 and of the heading of a page 24. Code, paths and whatever else is read character by character use JetBrains Mono, a free monospaced font that Cronus carries too, or the one named in the interface file, in 12 units until that file says otherwise. A unit, here and in every size of the interface, is one dot of the screen at 100 % display scaling; at another scaling it grows with the scaling.
 
 - Accept: with no font named and no size set, the window is drawn in Geist in these sizes, Cyrillic letters included; at 200 % display scaling the status bar text is 22 dots high
-- Rev: 4 — C12
+- Rev: 5 — C28
 
 ### design.3 — Sizes
 
-These are the sizes until the person's interface file says otherwise. The title strip is 32 units high and each window button 46 units wide. The status bar is 26 units high; the space beside what it shows follows design.9. An entry of a menu is 28 units high. The panel the version opens is 260 units wide. A line is 1 unit thick. The side panel of the settings is 264 units wide and each of its entries 32 high. A page of the settings is at most 860 units wide, with 52 units at its sides, 24 in a window narrower than 900; its text sizes are those of design.2. A card has corners of 10 units, from which the others follow (design.10), and 22 units inside its edge.
+These are the sizes until the person's interface file says otherwise. The title strip is 32 units high and each window button 46 units wide. The status bar is 26 units high; the space beside what it shows follows design.9. An entry of a menu is 28 units high. The panel the version opens is 260 units wide. The palette is 600 units wide, its field 40 high and each of its rows 32, at most ten of them in sight. A line is 1 unit thick. The side panel of the settings is 264 units wide and each of its entries 32 high. A page of the settings is at most 860 units wide, with 52 units at its sides, 24 in a window narrower than 900; its text sizes are those of design.2. A card has corners of 10 units, from which the others follow (design.10), and 22 units inside its edge.
 
 - Accept: the sizes measured in the drawn window equal these values
-- Rev: 7 — C25
+- Rev: 8 — C28
 
 ### design.4 — Readable contrast
 
 Every text colour has a contrast ratio of at least 4.5 to 1 against each area colour it is drawn on, computed by the formula of WCAG 2.2. A shade counts as the colour that is seen where it lies.
 
-- Accept: a test computes the ratio for every text colour on ground, card and popup, for text primary on each of them under the shades of hover and selected, for text secondary on ground and card under the shade of hover, for text faint on ground and card under the shade of a control, and for on danger on danger, and finds each at 4.5 or more
-- Rev: 3 — C26
+- Accept: a test computes the ratio for every text colour on ground, card and popup, for text primary on each of them under the shades of hover and selected, for text secondary on each of them under the shade of hover, for text faint on ground and card under the shade of a control, and for on danger on danger, and finds each at 4.5 or more
+- Rev: 4 — C28
 
 ### design.5 — Patterns not used
 
@@ -57,10 +57,10 @@ The interface draws no gradient, no shadow under a permanent bar, no coloured st
 
 ### design.6 — Themes
 
-There are four themes: `Cronus`, the neutral one and the default, `Nord`, `Catppuccin` and `Gruvbox`. Each defines every name of design.1 in a dark and a light variant, keeps the contrast of design.4 and orders its areas as design.11 says. The other three take their colours from their published palettes: Nord from Polar Night and Snow Storm, Catppuccin from Mocha and Latte, Gruvbox from its dark and light forms; where a colour of a palette misses the contrast, the nearest colour of the same palette that meets it is taken.
+There are four themes: `Cronus`, the neutral one and the default, `Nord`, `Catppuccin` and `Gruvbox`. Each defines every name of design.1 in a dark and a light variant, keeps the contrast of design.4 and orders its areas as design.11 says. The other three take their colours from their published palettes: Nord from Polar Night and Snow Storm, Catppuccin from Mocha and Latte, Gruvbox from its dark and light forms; where a colour of a palette misses the contrast, the nearest colour of the same palette that meets it is taken, or, when that is the colour of the text itself, the missing colour moved towards the text as far as the contrast needs.
 
 - Accept: a test reads every name in both variants of every theme and finds the contrast of design.4 and the order of design.11 in each
-- Rev: 3 — C26
+- Rev: 4 — C28
 
 ### design.7 — Long lists
 
@@ -89,14 +89,14 @@ Roundings make three levels, and an element takes the level of its role:
 
 | Level | Part of the rounding of a card | At 10 units | What takes it |
 | --- | --- | --- | --- |
-| block | whole | 10 | a card of a page and a floating panel that holds controls |
-| control | 0.6 | 6 | a button, a field, an entry of a side panel, a tile that is chosen, a menu and an open list |
+| block | whole | 10 | a card of a page, the palette and a floating panel that holds controls |
+| control | 0.6 | 6 | a button, a field, an entry of a side panel, a row of the palette, a tile that is chosen, a menu and an open list |
 | detail | 0.3 | 3 | a row of a menu or of an open list, a picture in a tile |
 
 What stands inside a rounded element is always rounded less than it. Near its edge the inner rounding is the outer one less the distance between the edges, so that the two curves share a centre; where that would come out under the next level, it is the next level, half a detail being the one under a detail. Elements that stand side by side in one container have one rounding.
 
 - Accept: a test finds the rounding of what lies inside less than that of its container at every level and distance; in pictures of the real window every tile, row, picture, field and button inside a rounded box is rounded less than the box
-- Rev: 2 — C25
+- Rev: 3 — C28
 
 ### design.11 — Depth
 

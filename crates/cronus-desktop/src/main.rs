@@ -12,6 +12,7 @@ mod kit;
 mod language;
 mod logging;
 mod main_menu;
+mod palette;
 mod palettes;
 mod scroll;
 mod settings;

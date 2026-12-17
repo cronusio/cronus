@@ -57,6 +57,16 @@ pub(crate) const MENU_WIDTH: f32 = 200.0;
 pub(crate) const SUBMENU_WIDTH: f32 = 220.0;
 /// Width of the panel the version opens.
 pub(crate) const VERSION_PANEL_WIDTH: f32 = 260.0;
+/// Width of the command palette.
+pub(crate) const PALETTE_WIDTH: f32 = 600.0;
+/// How far under the title strip it stands, as a part of the height between the strips.
+pub(crate) const PALETTE_DROP: f32 = 0.125;
+/// Height of its field.
+pub(crate) const PALETTE_FIELD_HEIGHT: f32 = 40.0;
+/// Height of one of its rows.
+pub(crate) const PALETTE_ROW_HEIGHT: f32 = 32.0;
+/// The most rows in sight at once.
+pub(crate) const PALETTE_ROWS: f32 = 10.0;
 /// Space between the edge of a floating panel and its entries.
 pub(crate) const PANEL_PADDING: f32 = 4.0;
 /// Thickness of a line.
@@ -122,7 +132,7 @@ pub(crate) fn radius_inside(outer: f32, gap: f32, cx: &App) -> f32 {
     (outer - gap).max(under)
 }
 
-/// Size of ordinary text: menus of sections and what is typed.
+/// Size of ordinary text: menus of sections, the command palette and what is typed.
 pub(crate) fn text_body(cx: &App) -> f32 {
     interface::current(cx).text.size
 }

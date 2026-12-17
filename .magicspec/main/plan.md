@@ -170,9 +170,17 @@
 - Extends: shell — the menu, the shortcuts and the commands of Cronus; language — the titles of commands
 - Closes: commands
 
+## M20 — The command palette
+
+- Priority: must
+- Works after it: the person presses `Ctrl+Shift+P`, types part of what they want in either language and runs it with Enter
+- Observed by: the checks of palette, of commands on finding and of shell on the menu and the shortcuts pass; then the program is started, the palette is opened from the main view, from the settings and from the menu, a command is found by its title, by a word of the other language and in the wrong layout and is run, and pictures show the palette in both variants and at the smallest size
+- Needs: M1, M19
+- Extends: commands — finding commands by a text and the words they are found by; design — the text, the sizes and the corners of the palette; shell — its entry in the menu and its combination
+- Closes: palette
+
 ## Backlog
 
-- A palette that lists the commands, found by words in either language, opened by `Ctrl+Shift+P` — must — waits for the list of commands and is the next step after it
 - Theme, colour scheme and language as commands with a value to choose — must — waits for the palette, the first place where a value is chosen
 - The command-line program that reads the same list — must — waits for commands with values, the first that do something without the window
 - A drop-down whose list outgrows the window has no scroll bar, against design.7 — must — waits for a set of choices that long; the only set has three

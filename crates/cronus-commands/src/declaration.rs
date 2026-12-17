@@ -7,6 +7,8 @@ pub struct Declaration<'a> {
     /// What it acts on and what it does, as in `settings.open`.
     pub name: &'a str,
     pub title: Title<'a>,
+    /// What else the person may call it, in any language; often nothing.
+    pub words: &'a [&'a str],
     pub change: Change,
     pub reach: Reach,
     /// As in `ctrl-shift-p`, the key named as on the United States keyboard.

@@ -2,7 +2,8 @@
 //!
 //! `Cronus` is the neutral theme of the product. The others take their colours from their
 //! published palettes; where a colour of a palette is too faint to be read, the nearest one of the
-//! same palette that can be read stands in its place.
+//! same palette that can be read stands in its place, or the colour itself, taken towards that of the
+//! text as far as reading needs.
 
 use gpui::{Rgba, rgb};
 
@@ -150,7 +151,9 @@ const CATPPUCCIN_LIGHT: Colours = Colours {
     popup: 0xdce0e8,
     accent: 0x8839ef,
     text_primary: 0x4c4f69,
-    text_secondary: 0x5c5f77,
+    // Subtext 1, taken towards the text: Latte has nothing between the two, and on a chosen row of
+    // a popup it alone is too faint.
+    text_secondary: 0x575a73,
     text_faint: 0x5c5f77,
 };
 
@@ -314,8 +317,10 @@ mod tests {
                     check(text_primary, over(area, shade));
                 }
             }
-            for area in [palette.ground, palette.card] {
+            for area in [palette.ground, palette.card, palette.popup] {
                 check(text_secondary, over(area, palette.hover));
+            }
+            for area in [palette.ground, palette.card] {
                 check(text_faint, over(area, palette.control));
             }
             check(palette.on_danger, palette.danger);

@@ -151,10 +151,10 @@ What is laid over the window stays between the strips: the main menu opens below
 
 ### shell.b13 — The commands of Cronus
 
-`crate::commands` of `cronus-desktop` holds the declarations of Cronus as constants, each beside its handler `fn(&mut Shell, &mut Window, &mut Context<Shell>)`, and registers them with the owner `cronus` when the main window opens, in a registry that is a global. Dropped combinations and a refusal go to the log as warnings. `Run` is the one GPUI action for all commands and carries the name; `Shell` handles it by `run`, which takes the handler out of the registry before it calls it, and logs a name it does not find. GPUI fixes its list of actions when the program is built, so a command that arrives later can have no action of its own. The development build adds `devtools.toggle-inspector` to the same set. `CloseSettings` stays an action of the settings page: it is the way out of one page and nothing the person asks for elsewhere.
+`crate::commands` of `cronus-desktop` holds the declarations of Cronus as constants, each beside its handler `fn(&mut Shell, &mut Window, &mut Context<Shell>)`, and registers them with the owner `cronus` when the main window opens, in a registry that is a global. Dropped combinations and a refusal go to the log as warnings. `Run` is the one GPUI action for all commands and carries the name; `Shell` handles it by `run`, which takes the handler out of the registry before it calls it, and logs a name it does not find. GPUI fixes its list of actions when the program is built, so a command that arrives later can have no action of its own. `palette.open` is handled by the palette (palette.b1). The development build adds `devtools.toggle-inspector` to the same set. `CloseSettings` stays an action of the settings page: it is the way out of one page and nothing the person asks for elsewhere.
 
 - Defines: Run
 - Visibility: internal
 - Realizes: commands.1, commands.3, commands.4, commands.6
 - Accept: a unit test registers the set of Cronus with no refusal and no dropped combination; a `#[gpui::test]` runs each command from the menu and by its keys, and an unknown name, and finds the same result and the line in the log
-- Rev: 1 — C27
+- Rev: 2 — C28

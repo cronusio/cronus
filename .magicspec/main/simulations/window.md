@@ -346,3 +346,30 @@
 - Step 4: pass · live — at 640 by 400
 - Step 5: pass · traced — a test sends the keys; not tried on the real window
 - Experience: counts only — 5 steps, 6 inputs, 4 elements
+
+## S-16: Find a command and run it
+
+**Actor:** the person who uses Cronus on their own computer
+**Verifies:** palette.md §palette.1, palette.md §palette.3, palette.md §palette.4, palette.md §palette.5, commands.md §commands.7, shell.md §shell.13
+**Preconditions:** the window is open and the interface is in Russian
+
+**Steps:**
+
+1. Press `Ctrl+Shift+P` → expect: the palette opens with an empty field and lists the commands with their combinations, itself left out
+2. Type `screen` → expect: `Во весь экран` alone, with `Toggle Full Screen` beside it
+3. Press Escape, open the palette again, type `yfcnh` and press Enter → expect: the settings open and the palette is gone
+4. Open the palette over the settings and type `zzz` → expect: it says that nothing was found
+5. Press Escape → expect: the palette is gone and the settings are as they were
+6. Open the palette from `View` of the main menu → expect: the menu is gone and the palette open
+
+**Variants:** the light scheme; the smallest window; the Russian keyboard layout
+
+**Last run:** 2026-12-17 · v0.1.0
+
+- Step 1: pass · live — by the keys in the English and the Russian layout
+- Step 2: pass · live — pictures in the dark and the light scheme
+- Step 3: pass · live
+- Step 4: pass · live
+- Step 5: pass · live
+- Step 6: pass · live
+- Experience: counts only — 6 steps, 12 inputs, 4 elements

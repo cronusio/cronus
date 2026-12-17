@@ -52,3 +52,6 @@
 - Done: M17 — the shade of a row of the drop-down is rounded by the rounding of its list less the distance between them, as in the menu, and its text stands under the text of the field
 - Done: M18 — what stands inside a rounded box is always rounded less than the box, and every area and control is a step away from what it lies on, in one direction, in every theme
 - Done: M19 — the person notices no change; the settings, the exit and the full screen are declared once, and the menu and the keys follow that declaration
+- Done: M20.T1 — ran and passed: 19 tests of the package, among them every text commands.7 names; clippy exit 0
+- Done: M20.T2 — ran and passed: 102 tests, 103 with devtools, fmt and clippy exit 0; on the real window the palette opens by its keys in the English and Russian layouts and from the menu, finds by an English word and in the wrong layout, runs by Enter, closes by Escape, and stands between the strips at 640 by 400; pictures in both schemes; a press on a row, a press outside and a list longer than its place are checked by tests only
+- Done: M20 — the person presses `Ctrl+Shift+P`, types part of what they want in either language and runs it with Enter

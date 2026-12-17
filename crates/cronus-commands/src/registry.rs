@@ -12,6 +12,7 @@ pub struct Command<H> {
     name: CommandName,
     english: String,
     russian: String,
+    words: Vec<String>,
     change: Change,
     reach: Reach,
     keys: Option<Keys>,
@@ -33,6 +34,11 @@ impl<H> Command<H> {
             english: &self.english,
             russian: &self.russian,
         }
+    }
+
+    /// What it is found by besides its titles and its name.
+    pub fn words(&self) -> impl Iterator<Item = &str> {
+        self.words.iter().map(String::as_str)
     }
 
     pub fn change(&self) -> Change {
@@ -94,6 +100,9 @@ impl<H> Registry<H> {
             {
                 return Err(Refusal::EmptyTitle { command: command() });
             }
+            if declared.words.iter().any(|word| word.trim().is_empty()) {
+                return Err(Refusal::EmptyWord { command: command() });
+            }
             let known = || self.commands.iter().chain(&joining);
             if let Some(holder) = known().find(|other| other.name == name) {
                 return Err(Refusal::NameTaken {
@@ -136,6 +145,7 @@ impl<H> Registry<H> {
                 name,
                 english: english.to_owned(),
                 russian: russian.to_owned(),
+                words: declared.words.iter().copied().map(str::to_owned).collect(),
                 change: declared.change,
                 reach: declared.reach,
                 keys,
@@ -167,6 +177,10 @@ pub enum Refusal {
     EmptyTitle {
         command: String,
     },
+    /// One of the words to find it by is empty.
+    EmptyWord {
+        command: String,
+    },
     /// The command of `owner`, which may be in the same set, has the name.
     NameTaken {
         command: String,
@@ -183,6 +197,9 @@ impl fmt::Display for Refusal {
             ),
             Self::EmptyTitle { command } => {
                 write!(f, "`{command}` has no title in one of the languages")
+            }
+            Self::EmptyWord { command } => {
+                write!(f, "`{command}` has an empty word to find it by")
             }
             Self::NameTaken { command, owner } => {
                 write!(f, "`{command}` is already a command of `{owner}`")
@@ -242,6 +259,7 @@ mod tests {
                 english: "Open",
                 russian: "Открыть",
             },
+            words: &[],
             change: Change::View,
             reach: Reach::Device,
             keys,
@@ -270,6 +288,7 @@ mod tests {
                 english: "Send",
                 russian: "Отправить",
             },
+            words: &["share", "поделиться"],
             change: Change::Final,
             reach: Reach::Outside,
             keys: Some("shift-ctrl-s"),
@@ -281,6 +300,7 @@ mod tests {
         assert_eq!(command.owner(), "notes");
         assert_eq!(command.name().to_string(), "notes.send");
         assert_eq!(command.title(), sending.title);
+        assert!(command.words().eq(["share", "поделиться"]));
         assert_eq!(command.change(), Change::Final);
         assert_eq!(command.reach(), Reach::Outside);
         assert_eq!(command.keys().unwrap().to_string(), "Ctrl+Shift+S");
@@ -309,6 +329,10 @@ mod tests {
             },
             ..declared("notes.run", None)
         };
+        let wordless = Declaration {
+            words: &["notes", ""],
+            ..declared("notes.list", None)
+        };
         for (bad, refusal) in [
             (
                 declared("notes", None),
@@ -320,6 +344,12 @@ mod tests {
                 untitled,
                 Refusal::EmptyTitle {
                     command: command("notes.run"),
+                },
+            ),
+            (
+                wordless,
+                Refusal::EmptyWord {
+                    command: command("notes.list"),
                 },
             ),
             (

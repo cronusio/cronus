@@ -2,12 +2,17 @@
 //! that it can be replaced, and its controls are dressed here in the colours and sizes of the
 //! theme.
 
+mod finder;
 mod menu;
 mod popup;
 mod select;
 
+pub(crate) use finder::{Finder, FinderRow, FinderTexts};
 pub(crate) use menu::{Group, Menu, Row};
 pub(crate) use select::{Choice, Select};
+
+/// Escape, as the fields and lists of the library hear it.
+pub(crate) use gpui_kit::base::actions::Cancel;
 
 use gpui::{App, AssetSource, Hsla, IntoElement, ScrollHandle, px, transparent_black};
 use gpui_kit::component::scroll::{Scrollbar, ScrollbarMode};
@@ -74,6 +79,8 @@ fn dress(cx: &mut App) {
         kit.radius_lg = large_radius;
         // Focus is shown by the edge of a control, as on ours.
         kit.focus_ring = false;
+        // A bar stays while part of its list is out of sight.
+        kit.scrollbar_mode = ScrollbarMode::Always;
     });
 }
 

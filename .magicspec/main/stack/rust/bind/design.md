@@ -58,13 +58,13 @@ A test-only function in the test module of `palettes.rs` computes the WCAG contr
 
 ### design.b6 — GPUI Kit
 
-`crate::kit` is the one module that names GPUI Kit. It sets the library up before the first window opens, gives it the pictures its controls are drawn with, and dresses what is taken from it: the scroll bar, shown always, the surface of a popup and the symbols. The drop-down `Select`, which lists any set that implements `Choice` and writes the chosen one, and the menu `Menu`, made of groups of rows, are the module's own on that surface: they draw their rows in one place, and handle their keys and the pointer, because the rows of the library are rounded like the list around them. The sizes of the lists grow with the text and are whole numbers; the drop-down opens under its field, or over it where the status bar is in the way. The theme of the library takes the colours, roundings and fonts in use whenever the appearance or the interface file changes.
+`crate::kit` is the one module that names GPUI Kit. It sets the library up before the first window opens, gives it the pictures its controls are drawn with, and dresses what is taken from it: the scroll bar, shown always, the surface of a popup and the symbols. The drop-down `Select`, which lists any set that implements `Choice` and writes the chosen one, and the menu `Menu`, made of groups of rows, are the module's own on that surface: they draw their rows in one place, and handle their keys and the pointer, because the rows of the library are rounded like the list around them. The sizes of the lists grow with the text and are whole numbers; the drop-down opens under its field, or over it where the status bar is in the way, and a list of the menu that would reach the status bar stands higher. `Finder` is a field over a list of what its text finds, made of the library's own (palette.b2). The theme of the library takes the colours, roundings and fonts in use whenever the appearance or the interface file changes.
 
-- Defines: Select, Choice, Menu, Group, Row
+- Defines: Select, Choice, Menu, Group, Row, Finder
 - Visibility: interface
 - Realizes: design.2, design.3, design.7, design.10
 - Accept: a search of the other modules for `gpui_kit` finds nothing; a `#[gpui::test]` finds the colours of each variant in the theme of the library; pictures of the real window show the bar, the list and the menu in the colours and sizes of the theme
-- Rev: 5 — C24
+- Rev: 6 — C28
 
 ### design.b7 — Symbols
 
