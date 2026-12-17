@@ -40,8 +40,6 @@ The content area is drawn in the ground colour of the design system. It holds no
 
 - Accept: a picture of the window with the settings closed shows the content area in one colour from edge to edge
 - Rev: 4 — C9
-- Was (rev 3): the settings took the whole window instead of showing in the content area
-- Was (rev 2): While no page was open in it, it held nothing; the settings page was the one page it could show.
 
 ### shell.6 — Status bar
 
@@ -84,8 +82,6 @@ The button with three horizontal dots opens a list under it of the groups `File`
 
 - Accept: the menu opens with its five groups; `File` then `Settings` shows the settings, `File` then `Exit` closes the application and `View` then `Full screen` fills the screen; any other entry and each way of closing leave the content area as it was
 - Rev: 3 — C10
-- Was (rev 2): no entry stated a keyboard shortcut, and `Full screen` did nothing
-- Was (rev 1): the list held `Settings` alone
 
 ### shell.11 — Back and forward
 

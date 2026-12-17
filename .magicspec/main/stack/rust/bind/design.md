@@ -8,13 +8,15 @@ Modules `crate::theme` (the sizes and the colours in use), `crate::palettes` (th
 
 ### design.b1 — Theme values
 
-`theme::Palette` is a plain struct of `gpui::Rgba` fields, one for each name of the table, and `theme::palette(cx)` gives the one in use, of the chosen theme, dark or light as the colour scheme says. Sizes are `f32` constants in logical pixels in `theme`, and those the interface file sets are functions there that answer for the running application; a size or colour is added when the first element needs it. The sizes of text other than ordinary follow the size of ordinary text. No module but these two writes a colour, and none but `theme` a text size or a size of the strips; the size of the window belongs to `shell`. `even_padding(height, text)` gives the space at the sides of an element of that height with a line of text of that size, as much as its capitals leave above and below; the version item, the drop-down and the buttons of a card take it. `nested_radius(outer, gap)` gives the rounding of an element that lies that far inside a container of that rounding; the picture of a window in its tile takes it, and so does the shade of a row of the menu and of the drop-down.
+`theme::Palette` is a plain struct of `gpui::Rgba` fields, one for each name of the table, and `theme::palette(cx)` gives the one in use, of the chosen theme, dark or light as the colour scheme says. Sizes are `f32` constants in logical pixels in `theme`, and those the interface file sets are functions there that answer for the running application; a size or colour is added when the first element needs it. The sizes of text other than ordinary follow the size of ordinary text. No module but these two writes a colour, and none but `theme` a text size or a size of the strips; the size of the window belongs to `shell`. `even_padding(height, text)` gives the space at the sides of an element of that height with a line of text of that size, as much as its capitals leave above and below; the version item, the drop-down and the buttons of a card take it. `block_radius`, `control_radius` and `detail_radius` are the three levels of rounding, parts of the one the interface file sets, and `radius_inside(outer, gap, cx)` gives the rounding of an element that lies that far inside a container of that rounding: the difference, but never under the next level. The picture of a window in its tile takes it, and so does the shade of a row of the menu and of the drop-down. `palettes` builds the shades and the line of a `Palette` from its text colour and one strength for each.
 
-- Defines: Palette, palette, title_strip_height, WINDOW_BUTTON_WIDTH, status_bar_height, SPACE_WIDE, even_padding, nested_radius, text_small, text_status, text_code
+- Defines: Palette, palette, title_strip_height, WINDOW_BUTTON_WIDTH, status_bar_height, SPACE_WIDE, even_padding, block_radius, control_radius, detail_radius, radius_inside, text_small, text_status, text_code
 - Visibility: interface
-- Realizes: design.1, design.2, design.3, design.5, design.9, design.10
+- Realizes: design.1, design.2, design.3, design.5, design.9, design.10, design.11
 - Accept: compiles; a unit test compares each value of both variants of `Cronus` with the table, and a search of the other modules for `rgb(` and `rgba(` finds nothing
-- Rev: 10 — C23
+- Rev: 12 — C26
+- Was (rev 11): a theme listed its shades and its line
+- Was (rev 10): the rounding of a nested element was the difference alone, and a tile took the rounding of a card
 - Was (rev 9): only the picture of a window in its tile took the rounding of a nested element
 - Was (rev 8): nothing gave the rounding of a nested element
 - Was (rev 7): the wide space was named after the status bar, and elements padded by it whatever their height
@@ -26,13 +28,14 @@ Modules `crate::theme` (the sizes and the colours in use), `crate::palettes` (th
 
 ### design.b2 — Contrast check
 
-A test-only function in the test module of `palettes.rs` computes the WCAG contrast ratio of two opaque colours. The tests apply it, in every theme and variant, to the pairs design.4 names.
+A test-only function in the test module of `palettes.rs` computes the WCAG contrast ratio of two opaque colours. The tests apply it, in every theme and variant, to the pairs design.4 names, a shade first laid over its area. Another test finds the steps of design.11 in order by their luminance.
 
 - Defines: —
 - Visibility: internal
-- Realizes: design.4
-- Accept: every ratio is at least 4.5
-- Rev: 2 — C6
+- Realizes: design.4, design.11
+- Accept: every ratio is at least 4.5, and every step goes from the ground towards the text
+- Rev: 3 — C26
+- Was (rev 2): no shade was laid over an area
 
 ### design.b3 — Themes
 

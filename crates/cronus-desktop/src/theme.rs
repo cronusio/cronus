@@ -91,26 +91,35 @@ pub(crate) fn status_bar_height(cx: &App) -> f32 {
     interface::current(cx).bars.status_height
 }
 
-/// Rounding of the corners of a card and of what is chosen by its picture.
-pub(crate) fn card_radius(cx: &App) -> f32 {
+// The roundings make three levels, the first one set in the interface file. An element takes the
+// level of its role, and what stands inside it takes a lower one, so a rounding never repeats
+// from a container to what it holds.
+
+/// Rounding of a block: a card of a page, or a floating panel that holds controls.
+pub(crate) fn block_radius(cx: &App) -> f32 {
     interface::current(cx).corner_radius
 }
 
-/// Rounding of the corners of a floating panel, a field and a button.
-pub(crate) fn panel_radius(cx: &App) -> f32 {
+/// Rounding of a control: a button, a field, an entry, a tile that is chosen, and a list of rows.
+pub(crate) fn control_radius(cx: &App) -> f32 {
     interface::current(cx).corner_radius * 0.6
 }
 
-/// Rounding of the corners of what lies inside such a panel.
-pub(crate) fn inner_radius(cx: &App) -> f32 {
-    interface::current(cx).corner_radius * 0.4
+/// Rounding of a detail, which lies inside a control: a row of a list, a picture, a mark.
+pub(crate) fn detail_radius(cx: &App) -> f32 {
+    interface::current(cx).corner_radius * 0.3
 }
 
-/// Rounding of the corners of an element that lies `gap` inside the edge of a container rounded by
-/// `outer`: the two curves then share a centre. An element farther in than that keeps a rounding of
-/// its own.
-pub(crate) fn nested_radius(outer: f32, gap: f32) -> f32 {
-    (outer - gap).max(0.0)
+/// Rounding of an element that lies `gap` inside the edge of a container rounded by `outer`. Near
+/// the edge it is what is left of the container's, so that the two curves share a centre; farther
+/// in it stays at the level under the container's.
+pub(crate) fn radius_inside(outer: f32, gap: f32, cx: &App) -> f32 {
+    let detail = detail_radius(cx);
+    let under = [control_radius(cx), detail, detail / 2.0]
+        .into_iter()
+        .find(|level| *level < outer)
+        .unwrap_or(0.0);
+    (outer - gap).max(under)
 }
 
 /// Size of ordinary text: menus of sections and what is typed.
@@ -175,17 +184,35 @@ mod tests {
             assert_eq!(text_card_heading(cx), 15.0);
             assert_eq!(text_heading(cx), 24.0);
             assert_eq!(text_code(cx), 12.0);
-            assert_eq!(card_radius(cx), 10.0);
-            assert_eq!(panel_radius(cx), 6.0);
         });
         assert_eq!(WINDOW_BUTTON_WIDTH, 46.0);
         assert_eq!(SPACE_WIDE, 12.0);
         assert_eq!(even_padding(26.0, 11.0), 9.0);
-        assert_eq!(nested_radius(10.0, 7.0), 3.0);
-        assert_eq!(nested_radius(6.0, 12.0), 0.0);
-        assert_eq!(nested_radius(0.0, 4.0), 0.0);
         assert_eq!(even_padding(MENU_ENTRY_HEIGHT, 12.0), 10.0);
         assert_eq!(MENU_ENTRY_HEIGHT, 28.0);
         assert_eq!(LINE_THICKNESS, 1.0);
+    }
+
+    #[gpui::test]
+    fn a_rounding_falls_with_every_level(cx: &mut gpui::TestAppContext) {
+        cx.update(|cx| {
+            let levels = [block_radius(cx), control_radius(cx), detail_radius(cx)];
+            assert_eq!(levels, [10.0, 6.0, 3.0]);
+
+            // Near the edge the two curves share a centre.
+            assert_eq!(radius_inside(10.0, 1.0, cx), 9.0);
+            assert_eq!(radius_inside(6.0, 3.0, cx), 3.0);
+            // Farther in it is the next level.
+            assert_eq!(radius_inside(10.0, CARD_PADDING, cx), 6.0);
+            assert_eq!(radius_inside(6.0, 7.0, cx), 3.0);
+            // Whatever the distance, the element is rounded less than what holds it.
+            for outer in levels {
+                for gap in 1..40 {
+                    let inner = radius_inside(outer, gap as f32, cx);
+                    assert!(inner > 0.0 && inner < outer, "{outer} {gap}: {inner}");
+                }
+            }
+            assert_eq!(radius_inside(0.0, 4.0, cx), 0.0);
+        });
     }
 }

@@ -36,3 +36,7 @@
 - Done: M7 — the settings take the window, with a side panel of sections beside the page of the open one; only the general section holds anything
 - Done: M4 — the person chooses a system, dark or light appearance on the settings page, and it holds after a restart
 - Done: M5 — the person chooses one of four themes, and the language of the interface from a list
+- Done: M8 — the person sets corners, text, the side panel and other sizes in a file the running application follows, and drags the side panel to a width
+- Done: M18.T1 — ran and passed: 81 tests, fmt and clippy exit 0; on the real window in the dark and the light scheme the tiles are rounded by 6 units inside a card of 10, and the version panel by 10 around a button of 6; the smallest window was not tried
+- Done: M18.T2 — ran and passed: 81 tests, fmt and clippy exit 0; pictures of the real window show the appearance section in the four themes in both variants, and the version panel, the menu and the language list in Cronus; the keyboard focus on a chosen entry was checked by the test of the steps only
+- Done: M9 — the title strip and the status bar stay around the settings, three keyboard shortcuts work and the menu states the keys, and the window is drawn in Geist in the declared sizes

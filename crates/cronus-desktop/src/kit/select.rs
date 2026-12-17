@@ -222,7 +222,7 @@ impl<T: Choice> Render for Select<T> {
                     .gap(px(theme::SPACE))
                     .size_full()
                     .px(px(field_padding(cx)))
-                    .rounded(px(theme::panel_radius(cx)))
+                    .rounded(px(theme::control_radius(cx)))
                     .border(px(theme::LINE_THICKNESS))
                     .border_color(if open {
                         palette.text_secondary
@@ -230,7 +230,8 @@ impl<T: Choice> Render for Select<T> {
                         palette.line
                     })
                     .focus(move |style| style.border_color(palette.text_secondary))
-                    .bg(palette.ground)
+                    .bg(palette.control)
+                    .hover(move |style| style.bg(palette.hover))
                     .text_size(px(theme::text_small(cx)))
                     .text_color(palette.text_primary)
                     .on_key_down(cx.listener(Self::field_key))

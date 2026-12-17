@@ -168,8 +168,8 @@ impl SettingsPage {
             .gap(px(theme::SPACE_WIDE))
             .h(px(theme::SIDE_ENTRY_HEIGHT))
             .px(px(theme::SPACE_WIDE))
-            .rounded(px(theme::panel_radius(cx)))
-            .bg(palette.card)
+            .rounded(px(theme::control_radius(cx)))
+            .bg(palette.control)
             .border(px(theme::LINE_THICKNESS))
             .border_color(palette.line)
             .text_color(palette.text_faint)
@@ -185,7 +185,6 @@ impl SettingsPage {
         cx: &Context<Self>,
     ) -> impl IntoElement + use<> {
         let palette = theme::palette(cx);
-        let hover = palette.hover;
         let name = text(cx, section.name());
         let is_open = section == self.open;
 
@@ -200,14 +199,17 @@ impl SettingsPage {
             } else {
                 palette.text_secondary
             })
-            .focus_visible(move |style| style.bg(hover))
             .on_click(cx.listener(move |page, _, _, cx| page.show(section, cx)))
             .child(glyph(section.glyph(), cx))
             .child(shown(name).min_w_0().truncate());
         if is_open {
-            entry.bg(palette.selected)
+            entry
+                .bg(palette.selected)
+                .focus_visible(move |style| style.bg(palette.selected_focus))
         } else {
-            entry.hover(move |style| style.bg(hover))
+            entry
+                .hover(move |style| style.bg(palette.hover))
+                .focus_visible(move |style| style.bg(palette.hover))
         }
     }
 
@@ -449,7 +451,7 @@ impl SettingsPage {
                     .flex_col()
                     .gap(px(theme::PANEL_PADDING))
                     .p(px(theme::SPACE_WIDE))
-                    .rounded(px(theme::panel_radius(cx)))
+                    .rounded(px(theme::control_radius(cx)))
                     .border(px(theme::LINE_THICKNESS))
                     .border_color(palette.danger)
                     .text_size(px(theme::text_small(cx)))
@@ -570,7 +572,7 @@ fn card(heading: Text, cx: &App) -> Div {
         .flex_col()
         .gap(px(theme::SPACE_WIDE))
         .p(px(theme::CARD_PADDING))
-        .rounded(px(theme::card_radius(cx)))
+        .rounded(px(theme::block_radius(cx)))
         .bg(palette.card)
         .border(px(theme::LINE_THICKNESS))
         .border_color(palette.line)
@@ -596,7 +598,6 @@ fn option_tile(
     cx: &App,
 ) -> Stateful<Div> {
     let palette = theme::palette(cx);
-    let hover = palette.hover;
 
     let tile = div()
         .id(id)
@@ -614,7 +615,7 @@ fn option_tile(
         .items_center()
         .gap(px(theme::SPACE))
         .p(px(theme::SPACE))
-        .rounded(px(theme::card_radius(cx)))
+        .rounded(px(theme::control_radius(cx)))
         .border(px(theme::LINE_THICKNESS))
         .border_color(if is_chosen {
             palette.accent
@@ -625,12 +626,14 @@ fn option_tile(
             palette.text_primary
         } else {
             palette.text_secondary
-        })
-        .focus_visible(move |style| style.bg(hover));
+        });
     if is_chosen {
         tile.bg(palette.selected)
+            .focus_visible(move |style| style.bg(palette.selected_focus))
     } else {
-        tile.hover(move |style| style.bg(hover))
+        tile.bg(palette.control)
+            .hover(move |style| style.bg(palette.hover))
+            .focus_visible(move |style| style.bg(palette.hover))
     }
 }
 
@@ -654,7 +657,8 @@ fn button(id: &'static str, name: Text, focus: &FocusHandle, cx: &App) -> Statef
             theme::MENU_ENTRY_HEIGHT,
             theme::text_small(cx),
         )))
-        .rounded(px(theme::panel_radius(cx)))
+        .rounded(px(theme::control_radius(cx)))
+        .bg(palette.control)
         .border(px(theme::LINE_THICKNESS))
         .border_color(palette.line)
         .hover(move |style| style.bg(hover))
@@ -664,14 +668,18 @@ fn button(id: &'static str, name: Text, focus: &FocusHandle, cx: &App) -> Statef
 
 /// Rounding of the small picture of a window: it lies inside the edge and the padding of its tile.
 fn preview_radius(cx: &App) -> f32 {
-    theme::nested_radius(theme::card_radius(cx), theme::LINE_THICKNESS + theme::SPACE)
+    theme::radius_inside(
+        theme::control_radius(cx),
+        theme::LINE_THICKNESS + theme::SPACE,
+        cx,
+    )
 }
 
 /// The small picture of a window, its side panel in the first colours and its page in the second.
 fn preview(left: Palette, right: Palette, cx: &App) -> Div {
     let radius = preview_radius(cx);
     // A half is rounded inside the line of the frame.
-    let corner = theme::nested_radius(radius, theme::LINE_THICKNESS);
+    let corner = theme::radius_inside(radius, theme::LINE_THICKNESS, cx);
 
     div()
         .flex()
@@ -690,7 +698,7 @@ fn preview_bar(colour: Rgba, width: f32, cx: &App) -> Div {
         .flex_none()
         .w(relative(width))
         .h(px(theme::PREVIEW_BAR))
-        .rounded(px(theme::inner_radius(cx).min(theme::PREVIEW_BAR / 2.0)))
+        .rounded(px(theme::detail_radius(cx).min(theme::PREVIEW_BAR / 2.0)))
         .bg(colour)
 }
 
@@ -726,8 +734,11 @@ fn preview_page(palette: Palette, cx: &App) -> Div {
                 .flex_1()
                 .gap(px(theme::PANEL_PADDING))
                 .p(px(theme::PANEL_PADDING))
-                // Never rounder than the picture it lies in.
-                .rounded(px(theme::inner_radius(cx).min(preview_radius(cx))))
+                .rounded(px(theme::radius_inside(
+                    preview_radius(cx),
+                    theme::SPACE,
+                    cx,
+                )))
                 .bg(palette.card)
                 .border(px(theme::LINE_THICKNESS))
                 .border_color(palette.line)
@@ -769,7 +780,7 @@ fn side_entry(id: impl Into<ElementId>, cx: &App) -> Stateful<Div> {
         .gap(px(theme::SPACE_WIDE))
         .h(px(theme::SIDE_ENTRY_HEIGHT))
         .px(px(theme::SPACE_WIDE))
-        .rounded(px(theme::panel_radius(cx)))
+        .rounded(px(theme::control_radius(cx)))
 }
 
 /// A symbol of the Windows icon fonts in front of a name.

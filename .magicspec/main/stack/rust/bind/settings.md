@@ -48,9 +48,6 @@ The page shows a card for each `appearance::Theme`, with a picture of the window
 - Realizes: settings.4
 - Accept: unit tests over a temporary directory: a round trip, a missing file, a damaged file, an unknown value
 - Rev: 4 — C8
-- Was (rev 3): no width of the side panel was kept
-- Was (rev 2): the appearance and the scheme were their names; the colour scheme keeps the stored key `appearance`, so that an earlier file reads
-- Was (rev 1): the struct held the appearance and the scheme
 
 ### settings.b5 — Language
 

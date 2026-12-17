@@ -81,7 +81,7 @@
 
 - Source: request of the user, 2026-12-16: a configuration of the interface with keys and values that can be changed by hand, such as the rounding of boxes from 0 to 10 and a side panel at the left or right between a narrowest and a widest width; in the RON format with comments in English
 - Kind: addition
-- Status: placed
+- Status: built
 - Affects: P16, settings.7, settings.8, design.2, design.3, design.b1, settings.b4, settings.b7, settings.b8, shell.b6
 - Changes: P16 — new; settings.7 and settings.8 — new, the file and the width of the panel; design.2 and design.3 — the values are those until the file says otherwise, and a card has corners of 10 units; design.b1 — the sizes the file sets are functions; settings.b4 — the dragged width is kept; settings.b7 and settings.b8 — new; shell.b6 — the height of the strip
 - Built by: M8
@@ -92,7 +92,7 @@
 
 - Source: request of the user, 2026-12-16: the status bar, like the bar at the top, is seen in every state
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: settings.1, settings.b1, shell.5
 - Changes: settings.1 and settings.b1 — the settings show between the title strip and the status bar and have no strip of their own; shell.5 — the content area shows the settings
 - Built by: M9
@@ -103,7 +103,7 @@
 
 - Source: request of the user, 2026-12-16: keyboard shortcuts, after the examples of other applications
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: P17, shell.10, shell.13, shell.b7, shell.b11
 - Changes: P17 — new; shell.13 and shell.b11 — new, the combinations and their binding; shell.10 and shell.b7 — the menu states the keys, and full screen works
 - Built by: M9
@@ -114,7 +114,7 @@
 
 - Source: request of the user, 2026-12-16: the fonts and their sizes as in a reference application, everywhere, the status bar included, with a free analogue if its font is not free
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: design.2, design.3, design.b1, design.b4, settings.7
 - Changes: design.2 — Geist and a size for each use of text; design.3 — the text sizes of a page move to design.2; design.b1 and design.b4 — the sizes and the font in the code; settings.7 — an empty font family is Geist
 - Built by: M9
@@ -263,3 +263,25 @@
 - Built by: M17
 - Evidence: the shaded row of the drop-down was rounded like the list around it, and its text stood one unit from the edge of the shade
 - Why: a rounding inside a rounding shares its centre, and a shade holds its text evenly
+
+## C25 — Roundings have levels
+
+- Source: request of the user, 2026-12-17: a block and the tile inside it have the same rounding; work out a system, after how other desktop applications do it
+- Kind: revision
+- Status: placed
+- Affects: design.3, design.10, design.b1
+- Changes: design.10 — three levels by role, and what stands inside is always rounded less; design.3 — the other roundings follow from that of a card; design.b1 — the levels and the function that gives the rounding inside
+- Built by: M18
+- Evidence: a tile of the colour scheme stands 23 units inside its card, farther than the rounding of the card, so design.10 left it a rounding of its own, the same 10 units; the version panel and the button in it both had 6
+- Why: three applications looked at all give a card more than a control and a control more than a row in a menu, at about the same ratio
+
+## C26 — Shades have one direction
+
+- Source: request of the user, 2026-12-17: look at how the panels are coloured, where lighter and where darker, and work out a system
+- Kind: revision
+- Status: placed
+- Affects: design.1, design.4, design.5, design.6, design.11, design.b1, design.b2
+- Changes: design.11 — new, every step goes from the ground towards the text, and the shades of controls are the text colour thinned; design.1 — the shades and the line leave the table of a theme, surface is called popup, text faint is a little stronger; design.4 — the shades are computed too; design.5 — the name; design.6 — the order of the areas; design.b1 and design.b2 — the same in code and its tests
+- Built by: M18
+- Evidence: the language field was darker than its card while the search field was lighter than its ground, the shade under the pointer was stronger than that of what is chosen, and in the dark variant of Catppuccin a card was darker than the ground
+- Why: the person reads depth from the shade only while it always goes one way

@@ -33,8 +33,8 @@ const TEMPLATE: &str = r#"// Cronus interface.
 //
 // Language, colour scheme and theme are chosen in the settings of the application.
 (
-    // Rounding of the corners of cards, fields, buttons, menus and panels:
-    // 0 is square, 10 is the roundest.
+    // Rounding of the corners of cards and panels: 0 is square, 10 is the roundest.
+    // Fields, buttons, menus and whatever else stands inside them follow it and are rounded less.
     corner_radius: 10,
 
     // The text of the interface.
@@ -610,8 +610,10 @@ mod tests {
             cx.update(|cx| (current(cx).corner_radius, problems(cx).len()))
         };
 
+        // No two texts in a row have one length: two saves in one tick of the clock of the file
+        // system are told apart by it alone.
         assert_eq!(save("(corner_radius: 2)", cx), (2.0, 0));
-        assert_eq!(save("(corner_radius: 2,", cx), (2.0, 1));
+        assert_eq!(save("(corner_radius: 2, text", cx), (2.0, 1));
         assert_eq!(save("(corner_radius: 5) // fixed", cx), (5.0, 0));
     }
 }

@@ -152,6 +152,15 @@
 - Extends: design — corners
 - Closes: —
 
+## M18 — Levels of rounding and of shade
+
+- Priority: must
+- Works after it: what stands inside a rounded box is always rounded less than the box, and every area and control is a step away from what it lies on, in one direction, in every theme
+- Observed by: the checks of the levels and of the steps pass; then pictures of the real window show the appearance section in every theme and variant, the version panel, the menu and the language list
+- Needs: M17
+- Extends: design — corners, colours, contrast, themes and depth
+- Closes: —
+
 ## Backlog
 
 - A drop-down whose list outgrows the window has no scroll bar, against design.7 — must — waits for a set of choices that long; the only set has three

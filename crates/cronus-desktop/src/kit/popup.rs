@@ -27,7 +27,7 @@ pub(super) fn part(cx: &App, of_unit: f32) -> f32 {
 /// The rounding of the shade of a row: that of the popup, less the distance of the row from its
 /// edge.
 fn row_radius(cx: &App) -> f32 {
-    theme::nested_radius(theme::panel_radius(cx), part(cx, LIST_PADDING))
+    theme::radius_inside(theme::control_radius(cx), part(cx, LIST_PADDING), cx)
 }
 
 /// The popup a list stands in, at least `width` wide. A press inside it goes no farther.
@@ -90,7 +90,7 @@ mod tests {
     fn the_shade_of_a_row_shares_a_centre_with_the_popup(cx: &mut TestAppContext) {
         cx.update(|cx| {
             assert_eq!(part(cx, LIST_PADDING), 3.0);
-            assert_eq!(theme::panel_radius(cx), 6.0);
+            assert_eq!(theme::control_radius(cx), 6.0);
             assert_eq!(row_radius(cx), 3.0);
         });
     }

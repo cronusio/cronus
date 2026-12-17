@@ -43,9 +43,9 @@ fn dress(cx: &mut App) {
     }
 
     let palette = theme::palette(cx);
-    let [ground, surface, line, hover, primary, secondary] = [
+    let [ground, popup, line, hover, primary, secondary] = [
         palette.ground,
-        palette.surface,
+        palette.popup,
         palette.line,
         palette.hover,
         palette.text_primary,
@@ -54,13 +54,13 @@ fn dress(cx: &mut App) {
     .map(Hsla::from);
     let font = interface::text_font(cx);
     let code_font = interface::code_font(cx);
-    let radius = px(theme::panel_radius(cx));
-    let large_radius = px(theme::card_radius(cx));
+    let radius = px(theme::control_radius(cx));
+    let large_radius = px(theme::block_radius(cx));
 
     Theme::update(cx, |kit| {
         kit.background = ground;
         kit.foreground = primary;
-        kit.popover = surface;
+        kit.popover = popup;
         kit.popover_foreground = primary;
         kit.border = line;
         kit.input = line;
@@ -83,7 +83,7 @@ pub(crate) fn scrollbar(name: &'static str, handle: &ScrollHandle, cx: &App) -> 
     let faint: Hsla = theme::palette(cx).text_faint.into();
     let (resting, taken) = (faint.opacity(0.45), faint.opacity(0.8));
     let width = px(theme::SCROLLBAR_WIDTH);
-    let radius = px(theme::inner_radius(cx).min(theme::SCROLLBAR_WIDTH / 2.0));
+    let radius = px(theme::detail_radius(cx).min(theme::SCROLLBAR_WIDTH / 2.0));
     let shortest = px(theme::SCROLLBAR_SHORTEST_THUMB);
 
     Scrollbar::vertical(handle)
@@ -133,10 +133,10 @@ mod tests {
                 let palette = theme::palette(cx);
                 let kit = Theme::global(cx);
                 assert_eq!(kit.mode, mode);
-                assert_eq!(kit.popover, Hsla::from(palette.surface));
+                assert_eq!(kit.popover, Hsla::from(palette.popup));
                 assert_eq!(kit.foreground, Hsla::from(palette.text_primary));
                 assert_eq!(kit.input, Hsla::from(palette.line));
-                assert_eq!(kit.radius, px(theme::panel_radius(cx)));
+                assert_eq!(kit.radius, px(theme::control_radius(cx)));
                 assert_eq!(kit.font_family.as_ref(), "Geist");
             });
         }

@@ -10,28 +10,23 @@ The one place that defines how Cronus looks: a quiet and dense surface made to b
 
 ### design.1 — Colours
 
-The interface is light or dark as the colour scheme says (settings.2), in the theme the person chose (design.6). The title strip, the content area and the status bar have one colour. These are the colours, each named by its use, with their values in the two variants of the theme `Cronus`:
+The interface is light or dark as the colour scheme says (settings.2), in the theme the person chose (design.6). The title strip, the content area and the status bar have one colour. A theme decides these colours, each named by its use, given here with the values of the theme `Cronus`:
 
 | Name | Dark | Light | Use |
 | --- | --- | --- | --- |
 | ground | `#0a0a0a` | `#ffffff` | the title strip, the content area and the status bar |
-| surface | `#141414` | `#f5f5f5` | a menu or a panel that floats above the window |
-| line | `#ffffff` at 7 % opacity | `#000000` at 9 % opacity | the edge of a floating panel and a separator inside it |
-| hover | `#ffffff` at 8 % opacity | `#000000` at 6 % opacity | under the control the pointer is on |
-| danger | `#c42b1c` | `#c42b1c` | under the close button while the pointer is on it |
-| on danger | `#ffffff` | `#ffffff` | the symbol of that button meanwhile |
+| card | `#111111` | `#fafafa` | a block of a page that holds related rows |
+| popup | `#181818` | `#f5f5f5` | a menu or a panel that floats above the window |
+| accent | `#ededed` | `#171717` | the edge of the chosen card and the mark of a chosen entry |
 | text primary | `#ededed` | `#171717` | what the person reads or chooses |
 | text secondary | `#a1a1a1` | `#5c5c5c` | text that informs and does not ask for attention |
-| card | `#111111` | `#fafafa` | a block of a page that holds related rows, and a field |
-| selected | `#1c1c1c` | `#ececec` | under the entry of a side panel that is open |
-| text faint | `#808080` | `#6e6e6e` | the name of a group and other small signposts |
-| accent | `#ededed` | `#171717` | the edge of the chosen card and the mark of a chosen entry |
+| text faint | `#8a8a8a` | `#666666` | the name of a group and other small signposts |
 
-Values are red, green and blue in hexadecimal.
+Every theme draws the button that closes the window as the system does: danger `#c42b1c` under it while the pointer is on it, and its symbol on danger `#ffffff`. The shades of controls and the lines are not colours of a theme but follow from these (design.11). Values are red, green and blue in hexadecimal.
 
 - Accept: each name gives exactly the value of the table in each variant of `Cronus`; the three areas of the window are one colour in every theme and variant
-- Rev: 5 — C6
-
+- Rev: 6 — C26
+- Was (rev 5): the colour of a popup was called surface, a theme also gave the shades of hover and selected and the line, and text faint was `#808080` and `#6e6e6e`
 
 ### design.2 — Text
 
@@ -45,10 +40,11 @@ Text uses Geist, a font with a free licence that Cronus carries with it, or the 
 
 ### design.3 — Sizes
 
-These are the sizes until the person's interface file says otherwise. The title strip is 32 units high and each window button 46 units wide. The status bar is 26 units high; the space beside what it shows follows design.9. An entry of a menu is 28 units high. The panel the version opens is 260 units wide. A line is 1 unit thick. The side panel of the settings is 264 units wide and each of its entries 32 high. A page of the settings is at most 860 units wide, with 52 units at its sides, 24 in a window narrower than 900; its text sizes are those of design.2. A card has corners of 10 units and 22 units inside its edge.
+These are the sizes until the person's interface file says otherwise. The title strip is 32 units high and each window button 46 units wide. The status bar is 26 units high; the space beside what it shows follows design.9. An entry of a menu is 28 units high. The panel the version opens is 260 units wide. A line is 1 unit thick. The side panel of the settings is 264 units wide and each of its entries 32 high. A page of the settings is at most 860 units wide, with 52 units at its sides, 24 in a window narrower than 900; its text sizes are those of design.2. A card has corners of 10 units, from which the others follow (design.10), and 22 units inside its edge.
 
 - Accept: the sizes measured in the drawn window equal these values
-- Rev: 6 — C21
+- Rev: 7 — C25
+- Was (rev 6): nothing said that the other roundings follow from that of a card
 - Was (rev 5): the status bar had 12 units of space between its left and right edges and what it shows
 - Was (rev 4): the heading of a page was 26 units high and its text 13
 - Was (rev 3): the sizes could not be set, and a card had corners of 12 units
@@ -57,27 +53,30 @@ These are the sizes until the person's interface file says otherwise. The title 
 
 ### design.4 — Readable contrast
 
-Every text colour has a contrast ratio of at least 4.5 to 1 against each area colour it is drawn on, computed by the formula of WCAG 2.2.
+Every text colour has a contrast ratio of at least 4.5 to 1 against each area colour it is drawn on, computed by the formula of WCAG 2.2. A shade counts as the colour that is seen where it lies.
 
-- Accept: a test computes the ratio for every text colour on ground, surface and card, for text primary on selected and for on danger on danger, and finds each at 4.5 or more
-- Rev: 2 — C6
+- Accept: a test computes the ratio for every text colour on ground, card and popup, for text primary on each of them under the shades of hover and selected, for text secondary on ground and card under the shade of hover, for text faint on ground and card under the shade of a control, and for on danger on danger, and finds each at 4.5 or more
+- Rev: 3 — C26
+- Was (rev 2): no shade but selected was computed
 
 ### design.5 — Patterns not used
 
-The interface draws no gradient, no shadow under a permanent bar, no coloured status bar and no rounded corner on an area that touches the edge of the window. In the main view no line and no change of colour separates the title strip, the content area and the status bar. A view that takes the content area over the main one, such as the settings, is set off from both strips by a thin line. A floating panel is set apart by the surface colour and a thin line around it.
+The interface draws no gradient, no shadow under a permanent bar, no coloured status bar and no rounded corner on an area that touches the edge of the window. In the main view no line and no change of colour separates the title strip, the content area and the status bar. A view that takes the content area over the main one, such as the settings, is set off from both strips by a thin line. A floating panel is set apart by the colour of a popup and a thin line around it.
 
 - Accept: a picture of the window shows none of these patterns
-- Rev: 4 — C15
+- Rev: 5 — C26
+- Was (rev 4): that colour was called surface
 - Was (rev 3): the lines stood in every state
 - Was (rev 2): no line separated the three areas
 - Was (rev 1): A separation is made by a thin line or by the next area colour.
 
 ### design.6 — Themes
 
-There are four themes: `Cronus`, the neutral one and the default, `Nord`, `Catppuccin` and `Gruvbox`. Each defines every name of design.1 in a dark and a light variant and keeps the contrast of design.4. The other three take their colours from their published palettes: Nord from Polar Night and Snow Storm, Catppuccin from Mocha and Latte, Gruvbox from its dark and light forms; where a colour of a palette misses the contrast, the nearest colour of the same palette that meets it is taken.
+There are four themes: `Cronus`, the neutral one and the default, `Nord`, `Catppuccin` and `Gruvbox`. Each defines every name of design.1 in a dark and a light variant, keeps the contrast of design.4 and orders its areas as design.11 says. The other three take their colours from their published palettes: Nord from Polar Night and Snow Storm, Catppuccin from Mocha and Latte, Gruvbox from its dark and light forms; where a colour of a palette misses the contrast, the nearest colour of the same palette that meets it is taken.
 
-- Accept: a test reads every name in both variants of every theme and finds the contrast of design.4 in each
-- Rev: 2 — C6
+- Accept: a test reads every name in both variants of every theme and finds the contrast of design.4 and the order of design.11 in each
+- Rev: 3 — C26
+- Was (rev 2): a theme was free in the order of its areas, and in the dark variant of Catppuccin a card was darker than the ground
 
 ### design.7 — Long lists
 
@@ -102,7 +101,33 @@ The title strip, the content area between the strips and the status bar have no 
 
 ### design.10 — Corners
 
-A rounded element that lies closer to the edge of a rounded container than that edge's radius is rounded by the radius less the distance, not below nothing, so that the two curves share a centre. An element farther inside keeps a rounding of its own.
+Roundings make three levels, and an element takes the level of its role:
 
-- Accept: in pictures of the real window every shaded row, picture and field close inside a rounded box is rounded less than the box, by the distance between them
-- Rev: 1 — C22
+| Level | Part of the rounding of a card | At 10 units | What takes it |
+| --- | --- | --- | --- |
+| block | whole | 10 | a card of a page and a floating panel that holds controls |
+| control | 0.6 | 6 | a button, a field, an entry of a side panel, a tile that is chosen, a menu and an open list |
+| detail | 0.3 | 3 | a row of a menu or of an open list, a picture in a tile |
+
+What stands inside a rounded element is always rounded less than it. Near its edge the inner rounding is the outer one less the distance between the edges, so that the two curves share a centre; where that would come out under the next level, it is the next level, half a detail being the one under a detail. Elements that stand side by side in one container have one rounding.
+
+- Accept: a test finds the rounding of what lies inside less than that of its container at every level and distance; in pictures of the real window every tile, row, picture, field and button inside a rounded box is rounded less than the box
+- Rev: 2 — C25
+- Was (rev 1): an element farther inside than the rounding of its container kept a rounding of its own, which could be that of the container
+
+### design.11 — Depth
+
+What lies on something else is told from it by a step of its colour from the ground towards the colour of the text, lighter in a dark variant and darker in a light one. No step goes the other way. The areas step first: ground, card, popup. The shades of controls are text primary thinned to a part of its strength, so that each is one step over whatever area it lies on:
+
+| Shade | Strength | Use |
+| --- | --- | --- |
+| control | 4 % | a field, a button or a tile at rest |
+| hover | 8 % | any control, entry or row under the pointer, or an entry that has the keyboard |
+| selected | 12 % | what is open or chosen among several |
+| selected with the keyboard | 16 % | the same while it has the keyboard |
+| line | 9 % | the edge of an area or a control, and a separator |
+
+An entry of a list and a button of the title strip have no shade at rest. What is chosen is always stronger than what the pointer is on.
+
+- Accept: a test finds ground, card and popup, and over each of them the four shades in the order of the table, each farther from the ground than the one before, in both variants of every theme; pictures of the real window show a field and a button a step away from the card they stand on
+- Rev: 1 — C26

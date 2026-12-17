@@ -103,7 +103,7 @@ fn logo(cx: &App) -> impl IntoElement {
                 .items_center()
                 .justify_center()
                 .size(px(theme::LOGO_SIZE))
-                .rounded(px(theme::panel_radius(cx)))
+                .rounded(px(theme::control_radius(cx)))
                 .bg(theme::logo_ground())
                 .text_size(px(theme::text_small(cx)))
                 .font_weight(FontWeight::BOLD)

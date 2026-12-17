@@ -14,8 +14,6 @@ The settings take the place of the content area; the title strip and the status 
 
 - Accept: with the settings open the main menu and the version can be used; after they are left by either way the main view is as before
 - Rev: 3 — C9
-- Was (rev 2): the settings took the whole window, with a strip of their own and neither the main menu nor the status bar
-- Was (rev 1): The settings page takes the place of the content area, under the heading `Settings`; the title strip and the status bar stay. It has a close button.
 
 ### settings.2 — Colour scheme
 

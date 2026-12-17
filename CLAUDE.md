@@ -35,7 +35,8 @@ Each layer nests inside the previous one, and plugins add to a layer in its own 
 
 - The building layer is visible in every state: a page, a dialog, a list or any other overlay stays between the title strip and the status bar. A view that takes the content area over the main one, such as the settings, is set off from them by lines; the main view has none.
 - The title strip, the content area and the status bar have no padding of their own. An element with a shade or an edge holds its text or symbol equally far from its sides; check this for every new element.
-- A rounded element that lies closer to the edge of a rounded container than its radius is rounded by that radius less the gap; check this wherever one rounded shape sits in another.
+- Roundings have three levels: a block such as a card takes the whole one, a control such as a field, a button or a tile 0.6 of it, and a detail such as a row of a menu 0.3. What stands inside a rounded element is always rounded less than it: by its radius less the gap near the edge, by the next level farther in.
+- Shades go one way, from the ground towards the text colour: ground, card, popup, and over any of them a control at rest, under the pointer, chosen. Nothing nested steps back towards the ground, and only `theme` and `palettes` write a colour.
 - A list that can outgrow its place scrolls with a visible scrollbar, and the controls that leave it or filter it stay fixed above it.
 
 ## How We Work
