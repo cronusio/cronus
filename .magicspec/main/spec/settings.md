@@ -46,18 +46,17 @@ The general section has a field that shows the chosen language. Pressing it open
 
 ### settings.6 — Sections
 
-The side panel lists the sections under their groups, after the way back and a search field: `Onboarding checklist`; under `Agents`: `Agent roster`, `Providers / ACP`, `Orchestration`, `Computer use`, `Voice`; under `Set up`: `General`, `Integrations`, `Process monitor`; under `Workflows`: `Git & source control`, `Task sources`, `Terminal`, `Quick commands`, `Scheduler`; under `Interface`: `Appearance`, `Input & editing`, `Notifications`. The open one is marked, and beside the panel is its page under its name. `General` holds the language and `Appearance` the colour scheme, the themes and the place of the strip of tabs (workspaces.8); every other page says that it is not built yet. The way back and the search stand still above the sections, which scroll (design.7), as the page does. The search field takes no text, and tells assistive technology so.
+The side panel lists the sections under their groups, after the way back and the search button (settings.9): `Onboarding checklist`; under `Agents`: `Agent roster`, `Providers / ACP`, `Orchestration`, `Computer use`, `Voice`; under `Set up`: `General`, `Integrations`, `Process monitor`; under `Workflows`: `Git & source control`, `Task sources`, `Terminal`, `Quick commands`, `Scheduler`; under `Interface`: `Appearance`, `Input & editing`, `Notifications`. The open one is marked, and beside the panel is its page under its name. `General` holds the language and `Appearance` the colour scheme, the themes and the place of the strip of tabs (workspaces.8); every other page says that it is not built yet. The way back and the search stand still above the sections, which scroll (design.7), as the page does.
 
 - Accept: each section can be opened by pointer and by keys and its page carries its name; the panel and the page lie inside the window at its smallest size
-- Rev: 5 — C30
+- Rev: 6 — C39
 
 ### settings.7 — Interface file
 
-The shape of the interface is set by hand in the file `interface.ron`, in the RON format, beside the kept choices on the device. Cronus writes it, with a comment on its keys, when there is none, and never writes over it. It sets: the rounding of corners (0 to 10), the font family, left empty for the one Cronus carries, and the size of ordinary text (11 to 16), the same two for code (10 to 20), the side of the side panel, its width and the limits of that width (180 to 600), the heights of the title strip (28 to 44) and of the status bar (20 to 36), the widest a page grows (560 to 1400), and the place of the strip of tabs (workspaces.8). A key left out keeps its default. A saved change is taken up within a second while Cronus runs. A value outside its range is brought inside it, a font that is not installed is not used, and a file that cannot be read leaves the values in force; each of these is said on the appearance page and in the log. That page shows where the file is, opens it in Notepad and shows it in its folder. Language, colour scheme and theme are not in the file.
+The shape of the interface is set by hand in the file `interface.ron`, in the RON format, beside the kept choices on the device. Cronus writes it, with every key as a comment, when there is none, and never writes over it; a key written in it takes the place of the value the program starts with (design.16). It sets: the rounding of corners (0 to 10), the font family, left empty for the one Cronus carries, and the size of ordinary text (11 to 16), the same two for code (10 to 20), the side of the side panel, its width and the limits of that width (180 to 600), the heights of the title strip (28 to 44) and of the status bar (20 to 36), the widest a page grows (560 to 1400), and the place of the strip of tabs (workspaces.8). A key left out keeps its default. A saved change is taken up within a second while Cronus runs. A value outside its range is brought inside it, a font that is not installed is not used, and a file that cannot be read leaves the values in force; each of these is said in the log. The settings do not show the file. Language, colour scheme and theme are not in the file.
 
-- Accept: a new installation has the file and it gives the defaults; a saved change of each key shows in the window without a restart; a broken file changes nothing and is reported with its place
-- Assumption: Notepad is the editor offered, Windows having no program for this kind of file — if wrong: the program the person chose for it is asked
-- Rev: 4 — C30
+- Accept: a new installation has the file and it changes nothing; a saved change of each key shows in the window without a restart; a broken file changes nothing and is reported in the log with its place; the appearance page shows no card for the file
+- Rev: 5 — C46
 
 ### settings.8 — Width of the side panel
 
@@ -65,3 +64,11 @@ The edge of the side panel that faces the page can be dragged to set its width, 
 
 - Accept: the panel follows the pointer at either side and stops at its limits; the width holds after a restart; a double click returns it
 - Rev: 1 — C8
+
+### settings.9 — Search
+
+The side panel holds, under the way back, a button with the sign of a search and the words `Search settings`, in the look of a field (design.11). Pressing it, or Enter or Space while the keyboard is on it, or the command `settings.search`, opens the palette over the page, looking in the settings (palette.1). With an empty field it lists every section, each followed by the cards of its page; a text finds a section or a card by its name in either language and by words that people use for it, in the way commands.7 finds a command. A row says the name; a card says, in text secondary, the section it stands on. Choosing a row closes the palette, opens the section and, for a card, scrolls the page to bring the card in sight, as near its top as the page can go. The command opens the settings first when they are closed. While the pointer is over the button, the combination of the command shows at its end on a cap for each key, `Ctrl` and `F` (design.15); with the pointer away the caps are not seen.
+
+- Accept: the button stands between the way back and the sections, and is a stop of the Tab key between them; `Ctrl+F` from the main view opens the settings and the palette, and pressed again closes the palette; `tabs` finds `Project tabs` and Enter brings the card in sight in the smallest window; `вкладки` and `tabs` both find it with Russian in use; `zzz` says `Nothing found`; Escape gives the keyboard back to the button; the caps of `Ctrl` and `F` are drawn side by side inside the end of the button only while the pointer is over it, and not when the keyboard is on it; pictures of the real window show the button at rest and under the pointer with its caps, the rows and the page after the choice, in both variants
+- Rev: 2 — C41
+- Assumption: `Ctrl+F` is the combination until the keys can depend on what the window shows, since it answers wherever the window is — if wrong: the editor, when it arrives, takes `Ctrl+F` and the search of the settings moves to another combination

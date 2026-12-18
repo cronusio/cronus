@@ -13,10 +13,22 @@ pub(crate) enum Workspace {
     Project(usize),
 }
 
+/// What a workspace is doing. Nothing runs yet, so it only says what the person last asked for.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum RunState {
+    Running,
+    Paused,
+    #[default]
+    Stopped,
+}
+
 #[derive(Debug, Default)]
 pub(crate) struct Workspaces {
     /// The folders of the open projects, in the order of their tabs.
     projects: Vec<PathBuf>,
+    /// What each project is doing, in the same order, and what the home workspace is doing.
+    states: Vec<RunState>,
+    home: RunState,
     shown: Workspace,
 }
 
@@ -27,6 +39,26 @@ impl Workspaces {
 
     pub(crate) fn shown(&self) -> Workspace {
         self.shown
+    }
+
+    /// What a workspace is doing; a workspace that is not there is stopped.
+    pub(crate) fn run_state(&self, workspace: Workspace) -> RunState {
+        match workspace {
+            Workspace::Home => self.home,
+            Workspace::Project(at) => self.states.get(at).copied().unwrap_or_default(),
+        }
+    }
+
+    /// Says what a workspace is doing; one that is not there changes nothing.
+    pub(crate) fn set_run_state(&mut self, workspace: Workspace, state: RunState) {
+        match workspace {
+            Workspace::Home => self.home = state,
+            Workspace::Project(at) => {
+                if let Some(slot) = self.states.get_mut(at) {
+                    *slot = state;
+                }
+            }
+        }
     }
 
     /// Shows a workspace; one that is not there changes nothing.
@@ -48,6 +80,7 @@ impl Workspaces {
             .position(|open| *open == folder)
             .unwrap_or_else(|| {
                 self.projects.push(folder);
+                self.states.push(RunState::default());
                 self.projects.len() - 1
             });
         self.shown = Workspace::Project(at);
@@ -60,23 +93,13 @@ impl Workspaces {
             return;
         }
         self.projects.remove(at);
+        self.states.remove(at);
         if let Workspace::Project(shown) = self.shown {
             let left = if shown > at { shown - 1 } else { shown };
             self.shown = match self.projects.len().checked_sub(1) {
                 Some(last) => Workspace::Project(left.min(last)),
                 None => Workspace::Home,
             };
-        }
-    }
-
-    /// Closes every project but this one, which is then shown unless the home workspace is.
-    pub(crate) fn close_others(&mut self, at: usize) {
-        if at >= self.projects.len() {
-            return;
-        }
-        self.projects = vec![self.projects.swap_remove(at)];
-        if self.shown != Workspace::Home {
-            self.shown = Workspace::Project(0);
         }
     }
 
@@ -112,7 +135,7 @@ fn folder_name(folder: &Path) -> String {
 mod tests {
     use std::path::PathBuf;
 
-    use super::{Workspace, Workspaces};
+    use super::{RunState, Workspace, Workspaces};
 
     fn open(folders: &[&str]) -> Workspaces {
         let mut workspaces = Workspaces::default();
@@ -174,17 +197,41 @@ mod tests {
     }
 
     #[test]
-    fn closing_the_others_leaves_one() {
+    fn each_workspace_keeps_what_it_was_asked_to_do() {
         let mut workspaces = open(&["c:/a", "c:/b", "c:/c"]);
+        assert_eq!(workspaces.run_state(Workspace::Home), RunState::Stopped);
 
-        workspaces.close_others(1);
-        assert_eq!(workspaces.projects(), [PathBuf::from("c:/b")]);
-        assert_eq!(workspaces.shown(), Workspace::Project(0));
+        workspaces.set_run_state(Workspace::Project(1), RunState::Running);
+        workspaces.set_run_state(Workspace::Project(2), RunState::Paused);
+        workspaces.set_run_state(Workspace::Home, RunState::Running);
+        // One that is not there changes nothing.
+        workspaces.set_run_state(Workspace::Project(9), RunState::Running);
 
-        workspaces.open(PathBuf::from("c:/d"));
-        workspaces.show(Workspace::Home);
-        workspaces.close_others(0);
-        assert_eq!(workspaces.shown(), Workspace::Home);
+        assert_eq!(
+            workspaces.run_state(Workspace::Project(0)),
+            RunState::Stopped
+        );
+        assert_eq!(
+            workspaces.run_state(Workspace::Project(9)),
+            RunState::Stopped
+        );
+        // Closing a project takes its state and leaves the others with theirs.
+        workspaces.close(0);
+        assert_eq!(
+            workspaces.run_state(Workspace::Project(0)),
+            RunState::Running
+        );
+        assert_eq!(
+            workspaces.run_state(Workspace::Project(1)),
+            RunState::Paused
+        );
+        assert_eq!(workspaces.run_state(Workspace::Home), RunState::Running);
+        // A folder opened again starts stopped.
+        workspaces.open(PathBuf::from("c:/a"));
+        assert_eq!(
+            workspaces.run_state(Workspace::Project(2)),
+            RunState::Stopped
+        );
     }
 
     #[test]

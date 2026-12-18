@@ -2,19 +2,19 @@
 
 ## Interface
 
-Modules `crate::theme` (the sizes and the colours in use), `crate::palettes` (the colours of every theme), `crate::fonts` (the fonts carried), `crate::scroll` (long lists) and `crate::kit` (what is taken from GPUI Kit) in `crates/cronus-desktop`. They hold constants and functions without state, all `pub(crate)`.
+Modules `crate::theme` (the sizes and the colours in use), `crate::palettes` (the colours of every theme), `crate::fonts` (the fonts carried), `crate::scroll` (long lists), `crate::style` (the style table as constants) and `crate::kit` (what is taken from GPUI Kit) in `crates/cronus-desktop`. They hold constants and functions without state, all `pub(crate)`.
 
 ## Units
 
 ### design.b1 — Theme values
 
-`theme::Palette` is a plain struct of `gpui::Rgba` fields, one for each name of the table, and `theme::palette(cx)` gives the one in use, of the chosen theme, dark or light as the colour scheme says. Sizes are `f32` constants in logical pixels in `theme`, and those the interface file sets are functions there that answer for the running application; a size or colour is added when the first element needs it. The sizes of text other than ordinary follow the size of ordinary text. No module but these two writes a colour, and none but `theme` a text size or a size of the strips; the size of the window belongs to `shell`. `even_padding(height, text)` gives the space at the sides of an element of that height with a line of text of that size, as much as its capitals leave above and below; the version item, the drop-down and the buttons of a card take it. `block_radius`, `control_radius` and `detail_radius` are the three levels of rounding, parts of the one the interface file sets, and `radius_inside(outer, gap, cx)` gives the rounding of an element that lies that far inside a container of that rounding: the difference, but never under the next level. The picture of a window in its tile takes it, and so does the shade of a row of the menu and of the drop-down. `palettes` builds the shades and the line of a `Palette` from its text colour and one strength for each.
+`theme::Palette` is a plain struct of `gpui::Rgba` fields, one for each name of the table, and `theme::palette(cx)` gives the one in use, of the chosen theme, dark or light as the colour scheme says. Sizes are `f32` constants in logical pixels, written in the style table (design.b8) and read through `theme`, and those the interface file sets are functions in `theme` that answer for the running application; a size or colour is added when the first element needs it. The sizes of text other than ordinary follow the size of ordinary text. No module but these two writes a colour, and none but `theme` a text size or a size of the strips; the size of the window belongs to `shell`. `even_padding(height, text)` gives the space at the sides of an element of that height with a line of text of that size, as much as its capitals leave above and below; the version item, the drop-down and the buttons of a card take it. `block_radius`, `control_radius` and `detail_radius` are the three levels of rounding, parts of the one the interface file sets, and `radius_inside(outer, gap, cx)` gives the rounding of an element that lies that far inside a container of that rounding: the difference, but never under the next level. The picture of a window in its tile takes it, and so does the shade of a row of the menu and of the drop-down. `palettes` builds the shades and the line of a `Palette` from its text colour and one strength for each.
 
 - Defines: Palette, palette, title_strip_height, WINDOW_BUTTON_WIDTH, status_bar_height, SPACE_WIDE, even_padding, block_radius, control_radius, detail_radius, radius_inside, text_small, text_status, text_code
 - Visibility: interface
 - Realizes: design.1, design.2, design.3, design.5, design.9, design.10, design.11
 - Accept: compiles; a unit test compares each value of both variants of `Cronus` with the table, and a search of the other modules for `rgb(` and `rgba(` finds nothing
-- Rev: 12 — C26
+- Rev: 13 — C46
 
 ### design.b2 — Contrast check
 
@@ -58,13 +58,13 @@ A test-only function in the test module of `palettes.rs` computes the WCAG contr
 
 ### design.b6 — GPUI Kit
 
-`crate::kit` is the one module that names GPUI Kit. It sets the library up before the first window opens, gives it the pictures its controls are drawn with, and dresses what is taken from it: the scroll bar, shown always, the surface of a popup and the symbols. The drop-down `Select`, which lists any set that implements `Choice` and writes the chosen one, and the menu `Menu`, made of groups of rows, are the module's own on that surface: they draw their rows in one place, and handle their keys and the pointer, because the rows of the library are rounded like the list around them. The sizes of the lists grow with the text and are whole numbers; the drop-down opens under its field, or over it where the status bar is in the way, and a list of the menu that would reach the status bar stands higher. `running` is a name that may not fit: an element of the module's own, since the library has none. At rest it is a text cut with `…`; while its hitbox is under the pointer it paints the whole line shifted inside its bounds and asks for the next frame, by whole pixels. `language::fitting` is the same with the mark the tests find a text by. `Tabs` is the tabs, side by side or one under another, with a menu in each tab that stays inside an area (workspaces.b3). `Finder` is a field over a list of what its text finds, made of the library's own (palette.b2). The theme of the library takes the colours, roundings and fonts in use whenever the appearance or the interface file changes.
+`crate::kit` is the one module that names GPUI Kit. It sets the library up before the first window opens, gives it the pictures its controls are drawn with, and dresses what is taken from it: the scroll bar, shown always, the surface of a popup and the symbols. The drop-down `Select`, which lists any set that implements `Choice` and writes the chosen one, and the menu `Menu`, made of groups of rows, are the module's own on that surface: they draw their rows in one place, and handle their keys and the pointer, because the rows of the library are rounded like the list around them. The sizes of the lists grow with the text and are whole numbers; the drop-down opens under its field, or over it where the status bar is in the way, and a list of the menu that would reach the status bar stands higher. `running` is a name that may not fit: an element of the module's own, since the library has none. At rest it is a text cut with `…`; while its hitbox is under the pointer it paints the whole line shifted inside its bounds and asks for the next frame, by whole pixels. `language::fitting` is the same with the mark the tests find a text by. `Tabs` is the tabs, side by side or one under another, with a menu in each tab that stays inside an area (workspaces.b3). `tip` is the tip GPUI shows once the pointer has rested on an element, drawn by the library's `Tooltip` with the combination it finds from an action; `Tipped` lays one over a button, off while its menu is open. The library's own tip of a button is not used: its root view is not in the window. `Finder` is a field over a list of what its text finds, made of the library's own (palette.b2). `Keycaps` draws the keys that a window has bound to an action as the library's `Kbd` with a label, one for each key, outlined, with no fill and in the size of `theme::text_keycap`; it reads the binding of the window, so it shows only keys that work, splits what the library writes, such as `Ctrl+F`, at its plus signs, and can keep itself out of sight, its place held, until the pointer is over a named group of the control it stands in. `init` tells the library to read from left to right, which it would otherwise decide by the language of the system. The theme of the library takes the colours, roundings and fonts in use whenever the appearance or the interface file changes.
 
-- Defines: Select, Choice, Menu, Group, Row, Finder, running
+- Defines: Select, Choice, Menu, Group, Row, Finder, running, tip, Tipped, Keycaps
 - Visibility: interface
-- Realizes: design.2, design.3, design.7, design.10, design.12
+- Realizes: design.2, design.3, design.7, design.10, design.12, design.13, design.14, design.15
 - Accept: a search of the other modules for `gpui_kit` finds nothing; a `#[gpui::test]` finds the colours of each variant in the theme of the library; pictures of the real window show the bar, the list and the menu in the colours and sizes of the theme
-- Rev: 11 — C36
+- Rev: 14 — C41
 
 ### design.b7 — Symbols
 
@@ -75,3 +75,13 @@ A test-only function in the test module of `palettes.rs` computes the WCAG contr
 - Realizes: design.8
 - Accept: a `#[gpui::test]` finds the box of a symbol as high as its size; a picture of the real window shows the symbols of the title strip in its middle
 - Rev: 1 — C18
+
+### design.b8 — The style table
+
+`style.ron` in `crates/cronus-desktop/src` is a RON map of names to numbers, with `//` notes above the names. `build.rs` reads it with `ron` as a value, takes the note lines before each name as its documentation, and writes `style.rs` into the output folder with one `pub(crate) const NAME: f32` for each name, the name in capitals; it asks cargo to run again when the table changes, and fails with `src/style.ron:` and the reason for a table that is not a map, a name that does not stand alone on its line or a value that is not a number. `crate::style` includes that file, `crate::theme` re-exports it, so the layout reads `theme::CARD_PADDING`, and `Interface::DEFAULT` takes from it the values the interface file may override.
+
+- Defines: style
+- Visibility: internal
+- Realizes: design.16
+- Accept: a unit test finds `Interface::DEFAULT` inside its ranges; a build after a changed number carries it and one after a word for a number stops with the line
+- Rev: 1 — C46

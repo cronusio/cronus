@@ -9,6 +9,7 @@ use gpui::{
 };
 
 use crate::icons::icon;
+use crate::kit::tip;
 use crate::language::{Text, text};
 use crate::main_menu::MainMenu;
 use crate::theme;
@@ -72,6 +73,7 @@ impl WindowButton {
             .debug_selector(move || self.name().into())
             .role(Role::Button)
             .aria_label(text(cx, self.label()))
+            .tooltip(tip(text(cx, self.label()), None))
             .window_control_area(self.area())
             .flex()
             .flex_none()
@@ -128,6 +130,7 @@ fn history_button(
         .role(Role::Button)
         .aria_label(text(cx, label))
         .aria_description(text(cx, Text::HistoryNotBuilt))
+        .tooltip(tip(text(cx, label), None))
         .flex()
         .flex_none()
         .items_center()

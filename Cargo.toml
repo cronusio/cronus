@@ -11,6 +11,7 @@ publish = false
 
 [workspace.dependencies]
 cronus-commands = { path = "crates/cronus-commands" }
+embed-resource = "3.0.12"
 gpui = "0.3.0"
 gpui-devtools = "0.8.0"
 gpui-kit = { version = "1.0.0", default-features = false, features = [

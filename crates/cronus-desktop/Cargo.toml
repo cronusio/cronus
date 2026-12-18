@@ -25,6 +25,10 @@ tracing.workspace = true
 tracing-subscriber.workspace = true
 ureq.workspace = true
 
+[build-dependencies]
+embed-resource.workspace = true
+ron.workspace = true
+
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
 

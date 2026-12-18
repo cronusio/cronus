@@ -14,7 +14,7 @@ use crate::commands::{
     self, APP_EXIT, PALETTE_OPEN, PROJECT_ADD, Run, SETTINGS_OPEN, WINDOW_TOGGLE_FULL_SCREEN,
 };
 use crate::icons::icon;
-use crate::kit::{Group, Menu, Row};
+use crate::kit::{Group, Menu, Row, tip};
 use crate::language::{Text, text, title};
 use crate::theme;
 
@@ -224,6 +224,7 @@ impl Render for MainMenu {
                     .track_focus(&self.button)
                     .role(Role::Button)
                     .aria_label(text(cx, Text::MainMenu))
+                    .tooltip(tip(text(cx, Text::MainMenu), None))
                     .aria_expanded(self.menu.is_some())
                     .flex()
                     .items_center()

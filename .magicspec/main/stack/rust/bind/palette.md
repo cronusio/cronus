@@ -8,13 +8,13 @@ Module `crate::palette` in `crates/cronus-desktop`. `palettes.rs`, with an `s`, 
 
 ### palette.b1 — The palette in the window
 
-`Shell` holds an `Option<Entity<CommandPalette>>` and draws it inside the content area, over the page, so that it cannot cover the strips. It is made anew at every opening, which is what empties the field, and keeps the `FocusHandle` that had the focus before. `commands::run` closes it, gives the focus back and only then calls the handler, whether the command was asked for by a row or by its keys. A layer over the whole window behind it takes a press outside.
+`Shell` holds an `Option<Entity<CommandPalette>>` and draws it inside the content area, over the page, so that it cannot cover the strips. It is made anew at every opening, which is what empties the field, and keeps the `FocusHandle` that had the focus before. `commands::run` closes it, gives the focus back and only then calls the handler, whether the command was asked for by a row or by its keys. It is made with a `Scope`, the commands, the settings or the shown project, whose list is empty for now; `commands::run` stops after closing the palette when the command asked for opens the same scope, and goes on when it opens the other. In the settings its rows ask for `GoTo` (settings.b9). A layer over the whole window behind it takes a press outside.
 
 - Defines: CommandPalette
 - Visibility: interface
 - Realizes: palette.1, palette.2, palette.3, palette.4
 - Accept: `#[gpui::test]`s open it over the main view, the settings and the open menu, close it in each way, run a command by Enter and by a press, and find the focus where it was; its box lies between the strips at the smallest size
-- Rev: 1 — C28
+- Rev: 3 — C46
 
 ### palette.b2 — The field and the list
 

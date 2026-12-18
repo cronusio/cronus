@@ -24,19 +24,19 @@ A command declares its name (commands.3), its title in each language of the prod
 
 ### commands.3 — Names
 
-The name of a command is what it acts on and what it does, joined by a full stop, as in `settings.open`. Each half is made of the letters a to z, the digits 0 to 9 and the hyphen, begins with a letter and does not end with a hyphen. A name is the same in every language, belongs to one command and is not shown to the person in place of the title. Cronus declares `settings.open`, `project.add`, `app.exit`, `palette.open` and `window.toggle-full-screen`.
+The name of a command is what it acts on and what it does, joined by a full stop, as in `settings.open`. Each half is made of the letters a to z, the digits 0 to 9 and the hyphen, begins with a letter and does not end with a hyphen. A name is the same in every language, belongs to one command and is not shown to the person in place of the title. Cronus declares `settings.open`, `project.add`, `app.exit`, `palette.open`, `settings.search` and `window.toggle-full-screen`.
 
-- Accept: the five names are in the list of a started product; `Settings.open`, `settings`, `settings.open.now`, `settings.`, `1st.open` and `settings.open-` are refused as names
-- Rev: 3 — C29
+- Accept: the six names are in the list of a started product; `Settings.open`, `settings`, `settings.open.now`, `settings.`, `1st.open` and `settings.open-` are refused as names
+- Rev: 4 — C39
 - Assumption: names may change freely until the first published release — if wrong: an old name goes on being answered beside the new one from now on
 
 ### commands.4 — What a command changes and reaches
 
 A command declares the farthest that it changes: `nothing`, it only tells; `view`, what the window shows now; `kept`, something that stays after the command and can be set back; `final`, something that cannot be taken back, or the end of work that runs. It declares what it reaches: `device`, or `outside` when it sends anything off the device. Who offers or runs a command for the person can then decide by the declaration and not by its name.
 
-- Accept: `settings.open`, `palette.open` and `window.toggle-full-screen` are declared `view`, `project.add` `kept` and `app.exit` `final`, all five reach the `device`
-- Rev: 4 — C31
-- Was (rev 3): `project.add` is declared `view`, because what it opens does not outlast the program
+- Accept: `settings.open`, `settings.search`, `project.search`, `palette.open` and `window.toggle-full-screen` are declared `view`, `project.add` `kept` and `app.exit` `final`, all seven reach the `device`
+- Rev: 5 — C39
+- Was (rev 4): there were five commands
 
 ### commands.5 — Joining the list
 

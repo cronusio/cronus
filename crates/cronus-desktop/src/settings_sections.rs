@@ -49,6 +49,29 @@ impl Section {
         }
     }
 
+    /// What the settings search calls the section.
+    pub(crate) fn id(self) -> &'static str {
+        match self {
+            Self::Onboarding => "section.onboarding",
+            Self::AgentRoster => "section.agent-roster",
+            Self::Providers => "section.providers",
+            Self::Orchestration => "section.orchestration",
+            Self::ComputerUse => "section.computer-use",
+            Self::Voice => "section.voice",
+            Self::General => "section.general",
+            Self::Integrations => "section.integrations",
+            Self::ProcessMonitor => "section.process-monitor",
+            Self::SourceControl => "section.source-control",
+            Self::TaskSources => "section.task-sources",
+            Self::Terminal => "section.terminal",
+            Self::QuickCommands => "section.quick-commands",
+            Self::Scheduler => "section.scheduler",
+            Self::Appearance => "section.appearance",
+            Self::InputEditing => "section.input-editing",
+            Self::Notifications => "section.notifications",
+        }
+    }
+
     /// The symbol of the section in the Windows icon fonts.
     pub(crate) fn glyph(self) -> &'static str {
         match self {

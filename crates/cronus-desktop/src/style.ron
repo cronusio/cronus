@@ -1,0 +1,115 @@
+// The style of Cronus: the sizes and spaces of its layout, in units, one unit being one dot of the
+// screen at 100 % display scaling. Change a number and build: the program is made with the new
+// value, and a name that is missing or not a number stops the build. Colours are in `palettes.rs`.
+//
+// A person can still override the first group in the interface file of the application; what is
+// written here is what the program starts with.
+(
+    // ---- What the interface file of the application can override.
+
+    // Rounding of the corners of cards and panels: 0 is square, 10 is the roundest. Fields, buttons,
+    // menus and whatever stands inside them follow it and are rounded less.
+    corner_radius: 10,
+    // Size of ordinary text. Headings and small text follow it.
+    text_size: 13,
+    // Size of code, paths and whatever else is read character by character.
+    code_size: 12,
+    // The width a side panel starts with, and the narrowest and widest it can be.
+    panel_width: 264,
+    panel_min_width: 220,
+    panel_max_width: 420,
+    // Height of the title strip and of the status bar.
+    title_height: 32,
+    status_height: 26,
+    // The widest the column of a page grows.
+    page_max_width: 860,
+
+    // ---- Window and strips.
+    // Width of each of the minimize, maximize and close buttons.
+    window_button_width: 46,
+    // Size of the symbol on a window button, as Windows draws its own.
+    window_button_glyph: 10,
+    // Width and height of the logo.
+    logo_size: 18,
+    // Size of the symbol on a button of the title strip.
+    strip_glyph: 12,
+
+    // ---- Spaces.
+    // Space between the parts of a panel, a card, a row and a page.
+    space_wide: 12,
+    // Space between the parts of a small box, and between such boxes in a row.
+    space: 6,
+    // Space between the entries of a side panel.
+    list_gap: 2,
+    // Space between the edge of a floating panel and its entries.
+    panel_padding: 4,
+    // Space between the left edge of the strip of tabs and what it holds.
+    tabs_inset: 4,
+    // Space between the caps of keys.
+    keycap_gap: 3,
+    // Thickness of a line.
+    line_thickness: 1,
+
+    // ---- Lists and scroll bars.
+    // Width of the bar that says how far a list is scrolled.
+    scrollbar_width: 6,
+    // Its thumb is never shorter than this.
+    scrollbar_shortest_thumb: 24,
+    // Width of the strip along the edge of a side panel that is dragged.
+    resize_grip: 6,
+
+    // ---- Side panel.
+    // Height of an entry of a side panel.
+    side_entry_height: 32,
+    // Size of the symbol beside such an entry.
+    side_glyph: 14,
+    // Width and height of the picture of a project at the head of its side panel.
+    project_picture: 32,
+    // Width and height of a button standing alone in the foot of a side panel.
+    foot_button: 26,
+    // Width and height of a button of the player in that foot, and the space between a group of
+    // them and its edge.
+    player_button_width: 24,
+    player_button_height: 20,
+    player_padding: 2,
+
+    // ---- Pages and cards.
+    // Space between a page and the side edges of its place.
+    page_padding: 52,
+    // The same in a window too narrow to spend that much.
+    page_padding_narrow: 24,
+    // A window narrower than this counts as narrow.
+    narrow_window: 900,
+    // Space above the heading of a page.
+    page_top: 40,
+    // Space between the edge of a card and what it holds.
+    card_padding: 22,
+    // Height of the small picture of a window on the choice of a colour scheme.
+    preview_height: 64,
+    // Thickness of a bar in that picture that stands for a line of text.
+    preview_bar: 4,
+    // Width of a field that opens a list, and of the list.
+    select_width: 220,
+
+    // ---- Menus and panels.
+    // Height of an entry of a menu.
+    menu_entry_height: 28,
+    // Width of the main menu.
+    menu_width: 200,
+    // Width of a list that opens beside the main menu.
+    submenu_width: 220,
+    // Width of the panel the version opens.
+    version_panel_width: 260,
+
+    // ---- Command palette.
+    // Width of the command palette.
+    palette_width: 600,
+    // How far under the title strip it stands, as a part of the height between the strips.
+    palette_drop: 0.125,
+    // Height of its field.
+    palette_field_height: 40,
+    // Height of one of its rows.
+    palette_row_height: 32,
+    // The most rows in sight at once.
+    palette_rows: 10,
+)

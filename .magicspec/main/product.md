@@ -10,7 +10,7 @@ This version holds the first visible part of the base: the main window with its 
 
 - P1 In (must): open one main window that looks like Cronus and closes cleanly → shell, design
 - P2 In (must): show a status bar along the bottom of the main window, with the version of the product → shell, design (rev 2, C1)
-- P3 Out: in this version a project is only a tab: its workspace is empty and shows no files, and there are no plugins (rev 3, C29)
+- P3 Out: in this version the workspace of a project holds its side panel with the name of the project and nothing more: it shows no files, and there are no plugins (rev 4, C45)
 - P4 Out: in the first stage the product runs on no operating system other than Windows
 - P10 In (must): the window draws its own title strip with the logo, the main menu, back and forward, and the window buttons → shell, design (rev 1, C1)
 - P11 In (must): choose a light, dark or system colour scheme and a theme in the application settings → settings, design (rev 3, C6)
@@ -24,6 +24,8 @@ This version holds the first visible part of the base: the main window with its 
 - P21 In (must): place the strip of tabs at the top, the bottom, the left or the right, in the application settings and by a key of the interface file → workspaces, settings (rev 1, C30)
 - P22 In (must): find the open projects again after a restart → workspaces, commands (rev 1, C31)
 - P23 In (should): give a project a picture of one's own → workspaces (rev 1, C32)
+- P24 In (should): see the mark of Cronus on its button in the taskbar, in the list of windows and on its file → shell (rev 1, C42)
+- P25 In (must): see which project one is in, in a side panel that later leads to its features, search in it and see what it will lead to; the home workspace is a project of the system and has the same panel → workspaces (rev 3, C47)
 
 ## Glossary
 

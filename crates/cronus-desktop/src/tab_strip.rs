@@ -15,11 +15,11 @@ use gpui::{
 use crate::commands::{PROJECT_ADD, Run};
 use crate::icons::icon;
 use crate::interface::{self, TabsPlace};
-use crate::kit::{self, Adds, Pinned, Pressed, TabAction, Tabs};
+use crate::kit::{self, Adds, Pinned, Pressed, Sign, TabAction, Tabs};
 use crate::language::{Text, text, title};
 use crate::scroll::Scrolling;
 use crate::theme;
-use crate::workspaces::{Workspace, Workspaces};
+use crate::workspaces::{RunState, Workspace, Workspaces};
 
 pub(crate) struct TabStrip {
     workspaces: Workspaces,
@@ -46,6 +46,17 @@ impl TabStrip {
             drawn: Cell::default(),
             closed: 0,
         }
+    }
+
+    /// The open workspaces and the one that is shown.
+    pub(crate) fn workspaces(&self) -> &Workspaces {
+        &self.workspaces
+    }
+
+    /// Says what the shown workspace is doing.
+    pub(crate) fn set_run_state(&mut self, state: RunState, cx: &mut Context<Self>) {
+        let shown = self.workspaces.shown();
+        self.change(cx, |workspaces| workspaces.set_run_state(shown, state));
     }
 
     /// Opens the projects of these folders and shows the last of them.
@@ -119,14 +130,21 @@ impl TabStrip {
             ),
             TabAction::Separator,
             item(Text::CloseProject, changes(Workspaces::close)),
-            item(
-                Text::CloseOtherProjects,
-                (self.workspaces.projects().len() > 1)
-                    .then(|| changes(Workspaces::close_others))
-                    .flatten(),
-            ),
         ]
     }
+}
+
+/// What the tab of a workspace shows of what it was asked to do: nothing while it is stopped.
+fn sign_of(state: RunState, cx: &App) -> Option<Sign> {
+    let (symbol, name) = match state {
+        RunState::Running => ("\u{e768}", Text::ProjectRunning),
+        RunState::Paused => ("\u{e769}", Text::ProjectPaused),
+        RunState::Stopped => return None,
+    };
+    Some(Sign {
+        symbol,
+        name: text(cx, name).into(),
+    })
 }
 
 /// The window between the title strip and the status bar.
@@ -154,6 +172,9 @@ impl Render for TabStrip {
         let names: Vec<SharedString> = (0..self.workspaces.projects().len())
             .map(|at| self.workspaces.name(at).into())
             .collect();
+        let signs = (0..names.len())
+            .map(|at| sign_of(self.workspaces.run_state(Workspace::Project(at)), cx))
+            .collect();
         let (taking, asked) = (cx.weak_entity(), cx.weak_entity());
 
         let tabs = Tabs {
@@ -161,8 +182,10 @@ impl Render for TabStrip {
             pinned: Pinned {
                 name: text(cx, Text::HomeWorkspace).into(),
                 picture: icon("\u{e80f}", theme::SIDE_GLYPH, cx).into_any_element(),
+                sign: sign_of(self.workspaces.run_state(Workspace::Home), cx),
             },
             names,
+            signs,
             shown: match self.workspaces.shown() {
                 Workspace::Home => None,
                 Workspace::Project(at) => Some(at),
@@ -187,6 +210,7 @@ impl Render for TabStrip {
             area: content_area(window, cx),
             adds: Adds {
                 name: title(cx, PROJECT_ADD.title).into(),
+                keys_of: Some(Box::new(Run::new(PROJECT_ADD.name))),
                 pressed: Rc::new(|window, cx| {
                     window.dispatch_action(Box::new(Run::new(PROJECT_ADD.name)), cx);
                 }),
@@ -211,6 +235,7 @@ impl Render for TabStrip {
 #[cfg(test)]
 mod tests {
     use std::path::PathBuf;
+    use std::time::Duration;
 
     use gpui::{
         Bounds, KeyUpEvent, Keystroke, Modifiers, Pixels, ScrollDelta, ScrollEvent, TestAppContext,
@@ -221,6 +246,7 @@ mod tests {
     use crate::commands::{self, PALETTE_OPEN, Run, SETTINGS_OPEN};
     use crate::interface::{self, TabsPlace};
     use crate::shell::Shell;
+    use crate::theme;
     use crate::workspaces::Workspace;
     use crate::{kit, shortcuts};
 
@@ -297,7 +323,11 @@ mod tests {
         assert_eq!(strip.origin, point(px(0.0), px(32.0)));
         assert_eq!(strip.size.width, px(1280.0));
         let home = window.debug_bounds("tab-pinned").unwrap();
-        assert_eq!(home.origin, strip.origin);
+        // The home tab starts a little in from the left edge, and at the top of the strip.
+        assert_eq!(
+            home.origin,
+            strip.origin + point(px(theme::TABS_INSET), px(0.0))
+        );
         assert!(!shown(window, "tab-menu-0"));
     }
 
@@ -356,8 +386,8 @@ mod tests {
         assert!(!shown(window, "tab-one"));
         assert!(shown(window, "tab-two") && shown(window, "tab-three"));
 
-        click(window, "tab-menu-1");
-        window.simulate_keystrokes("down down down down enter");
+        click(window, "tab-menu-0");
+        window.simulate_keystrokes("down down down enter");
         assert!(!shown(window, "tab-two"));
         assert!(shown(window, "tab-three") && shown(window, "tab-pinned"));
     }
@@ -416,7 +446,7 @@ mod tests {
         let strip = window.debug_bounds("tab-strip").unwrap();
         let home = window.debug_bounds("tab-pinned").unwrap();
         let button = window.debug_bounds("tab-add").unwrap();
-        assert_eq!(home.left(), strip.left());
+        assert_eq!(home.left(), strip.left() + px(theme::TABS_INSET));
         assert!(button.right() <= strip.right());
 
         window.simulate_event(ScrollEvent {
@@ -438,6 +468,30 @@ mod tests {
 
     fn bounds(window: &mut VisualTestContext, part: &'static str) -> Bounds<Pixels> {
         window.debug_bounds(part).unwrap()
+    }
+
+    #[gpui::test]
+    fn the_strip_keeps_a_little_room_at_its_left_edge(cx: &mut TestAppContext) {
+        let window = window(cx);
+        add(window, &["c:/work/cronus"]);
+
+        for side in TabsPlace::ALL {
+            place(window, side);
+
+            let strip = bounds(window, "tab-strip");
+            let home = bounds(window, "tab-pinned");
+            // The line of a column on the right stands before its tabs.
+            let line = if matches!(side, TabsPlace::Right) {
+                px(theme::LINE_THICKNESS)
+            } else {
+                px(0.0)
+            };
+            assert_eq!(
+                home.left() - strip.left(),
+                line + px(theme::TABS_INSET),
+                "{side:?}"
+            );
+        }
     }
 
     #[gpui::test]
@@ -658,5 +712,51 @@ mod tests {
                 assert!(!window.update(|_, cx| kit::is_menu_open(cx)), "{side:?}");
             }
         }
+    }
+
+    /// Whether the pointer at rest on the part brings up a tip beside it.
+    fn tipped(window: &mut VisualTestContext, part: &'static str) -> bool {
+        let settle = |window: &mut VisualTestContext| {
+            window.executor().advance_clock(Duration::from_secs(1));
+            window.update(|window, _| window.refresh());
+            window.run_until_parked();
+        };
+        let (away, on) = (
+            point(px(640.0), px(500.0)),
+            window.debug_bounds(part).unwrap().center(),
+        );
+        window.simulate_mouse_move(away, None, Modifiers::default());
+        settle(window);
+        let before = window.update(|window, _| window.painted_quads());
+
+        window.simulate_mouse_move(on, None, Modifiers::default());
+        settle(window);
+        let after = window.update(|window, _| window.painted_quads());
+        let brought = after
+            .iter()
+            .any(|quad| !before.iter().any(|drawn| drawn.bounds == quad.bounds));
+
+        window.simulate_mouse_move(away, None, Modifiers::default());
+        settle(window);
+        brought
+    }
+
+    #[gpui::test]
+    fn a_button_with_no_words_shows_a_tip_at_rest(cx: &mut TestAppContext) {
+        let window = window(cx);
+        add(window, &MANY);
+
+        for part in [
+            "menu-button",
+            "Back",
+            "Forward",
+            "tab-add",
+            "tab-menu-13",
+            "tab-list",
+        ] {
+            assert!(tipped(window, part), "{part}");
+        }
+        // The tab has words: no tip over it.
+        assert!(!tipped(window, "tab-pinned"));
     }
 }

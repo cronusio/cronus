@@ -1,0 +1,2 @@
+// The window takes the icon whose number is 1 from the executable.
+1 ICON "assets/icon.ico"

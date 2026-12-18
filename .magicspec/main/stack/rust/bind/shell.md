@@ -43,12 +43,13 @@ panic = "deny"
 
 ### shell.b2 — Logging
 
-`logging::init()` installs a `tracing_subscriber::fmt` subscriber that writes to the standard error stream at level `INFO` and above; its default `tracing-log` feature also carries the records GPUI writes through `log`. It then sets a panic hook that logs the text of `panic_report(message: &str, place: &str) -> String` with `tracing::error!`, because GPUI 0.3.0 panics on Windows when graphics cannot be initialised, before any window is requested.
+`logging::init()` installs a `tracing_subscriber` registry with one `fmt` layer that writes to the standard error stream, behind a filter of its own: it lets through `INFO` and above, and asks of each event its target and its message, leaving out those on a short list of the three reports of shell.16. The default `tracing-log` feature of the library carries the records GPUI writes through `log`, and for those the real target is in the field `log.target`, which the filter reads before the target of the event. An entry of the list names a target and the words that all stand in the message. The filter replaces the level and the target filters that `fmt()` had, so that no crate for patterns in the environment is needed. It then sets a panic hook that logs the text of `panic_report(message: &str, place: &str) -> String` with `tracing::error!`, because GPUI 0.3.0 panics on Windows when graphics cannot be initialised, before any window is requested.
 
 - Defines: init, panic_report
 - Visibility: interface
-- Realizes: shell.4
-- Accept: compiles; a unit test finds that `panic_report` gives one line with the message and the place
+- Realizes: shell.4, shell.16
+- Rev: 2 — C44
+- Accept: compiles; a unit test finds that `panic_report` gives one line with the message and the place; tests find the three reports of the libraries missing from what the log writes, in the forms `log` and `tracing` give them, and a font that fails for another family present, with information shown and detail not
 
 ### shell.b3 — Entry
 
@@ -151,10 +152,20 @@ What is laid over the window stays between the strips: the main menu opens below
 
 ### shell.b13 — The commands of Cronus
 
-`crate::commands` of `cronus-desktop` holds the declarations of Cronus as constants, each beside its handler `fn(&mut Shell, &mut Window, &mut Context<Shell>)`, and registers them with the owner `cronus` when the main window opens, in a registry that is a global. Dropped combinations and a refusal go to the log as warnings. `Run` is the one GPUI action for all commands and carries the name; `Shell` handles it by `run`, which takes the handler out of the registry before it calls it, and logs a name it does not find. GPUI fixes its list of actions when the program is built, so a command that arrives later can have no action of its own. `palette.open` is handled by the palette (palette.b1), and `project.add` as workspaces.b4 says. The development build adds `devtools.toggle-inspector` to the same set. `CloseSettings` stays an action of the settings page: it is the way out of one page and nothing the person asks for elsewhere.
+`crate::commands` of `cronus-desktop` holds the declarations of Cronus as constants, each beside its handler `fn(&mut Shell, &mut Window, &mut Context<Shell>)`, and registers them with the owner `cronus` when the main window opens, in a registry that is a global. Dropped combinations and a refusal go to the log as warnings. `Run` is the one GPUI action for all commands and carries the name; `Shell` handles it by `run`, which takes the handler out of the registry before it calls it, and logs a name it does not find. GPUI fixes its list of actions when the program is built, so a command that arrives later can have no action of its own. `palette.open` and `settings.search` are handled by the palette (palette.b1, settings.b9), and `project.add` as workspaces.b4 says. The development build adds `devtools.toggle-inspector` to the same set. `CloseSettings` stays an action of the settings page: it is the way out of one page and nothing the person asks for elsewhere.
 
 - Defines: Run
 - Visibility: internal
 - Realizes: commands.1, commands.3, commands.4, commands.6
 - Accept: a unit test registers the set of Cronus with no refusal and no dropped combination; a `#[gpui::test]` runs each command from the menu and by its keys, and an unknown name, and finds the same result and the line in the log
-- Rev: 3 — C29
+- Rev: 4 — C39
+
+### shell.b14 — Icon
+
+`crates/cronus-desktop/assets/icon.ico` holds the pictures, each a PNG, drawn from the logo (shell.b10) with the bold Geist of the interface. `crates/cronus-desktop/app.rc` names it by the number 1, the number under which the window class of GPUI loads its icon from the program, and `build.rs` compiles that file with `embed-resource`, a library that GPUI already brings into the dependency tree, so no new package comes in. The step is required: a machine that cannot compile the resource fails the build rather than making a program with no icon. The program that comes out carries the icon at its large and small size on its window class, and Explorer shows it on the file. An integration test reads the file and the resource file.
+
+- Defines: —
+- Visibility: internal
+- Realizes: shell.15
+- Accept: `cargo test` runs the three tests of the icon file and the resource; a started debug build answers with the large and small icons of its window class, 32 and 16 pixels, drawn as the file holds them
+- Rev: 1 — C42

@@ -253,9 +253,140 @@
 - Revises: workspaces — the button of a tab and the button that adds at a side; design — the corners of the button on a tab
 - Closes: —
 
+## M29 — Tips on buttons without words, and no `Close others`
+
+- Priority: must
+- Works after it: a button that shows only a symbol tells what it does, and by which keys, when the pointer rests on it, and the menu of a tab ends with `Close`
+- Observed by: the checks of design and of workspaces pass; then the program is started and pictures show the tips of the buttons of the strips and the menu of a tab
+- Needs: M1, M28
+- Revises: design — tips on buttons without words; workspaces — the menu of a tab and what closes a project
+- Closes: —
+
+## M30 — The search of the settings
+
+- Priority: must
+- Works after it: the search in the side panel is a button; it opens the palette looking in the settings, and a chosen card is brought in sight
+- Observed by: the checks of settings, palette, commands and shell pass; then the program is started and pictures show the button, its tip, the palette with its rows and the page after the choice
+- Needs: M2, M19, M20
+- Observed after: M29
+- Revises: settings — the search; palette — what it looks in; commands — the command that opens the search; shell — its combination
+- Closes: —
+
+## M31 — The direction of reading
+
+- Priority: must
+- Works after it: the library reads from left to right on every system, and the product says how text and interface stand with languages that read from right to left
+- Observed by: the check of design passes; then the program is started and pictures show tabs named in Arabic and in Hebrew
+- Needs: M1
+- Revises: design — reading direction
+- Closes: —
+
+## M32 — Keys on caps
+
+- Priority: must
+- Works after it: the search button in the side panel shows its keys on caps while the pointer is over it, and has no tip
+- Observed by: the checks of design and settings pass; then the program is started and pictures show the button at rest and under the pointer in both variants
+- Needs: M1, M2
+- Observed after: M30
+- Revises: design — tips on buttons without words, and keys on caps; settings — the search
+- Closes: —
+
+## M33 — An icon of its own
+
+- Priority: should
+- Works after it: the window of the program, its button in the taskbar and its file carry the mark of Cronus
+- Observed by: the check of shell passes; then the program is started and its window class answers with the icon
+- Needs: M1
+- Observed after: M32
+- Revises: shell — the icon
+- Closes: —
+
+## M34 — Room at the left edge of the strip
+
+- Priority: must
+- Works after it: the first tab of the strip stands 4 units in from its left edge at every place
+- Observed by: the check of workspaces passes; then the program is started and pictures show the strip at the four places
+- Needs: M21
+- Observed after: M33
+- Revises: workspaces — the strip of tabs
+- Closes: —
+
+## M35 — A log that tells about Cronus
+
+- Priority: should
+- Works after it: a development build logs no warning that comes from the machine or from a library's own habit
+- Observed by: the check of shell passes; then the development build is started and its log holds only information
+- Needs: M1
+- Observed after: M34
+- Revises: shell — the log
+- Closes: —
+
+## M36 — A side panel in the workspace of a project
+
+- Priority: must
+- Works after it: the shown project has a side panel that begins with its picture, its name and its folder, and an empty place for content beside it
+- Observed by: the checks of workspaces and settings pass; then the program is started and pictures show the panel in both variants and at the smallest size
+- Needs: M8, M21, M22
+- Observed after: M35
+- Revises: settings — the side panel is shared; product — what a project holds
+- Closes: —
+
+## M37 — The sizes of the layout in a table of the project
+
+- Priority: should
+- Works after it: the sizes and spaces of the layout are changed in one file of the project and the next build carries them; the appearance page no longer shows the interface file
+- Observed by: the checks of design and settings pass; then a number is changed in the table, the program is built and the window shows it, and a word in place of a number stops the build
+- Needs: M8
+- Observed after: M36
+- Revises: design — sizes; settings — the interface file
+- Closes: —
+
+## M37 — The home workspace is a project, and a project has a search
+
+- Priority: must
+- Works after it: the home workspace has the side panel of a project, with a house, `Home` and `System project`, and under what a workspace is stands a search that opens a palette of the project
+- Observed by: the checks of workspaces, palette and commands pass; then the program is started and pictures show the panel at home and in a project, the caps under the pointer and the open palette in both variants
+- Needs: M20, M30, M32, M36
+- Observed after: M36
+- Revises: workspaces — the side panel; palette — its scopes; commands — the search
+- Closes: —
+
+## M38 — The features in the side panel, as a look only
+
+- Priority: must
+- Works after it: under the search the panel lists Dashboard, Chat, Kanban and Schedule; pressing one marks it and shows its name in the place beside the panel
+- Observed by: the check of workspaces passes; then the program is started and pictures show the entries at rest, under the pointer and chosen in both variants
+- Needs: M36, M37
+- Observed after: M37
+- Revises: workspaces — the side panel
+- Closes: —
+
+## M39 — The foot of the side panel, as a look only
+
+- Priority: must
+- Works after it: the panel ends in a foot pinned to its bottom, with the settings of the project and help at its start and run, pause and stop, as on a player, at its end; pressing one of the three marks it for the shown workspace
+- Observed by: the check of workspaces passes; then the program is started and pictures show the foot at rest, under the pointer and with its tips in both variants
+- Needs: M38
+- Observed after: M38
+- Revises: workspaces — the side panel
+- Closes: —
+
+## M40 — The sign of a project on its tab, as a look only
+
+- Priority: must
+- Works after it: the tab of a workspace that was last asked to run shows a triangle, and one asked to pause shows two bars, after its name and before its three dots
+- Observed by: the check of workspaces passes; then the program is started and pictures show the sign on a project and on the home tab
+- Needs: M39
+- Observed after: M39
+- Revises: workspaces — the strip
+- Closes: —
+
 ## Backlog
 
-- Signs on a tab for what goes on in its project: work that runs, is paused or waits for the person — must — waits for work that Cronus can run, since a sign shows only what is true; what it holds is decided with the user
+- The features behind the entries of the side panel: Dashboard, Chat, which holds the sessions, Kanban and Schedule, as plugins that come with Cronus. Plugins are installed, removed, switched off and updated on a page of the global settings; the settings of a project can only switch them off and update them. The model of a plugin is not thought out yet; the way the harness the person named does it is looked at then — must — after the look of the panel is approved
+- What the buttons of the foot do: the settings of the project and help open their pages, and the player runs, pauses and stops the work of the project — must — waits for work that Cronus can run
+- Sub-levels under a feature in the side panel, such as the sessions under Chat, one system for all such cases — must — decided with the user when Chat is built
+- A sign on a tab for a project that waits for the person, and signs that tell the truth about work that really runs — must — waits for work that Cronus can run; the signs of running and paused are drawn already and follow the buttons of the foot
 - Back and forward through the visited tabs (shell.11) — must — waits for the reaction of the user to the strip
 - Moving a tab by dragging it, adding a project by dropping its folder on the strip, closing a tab by the middle button, the menu of a tab by the right button — should — wait for the same
 - Adding, listing and closing projects from the command line — must — waits for the command-line program and for M23, which keeps the projects where both can read them
@@ -263,4 +394,5 @@
 - The command-line program that reads the same list — must — waits for commands with values, the first that do something without the window
 - A drop-down whose list outgrows the window has no scroll bar, against design.7 — must — waits for a set of choices that long; the only set has three
 
+- The interface for a language that reads from right to left: every layout with logical edges, a mirrored side panel, strip and menus, and a translation to read it — should — waits for the first such translation, and the text of the chat and the editor (caret, selection, the direction of each paragraph) waits for them (design.14, D43)
 - The way Cronus reaches a person: a packaged build, its installation and its updates on Windows — should — waits until there is something worth installing; until then the program is built and started from its source

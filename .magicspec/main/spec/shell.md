@@ -93,10 +93,10 @@ Pressing the version in the status bar opens a small panel above it with the nam
 
 ### shell.13 — Keyboard shortcuts
 
-`Ctrl+Shift+P` opens the palette, `Ctrl+O` adds a project, `Ctrl+,` opens the settings, `Ctrl+Q` closes the application and `F11` fills the screen with the window and gives it back. They are the combinations of the commands (commands.2). A combination follows the place of its key on the keyboard, so it works in a layout without Latin letters. The menu states beside each entry the keys it is or will be reached by; the keys of a feature that does not exist yet do nothing.
+`Ctrl+Shift+P` opens the palette, `Ctrl+O` adds a project, `Ctrl+,` opens the settings, `Ctrl+F` opens the search of the settings, `Ctrl+Q` closes the application and `F11` fills the screen with the window and gives it back. They are the combinations of the commands (commands.2). A combination follows the place of its key on the keyboard, so it works in a layout without Latin letters. The menu states beside each entry the keys it is or will be reached by; the keys of a feature that does not exist yet do nothing.
 
-- Accept: each of the five does what it says, in a Latin and in a non-Latin layout; the menu states them beside their entries
-- Rev: 4 — C29
+- Accept: each of the six does what it says, in a Latin and in a non-Latin layout; the menu states them beside their entries
+- Rev: 5 — C39
 
 ### shell.14 — The strips are always seen
 
@@ -104,3 +104,18 @@ The title strip and the status bar are seen in every state of the window. A page
 
 - Accept: with each list and panel of the window open at its smallest size, both strips are uncovered
 - Rev: 1 — C13
+
+### shell.15 — Icon of the application
+
+The running application has an icon of its own in the operating system: on its button in the taskbar, in the list of windows that is shown when switching between them, and on the file of the program in a folder. It is the mark of the title strip (shell.9): a light capital C in the bold type of the interface on a dark rounded square that fills the picture, the corners rounded by a third of its side, in the same two colours in the light and the dark scheme, and, from 32 pixels up, with a faint light edge so that the square is seen on a dark ground. The file holds pictures of 16, 20, 24, 32, 40, 48, 64, 128 and 256 pixels, each drawn at its size and not scaled from another.
+
+- Accept: a test finds in the icon file a picture of each size the system asks for, each a PNG, and the resource that names the icon by the number 1, which is the one the window asks for; the window of the started program carries the icon at its large and small size; a picture shows the icon at each size over a dark and a light ground
+- Rev: 1 — C42
+- Assumption: the mark of the previous generation serves until a new one is made (shell.9) — if wrong: the file is drawn again and nothing else changes
+
+### shell.16 — A log that tells about Cronus
+
+The log of the program holds what happened to Cronus, from information up, with its time, its level and where it came from. Reports of the libraries that only tell the state of the machine or the way a library looks at things, and that come at every start whatever the program does, are left out: that the debug layer of DirectX is missing in a development build, that the component library probes the text system with a font that cannot exist, and that the developer tools ask for a font called `monospace`. Every other report, also of the same libraries and of the same kind, such as a font that the program itself needs and does not get, stays.
+
+- Accept: a test finds each of the three reports, as the libraries write them, missing from the log and another failure to load a font present; a started development build logs only information at start
+- Rev: 1 — C44

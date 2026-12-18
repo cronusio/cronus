@@ -1,0 +1,196 @@
+//! A panel at the side of a page: the sections of the settings, or what a project offers. It stands
+//! where the interface file says, and its edge is dragged to a width that holds for every such
+//! panel.
+
+use std::cell::Cell;
+use std::rc::Rc;
+
+use gpui::{
+    App, AppContext as _, Bounds, Div, DragMoveEvent, ElementId, Empty, FocusHandle,
+    InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Pixels, Role, Stateful,
+    StatefulInteractiveElement as _, Styled as _, Window, div, prelude::FluentBuilder as _, px,
+};
+
+use crate::commands::Run;
+use crate::icons::icon;
+use crate::interface::{self, Side};
+use crate::kit::Keycaps;
+use crate::language::{Text, shown, text};
+use crate::settings::keep_panel_width;
+use crate::theme;
+
+/// What is dragged while the edge of a side panel is moved.
+struct PanelEdge;
+
+pub(crate) struct SidePanel {
+    /// What tests find the panel by; its edge is found by the name with `-edge` after it.
+    name: &'static str,
+    /// Whether the edge is being dragged.
+    resizing: Rc<Cell<bool>>,
+}
+
+impl SidePanel {
+    pub(crate) fn new(name: &'static str) -> Self {
+        Self {
+            name,
+            resizing: Rc::default(),
+        }
+    }
+
+    /// `panel`, a column, beside `page`, in a row that fills its place, which is `room` wide.
+    pub(crate) fn beside(&self, room: f32, panel: Div, page: impl IntoElement, cx: &App) -> Div {
+        let name = self.name;
+        let settings = &interface::current(cx).side_panel;
+        let side = settings.position;
+        let width = interface::panel_width(settings, interface::dragged(cx), room);
+
+        let panel = panel
+            .debug_selector(move || name.into())
+            .flex()
+            .flex_col()
+            .size_full()
+            .border_color(theme::palette(cx).line)
+            .text_size(px(theme::text_body(cx)));
+        // The line stands on the edge that faces the page.
+        let panel = match side {
+            Side::Left => panel.border_r(px(theme::LINE_THICKNESS)),
+            Side::Right => panel.border_l(px(theme::LINE_THICKNESS)),
+        };
+        let panel = div()
+            .relative()
+            .flex_none()
+            .w(px(width))
+            .h_full()
+            .child(panel)
+            .child(edge(name, side, cx));
+
+        let (dragged, released, released_out) = (
+            Rc::clone(&self.resizing),
+            Rc::clone(&self.resizing),
+            Rc::clone(&self.resizing),
+        );
+        let row = div()
+            .flex()
+            .size_full()
+            .min_h_0()
+            .on_drag_move(move |event: &DragMoveEvent<PanelEdge>, _, cx| {
+                dragged.set(true);
+                interface::drag_panel(cx, width_at(side, event.event.position.x, event.bounds));
+            })
+            .on_mouse_up(MouseButton::Left, move |_, _, cx| release(&released, cx))
+            .on_mouse_up_out(MouseButton::Left, move |_, _, cx| {
+                release(&released_out, cx);
+            });
+        match side {
+            Side::Left => row.child(panel).child(page),
+            Side::Right => row.child(page).child(panel),
+        }
+    }
+}
+
+/// The shape of an entry of a side panel: the way back, a section, a search.
+pub(crate) fn entry(id: impl Into<ElementId>, cx: &App) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(px(theme::SPACE_WIDE))
+        .h(px(theme::SIDE_ENTRY_HEIGHT))
+        .px(px(theme::SPACE_WIDE))
+        .rounded(px(theme::control_radius(cx)))
+}
+
+/// A symbol of the Windows icon fonts in front of a name.
+pub(crate) fn glyph(symbol: &'static str, cx: &App) -> Div {
+    icon(symbol, theme::SIDE_GLYPH, cx)
+}
+
+/// The button that opens a search: a field to look at, which the palette of the search stands for.
+/// The keys of the command `command` show on caps at its end while the pointer is over it. Tests
+/// find it, and the group the caps wait for, by `id`. It says `label`, which is short where the
+/// keys leave little room; assistive technology reads `described`.
+pub(crate) fn search_button(
+    id: &'static str,
+    label: Text,
+    described: Text,
+    command: &'static str,
+    focus: &FocusHandle,
+    window: &Window,
+    cx: &App,
+) -> Stateful<Div> {
+    let palette = theme::palette(cx);
+    let (label, described) = (text(cx, label), text(cx, described));
+    let (hover, over) = (palette.hover, palette.text_secondary);
+    let keys = Keycaps::of(&Run::new(command), window).map(|keys| keys.when_over(id));
+
+    entry(id, cx)
+        .debug_selector(move || id.into())
+        .group(id)
+        .track_focus(focus)
+        .role(Role::Button)
+        .aria_label(described)
+        .bg(palette.control)
+        .border(px(theme::LINE_THICKNESS))
+        .border_color(palette.line)
+        .text_color(palette.text_faint)
+        .hover(move |style| style.bg(hover).text_color(over))
+        .focus_visible(move |style| style.bg(hover).text_color(over))
+        .on_click(move |_, window, cx| {
+            window.dispatch_action(Box::new(Run::new(command)), cx);
+        })
+        .child(glyph("\u{e721}", cx))
+        .child(
+            shown(label)
+                .min_w_0()
+                .overflow_hidden()
+                .whitespace_nowrap()
+                .text_ellipsis(),
+        )
+        .when_some(keys, |button, keys| {
+            button.child(div().flex().flex_1().justify_end().child(keys))
+        })
+}
+
+/// How wide a panel at `side` of `row` is with its edge at `pointer`.
+fn width_at(side: Side, pointer: Pixels, row: Bounds<Pixels>) -> f32 {
+    match side {
+        Side::Left => pointer - row.left(),
+        Side::Right => row.right() - pointer,
+    }
+    .into()
+}
+
+/// Keeps the dragged width once the button is let go.
+fn release(resizing: &Cell<bool>, cx: &App) {
+    if resizing.take() {
+        keep_panel_width(cx);
+    }
+}
+
+/// The edge of the panel: dragging it sets the width, a double click takes the width back to that
+/// of the interface file.
+fn edge(name: &'static str, side: Side, cx: &App) -> impl IntoElement + use<> {
+    let hover = theme::palette(cx).hover;
+    let edge = div()
+        .id((name, 0_usize))
+        .debug_selector(move || format!("{name}-edge"))
+        .absolute()
+        .top_0()
+        .h_full()
+        .w(px(theme::RESIZE_GRIP))
+        .occlude()
+        .cursor_col_resize()
+        .hover(move |style| style.bg(hover))
+        .on_drag(PanelEdge, |_, _, _, cx| cx.new(|_| Empty))
+        .on_click(|event, _, cx| {
+            if event.click_count() == 2 {
+                interface::set_dragged(cx, None);
+                keep_panel_width(cx);
+            }
+        });
+    match side {
+        Side::Left => edge.right_0(),
+        Side::Right => edge.left_0(),
+    }
+}

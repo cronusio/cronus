@@ -185,8 +185,18 @@ texts! {
 
     // The tabs of the workspaces.
     HomeWorkspace => "Home", "Домашняя";
+    FeatureDashboard => "Dashboard", "Дашборд";
+    FeatureChat => "Chat", "Чат";
+    FeatureKanban => "Kanban", "Канбан";
+    FeatureSchedule => "Schedule", "Расписание";
+    RunProject => "Run", "Запустить";
+    PauseProject => "Pause", "Приостановить";
+    StopProject => "Stop", "Остановить";
+    ProjectRunning => "Running", "Работает";
+    ProjectPaused => "Paused", "На паузе";
+    ProjectRun => "Project run", "Работа проекта";
+    SystemProject => "System project", "Системный проект";
     CloseProject => "Close", "Закрыть";
-    CloseOtherProjects => "Close others", "Закрыть остальные";
     ProjectSettings => "Project settings", "Настройки проекта";
     CopyPath => "Copy path", "Скопировать путь";
     ProjectActions => "Actions of", "Действия проекта";
@@ -222,11 +232,14 @@ texts! {
     CommandPalette => "Command palette", "Палитра команд";
     TypeCommand => "Type a command", "Введите команду";
     NothingFound => "Nothing found", "Ничего не найдено";
+    Search => "Search", "Поиск";
+    SearchProject => "Search project", "Поиск по проекту";
+    TypeProject => "Type what to find in the project", "Введите, что найти в проекте";
 
     // The settings: the side panel.
     BackToApp => "Back to app", "Назад в приложение";
     SearchSettings => "Search settings", "Поиск настроек";
-    SearchUnavailable => "Unavailable: the search does not work yet", "Недоступно: поиск пока не работает";
+    TypeSetting => "Type a setting", "Введите настройку";
     GroupAgents => "AGENTS", "АГЕНТЫ";
     GroupSetUp => "SET UP", "НАСТРОЙКА";
     GroupWorkflows => "WORKFLOWS", "РАБОЧИЕ ПРОЦЕССЫ";
@@ -268,11 +281,7 @@ texts! {
     TabsRight => "Right", "Справа";
     AllProjects => "All projects", "Все проекты";
     ThemesAbout => "Each theme has a dark and a light variant.", "У каждой темы есть тёмный и светлый вариант.";
-    InterfaceFile => "Interface file", "Файл интерфейса";
-    InterfaceFileAbout => "Corners, text, the side panel and other sizes are set by hand in this file. The window follows when you save it.", "Скругления, текст, боковая панель и другие размеры задаются в этом файле вручную. Окно меняется, как только вы его сохраните.";
-    OpenInNotepad => "Open in Notepad", "Открыть в Блокноте";
     ShowInFolder => "Show in folder", "Показать в папке";
-    FileProblems => "Check the file:", "Проверьте файл:";
     Language => "Language", "Язык";
     InterfaceLanguage => "Interface language", "Язык интерфейса";
     SystemFollows => "System follows the language of Windows.", "«Системный» — как в Windows.";

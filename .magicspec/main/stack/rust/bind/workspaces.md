@@ -8,13 +8,13 @@ Modules `crate::workspaces` (what is open and shown, callable without GPUI) and 
 
 ### workspaces.b1 — Open workspaces
 
-`Workspace` is `Home` or `Project(usize)`, the place of a project among the open ones. `Workspaces` keeps the folders of the open projects in their order and the shown workspace, and has `open`, `show`, `close` and `close_others`; `name(at)` gives the name of a project among the others. There is no state without a shown workspace, because `Home` is always one. Nothing here reads the disk.
+`Workspace` is `Home` or `Project(usize)`, the place of a project among the open ones. `Workspaces` keeps the folders of the open projects in their order and the shown workspace, and has `open`, `show` and `close`; `name(at)` gives the name of a project among the others. There is no state without a shown workspace, because `Home` is always one. Nothing here reads the disk.
 
 - Defines: Workspace, Workspaces
 - Visibility: interface
 - Realizes: workspaces.2, workspaces.3, workspaces.4, workspaces.5
 - Accept: unit tests open and close in every case workspaces.4 and workspaces.5 name, and tell two folders of one name apart
-- Rev: 2 — C33
+- Rev: 3 — C38
 
 ### workspaces.b2 — The strip
 
@@ -28,13 +28,13 @@ Modules `crate::workspaces` (what is open and shown, callable without GPUI) and 
 
 ### workspaces.b3 — The tabs of the library
 
-`kit::Tabs` is made of the parts of GPUI Kit. A tab is `gpui_kit::base::Tab`, which gives the keys, the chosen state and what assistive technology reads, with a look of the product: an `Icon`, the name, and after it a ghost `Button` with `EllipsisVertical`, clear until the tab's group is hovered, its menu is open or the keyboard is on it. `Tab` of the component library is not used: it sets square corners and a line at each side on itself, over whatever it is given. The tabs stand in `gpui_kit::base::Tabs`, which moves the keyboard by the arrows of its axis: side by side above and below, in a row that scrolls across and draws one line on the side of the workspace, under the tabs; one under another at a side, scrolling in `Scrolling`. `TabBar` of the library is not used: it always draws a line under itself. The button with three dots is rounded to a circle by `ButtonRounded::Size`, whatever the roundings. At a side the button that adds is a square ghost `Button` of the height of a tab, its picture and its name laid out as those of a tab. A `canvas` after the tabs reads how far their `ScrollHandle` goes past its place; in a row the room of the button of the list is taken off while the button is there, so that the answer does not turn with every drawing. The name is `kit::running` with the size of ordinary text, and an entry of a menu is a `PopupMenuItem::element` with `kit::running` in the text of a menu, no wider than 280 units. The button of a tab and the button of the list open a `PopupMenu` in a `Popover` given the content area as its boundary, because `DropdownMenu` of the library keeps a menu inside the whole window only. The theme of the library takes the colours of a tab from ours.
+`kit::Tabs` is made of the parts of GPUI Kit. A tab is `gpui_kit::base::Tab`, which gives the keys, the chosen state and what assistive technology reads, with a look of the product: an `Icon`, the name, and after it a ghost `Button` with `EllipsisVertical`, clear until the tab's group is hovered, its menu is open or the keyboard is on it. `Tab` of the component library is not used: it sets square corners and a line at each side on itself, over whatever it is given. The tabs stand in `gpui_kit::base::Tabs`, which moves the keyboard by the arrows of its axis: side by side above and below, in a row that scrolls across and draws one line on the side of the workspace, under the tabs; one under another at a side, scrolling in `Scrolling`. The row and the column take `theme::TABS_INSET` of room at their left edge, inside their own line, so that the line under a row reaches the edge. `TabBar` of the library is not used: it always draws a line under itself. The button with three dots is rounded to a circle by `ButtonRounded::Size`, whatever the roundings. The three buttons that have no words, the dots, the plus in a row and the list, are wrapped in `kit::Tipped`, and the plus is given the action of `project.add` so that its tip tells the keys. At a side the button that adds is a square ghost `Button` of the height of a tab, its picture and its name laid out as those of a tab. A `canvas` after the tabs reads how far their `ScrollHandle` goes past its place; in a row the room of the button of the list is taken off while the button is there, so that the answer does not turn with every drawing. The name is `kit::running` with the size of ordinary text, and an entry of a menu is a `PopupMenuItem::element` with `kit::running` in the text of a menu, no wider than 280 units. The button of a tab and the button of the list open a `PopupMenu` in a `Popover` given the content area as its boundary, because `DropdownMenu` of the library keeps a menu inside the whole window only. The theme of the library takes the colours of a tab from ours.
 
 - Defines: Tabs, TabAction, Pinned, Adds
 - Visibility: interface
 - Realizes: workspaces.1, workspaces.3, workspaces.6, workspaces.7
 - Accept: the tests of workspaces.b2; a `#[gpui::test]` finds the button of the list only while the tabs do not fit, also at a window that fits them to the pixel, and a tab between its two widths; a unit test finds the button with three dots clear until its menu is open; a `#[gpui::test]` finds the colour of the chosen tab of each variant in the theme of the library
-- Rev: 6 — C37
+- Rev: 8 — C43
 
 ### workspaces.b4 — Asking for folders
 
@@ -75,3 +75,43 @@ The picture is read and made small once, when it is chosen, and the copy is stor
 - Realizes: workspaces.10
 - Accept: unit tests over a temporary directory: a picture, a file that is none, one over the limit; a `#[gpui::test]` finds the picture and then the folder on the tab
 - Rev: 1 — C32
+
+### workspaces.b8 — The shown workspace
+
+`WorkspaceView` is a view that `Shell` draws in what the strip leaves of the content area. It reads the open workspaces from `TabStrip`, observes it, and draws the same for `Home` and for a project, which differ in their picture, name and second line. It hands its panel and its content to `side_panel::SidePanel::beside`, which the settings page uses as well (settings.b8), with the width of the window less `kit::TABS_COLUMN` while the strip is at a side. `kit::project_picture` is `Avatar` of the component library, given the name with a space between its words, since the library splits at spaces only; `kit::home_picture` is a house of the icon font on the shade of a control. Under the head stands `side_panel::search_button`, which the settings page uses as well, with `Search` for the word on it and `Search project` for assistive technology; the view keeps its focus handle as a stop of the Tab key.
+
+- Defines: WorkspaceView, project_picture, home_picture
+- Visibility: interface
+- Realizes: workspaces.11, workspaces.12
+- Accept: `#[gpui::test]`s go from one project to another and to the home workspace, measure the panel and the content at the four places and two sizes of the window, and drag the edge; a unit test splits names into words; pictures of the real window show the panel in both variants
+- Rev: 2 — C46
+
+### workspaces.b9 — The features of the panel
+
+`features::Feature` is an enum `Dashboard`, `Chat`, `Kanban`, `Schedule` with its name as a `Text`, its symbol from the icon fonts and the name tests find it by. `WorkspaceView` keeps the open one and a focus handle for each entry, which are stops of the Tab key after the search, and draws the entries in the shape of an entry of the settings (`side_panel::entry`) inside a `Scrolling` area under the search. Pressing an entry sets the open feature; the content shows its name as a heading and the text of an unbuilt section.
+
+- Defines: Feature
+- Visibility: internal
+- Realizes: workspaces.13
+- Accept: `#[gpui::test]`s find the four entries in order, open each by a press and by the keyboard, and scroll them in a window that is too low while the search stays; pictures of the real window show them in both variants
+- Rev: 1 — C47
+
+### workspaces.b10 — The foot of the panel
+
+`workspace_footer::foot` draws the foot under the scrolling entries of `WorkspaceView`: a row with a line above, the two buttons of the symbol font with a tip (`kit::tip`) at its start and the group of the player at its end. `workspaces::RunState` (`Running`, `Paused`, `Stopped`, the last by default) is kept for each project and for the home workspace inside `Workspaces`, which gives and sets it and drops it with its project; `TabStrip::set_run_state` sets it for the shown workspace and notifies the views. The sizes of the buttons are in the table of the layout. The view keeps a focus handle for each button, as stops of the Tab key after those of the entries.
+
+- Defines: RunState, foot
+- Visibility: internal
+- Realizes: workspaces.14
+- Accept: `#[gpui::test]`s measure the foot at the four places and two sizes of the window, press the three buttons in two workspaces and reach one with the keyboard; a unit test keeps and drops the states with the projects; pictures of the real window show the foot in both variants
+- Rev: 1 — C48
+
+### workspaces.b11 — The sign on a tab
+
+`kit::Sign` is a symbol of the icon font and its words. `kit::Tabs` takes one optional sign for each project and one for the pinned tab; `kit/tabs.rs` draws it as a box that keeps its own room, with the words as a tip, after the name and before the box of the dots. `TabStrip` makes the signs from `Workspaces::run_state`: a triangle for `Running`, two bars for `Paused`, none for `Stopped`.
+
+- Defines: Sign
+- Visibility: internal
+- Realizes: workspaces.15
+- Accept: a `#[gpui::test]` presses the buttons of the foot and finds the sign of the shown tab, between its name and its dots, then not; pictures of the real window show it
+- Rev: 1 — C49

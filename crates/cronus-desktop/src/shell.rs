@@ -16,8 +16,9 @@ use crate::interface::{self, TabsPlace};
 use crate::kit;
 use crate::language::{Text, text};
 use crate::main_menu::MainMenu;
-use crate::palette::CommandPalette;
+use crate::palette::{CommandPalette, Scope};
 use crate::settings;
+use crate::settings_index::{GoTo, Target};
 use crate::settings_page::{CloseSettings, SettingsPage};
 use crate::shortcuts;
 use crate::status_bar::StatusBar;
@@ -26,6 +27,7 @@ use crate::theme;
 use crate::title_strip::TitleStrip;
 use crate::updates;
 use crate::version_panel::VersionPanel;
+use crate::workspace_view::WorkspaceView;
 
 /// Title of the main window.
 pub(crate) const WINDOW_TITLE: &str = "Cronus";
@@ -43,6 +45,7 @@ pub(crate) struct Shell {
     focus: FocusHandle,
     menu: Entity<MainMenu>,
     tabs: Entity<TabStrip>,
+    workspace: Entity<WorkspaceView>,
     /// The settings while they are open; without them the main view shows.
     settings: Option<Entity<SettingsPage>>,
     /// The command palette while it is open.
@@ -62,20 +65,46 @@ impl Shell {
             .detach();
 
         let version = SharedString::from(version.to_owned());
+        let tabs = cx.new(TabStrip::new);
 
         Self {
             version_panel: cx.new(|cx| VersionPanel::new(version.clone(), cx)),
             version,
             focus,
             menu: cx.new(MainMenu::new),
-            tabs: cx.new(TabStrip::new),
+            workspace: cx.new(|cx| WorkspaceView::new(tabs.clone(), cx)),
+            tabs,
             settings: None,
             palette: None,
         }
     }
 
-    /// Opens the palette over whatever the window shows, in place of an open menu, list or panel.
+    /// Opens the palette of the commands.
+    /// What the shown workspace is doing.
+    #[cfg(test)]
+    pub(crate) fn run_state(&self, cx: &App) -> crate::workspaces::RunState {
+        let workspaces = self.tabs.read(cx).workspaces();
+        workspaces.run_state(workspaces.shown())
+    }
+
     pub(crate) fn open_palette(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.show_palette(Scope::Commands, window, cx);
+    }
+
+    /// Opens the settings, if they are not open, and the palette that finds in them.
+    pub(crate) fn search_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_settings(window, cx);
+        self.show_palette(Scope::Settings, window, cx);
+    }
+
+    /// Opens the search of the shown project, over the main view; the settings are left for it.
+    pub(crate) fn search_project(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.leave_settings(window, cx);
+        self.show_palette(Scope::Project, window, cx);
+    }
+
+    /// Opens the palette over whatever the window shows, in place of an open menu, list or panel.
+    fn show_palette(&mut self, scope: Scope, window: &mut Window, cx: &mut Context<Self>) {
         // Each gives the focus back to what opened it, and the palette remembers that.
         self.menu.update(cx, |menu, cx| menu.close(window, cx));
         self.version_panel
@@ -87,7 +116,7 @@ impl Shell {
         if let Some(page) = &self.settings {
             page.update(cx, |page, cx| page.close_list(window, cx));
         }
-        let palette = cx.new(|cx| CommandPalette::open(window, cx));
+        let palette = cx.new(|cx| CommandPalette::open(scope, window, cx));
         let dismissed = cx.subscribe_in(
             &palette,
             window,
@@ -99,15 +128,30 @@ impl Shell {
         cx.notify();
     }
 
-    /// Closes the palette and gives the focus back. Says whether it was open.
-    pub(crate) fn close_palette(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
-        let Some((palette, _)) = self.palette.take() else {
-            return false;
-        };
+    /// Closes the palette and gives the focus back. Says what it looked in, when it was open.
+    pub(crate) fn close_palette(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<Scope> {
+        let (palette, _) = self.palette.take()?;
         let before = palette.read(cx).before().unwrap_or(&self.focus).clone();
         window.focus(&before, cx);
         cx.notify();
-        true
+        Some(palette.read(cx).scope())
+    }
+
+    /// Goes to what the search of the settings found: the page of it, and the card.
+    fn go_to(&mut self, asked: &GoTo, window: &mut Window, cx: &mut Context<Self>) {
+        self.close_palette(window, cx);
+        let Some(target) = Target::find(&asked.name) else {
+            tracing::warn!(name = %asked.name, "there is no such place in the settings");
+            return;
+        };
+        self.open_settings(window, cx);
+        if let Some(page) = &self.settings {
+            page.update(cx, |page, cx| page.go_to(target, cx));
+        }
     }
 
     /// Asks for the folders of projects and opens a tab for each.
@@ -180,6 +224,7 @@ impl Render for Shell {
         let mut window = div()
             .track_focus(&self.focus)
             .on_action(cx.listener(commands::run))
+            .on_action(cx.listener(Self::go_to))
             .on_action(cx.listener(Self::close_settings))
             .on_key_down(cx.listener(Self::key_down))
             .flex()
@@ -205,7 +250,11 @@ impl Render for Shell {
                 .child(div().flex_1().min_h_0().child(page))
                 .child(separator("line-bottom", cx));
         } else {
-            content = content.child(main_view(self.tabs.clone(), interface::tabs_place(cx)));
+            content = content.child(main_view(
+                self.tabs.clone(),
+                self.workspace.clone(),
+                interface::tabs_place(cx),
+            ));
         }
         if let Some((palette, _)) = &self.palette {
             content = content.child(palette.clone());
@@ -220,14 +269,14 @@ impl Render for Shell {
     }
 }
 
-/// The tabs of the projects at their side of the content area, and the rest of it, where the shown
-/// workspace goes.
-fn main_view(tabs: Entity<TabStrip>, place: TabsPlace) -> impl IntoElement {
-    let workspace = div()
-        .debug_selector(|| "workspace".into())
-        .flex_1()
-        .min_w_0()
-        .min_h_0();
+/// The tabs of the projects at their side of the content area, and the shown workspace in the rest
+/// of it.
+fn main_view(
+    tabs: Entity<TabStrip>,
+    workspace: Entity<WorkspaceView>,
+    place: TabsPlace,
+) -> impl IntoElement {
+    let workspace = div().flex_1().min_w_0().min_h_0().child(workspace);
     let view = div().flex().flex_1().min_h_0();
     match place {
         TabsPlace::Top => view.flex_col().child(tabs).child(workspace),

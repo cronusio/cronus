@@ -12,7 +12,7 @@ use std::time::{Duration, SystemTime};
 use gpui::{App, Global, SharedString};
 use serde::Deserialize;
 
-use crate::fonts;
+use crate::{fonts, style};
 
 /// How often the file is looked at for a change.
 const CHECK_EVERY: Duration = Duration::from_millis(500);
@@ -25,8 +25,10 @@ const PAGE_ROOM: f32 = 320.0;
 /// The file as it is written when there is none.
 const TEMPLATE: &str = r#"// Cronus interface.
 //
-// Change a value and save the file: the window follows at once. Lengths are in units, one unit
-// being one dot of the screen at 100 % display scaling. A key that is left out keeps its default.
+// The program starts with its own values, so every key below is written as a comment: take the two
+// slashes off a line to set it. Change a value and save the file: the window follows at once.
+// Lengths are in units, one unit being one dot of the screen at 100 % display scaling. A key that
+// is left out keeps what the program starts with.
 // A value outside its range is brought to the nearest end of the range. While the file cannot be
 // read the values stay as they were, and the appearance settings show what is wrong.
 // Delete the file and start Cronus again to get it back as it was written.
@@ -35,53 +37,53 @@ const TEMPLATE: &str = r#"// Cronus interface.
 (
     // Where the tabs of the projects stand: Top, Bottom, Left or Right. At a side they stand one
     // under another. The appearance settings have the same choice; the one changed last holds.
-    tabs: Top,
+    // tabs: Top,
 
     // Rounding of the corners of cards and panels: 0 is square, 10 is the roundest.
     // Fields, buttons, menus and whatever else stands inside them follow it and are rounded less.
-    corner_radius: 10,
+    // corner_radius: 10,
 
     // The text of the interface.
-    text: (
+    // text: (
         // "" is Geist, the font Cronus comes with. Or name an installed font family,
         // for example "Segoe UI" or "Cascadia Code".
-        font: "",
+        // font: "",
         // Size of ordinary text, from 11 to 16. Headings and small text follow it.
-        size: 13,
-    ),
+        // size: 13,
+    // ),
 
     // Code, paths and whatever else is read character by character.
-    code: (
+    // code: (
         // "" is JetBrains Mono, which Cronus comes with. Or name an installed monospaced
         // family, for example "Cascadia Code" or "Consolas".
-        font: "",
+        // font: "",
         // From 10 to 20.
-        size: 12,
-    ),
+        // size: 12,
+    // ),
 
-    // The panel of sections at the side of a page.
-    side_panel: (
+    // The panel at the side of the settings and of a project.
+    // side_panel: (
         // Left or Right.
-        position: Left,
+        // position: Left,
         // The width it starts with. Its edge can be dragged to another width;
         // a double click on the edge returns to this one.
-        width: 264,
+        // width: 264,
         // The narrowest and the widest it can be, both from 180 to 600.
-        min_width: 220,
-        max_width: 420,
-    ),
+        // min_width: 220,
+        // max_width: 420,
+    // ),
 
     // The strips along the top and the bottom of the window.
-    bars: (
-        title_height: 32, // from 28 to 44
-        status_height: 26, // from 20 to 36
-    ),
+    // bars: (
+        // title_height: 32, // from 28 to 44
+        // status_height: 26, // from 20 to 36
+    // ),
 
     // A page of the settings.
-    page: (
+    // page: (
         // The widest its column grows, from 560 to 1400.
-        max_width: 860,
-    ),
+        // max_width: 860,
+    // ),
 )
 "#;
 
@@ -180,26 +182,28 @@ pub(crate) struct Page {
 impl Interface {
     pub(crate) const DEFAULT: Self = Self {
         tabs: TabsPlace::Top,
-        corner_radius: 10.0,
+        corner_radius: style::CORNER_RADIUS,
         text: Lettering {
             font: String::new(),
-            size: 13.0,
+            size: style::TEXT_SIZE,
         },
         code: Code {
             font: String::new(),
-            size: 12.0,
+            size: style::CODE_SIZE,
         },
         side_panel: SidePanel {
             position: Side::Left,
-            width: 264.0,
-            min_width: 220.0,
-            max_width: 420.0,
+            width: style::PANEL_WIDTH,
+            min_width: style::PANEL_MIN_WIDTH,
+            max_width: style::PANEL_MAX_WIDTH,
         },
         bars: Bars {
-            title_height: 32.0,
-            status_height: 26.0,
+            title_height: style::TITLE_HEIGHT,
+            status_height: style::STATUS_HEIGHT,
         },
-        page: Page { max_width: 860.0 },
+        page: Page {
+            max_width: style::PAGE_MAX_WIDTH,
+        },
     };
 
     /// Brings every value inside its range and says which were outside.
@@ -395,13 +399,8 @@ fn family(named: &str, carried: &'static str) -> SharedString {
     }
 }
 
-/// The file the values come from.
-pub(crate) fn path(cx: &App) -> Option<&Path> {
-    cx.try_global::<InterfaceFile>()
-        .map(|file| file.path.as_path())
-}
-
-/// What is wrong with the file; empty when nothing is.
+/// What is wrong with the file; empty when nothing is. The page no longer shows it, the log does.
+#[cfg(test)]
 pub(crate) fn problems(cx: &App) -> &[String] {
     cx.try_global::<InterfaceFile>()
         .map_or(&[], |file| file.problems.as_slice())
@@ -639,6 +638,14 @@ mod tests {
     }
 
     #[test]
+    fn the_values_of_the_style_table_stand_inside_their_ranges() {
+        // A value in the table that the interface file would be pulled back from is a typo.
+        let mut values = Interface::DEFAULT;
+        assert!(values.bring_into_range().is_empty());
+        assert_eq!(values, Interface::DEFAULT);
+    }
+
+    #[test]
     fn a_key_left_out_keeps_its_default() {
         let (values, notes) =
             parse("\u{feff}(corner_radius: 0, side_panel: (position: right))").unwrap();
@@ -692,12 +699,13 @@ mod tests {
     #[test]
     fn a_dragged_width_holds_until_the_file_starts_from_another() {
         let mut panel = Interface::DEFAULT.side_panel;
+        let start = panel.width;
         let dragged = Some(DraggedWidth {
             width: 340,
-            from: 264,
+            from: start as u16,
         });
 
-        assert_eq!(panel_width(&panel, None, 1280.0), 264.0);
+        assert_eq!(panel_width(&panel, None, 1280.0), start);
         assert_eq!(panel_width(&panel, dragged, 1280.0), 340.0);
         // A narrow window keeps room for the page.
         assert_eq!(panel_width(&panel, dragged, 640.0), 320.0);

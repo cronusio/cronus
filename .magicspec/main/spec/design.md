@@ -121,3 +121,31 @@ Wherever a name is given less room than it needs, it stays on one line and ends 
 
 - Accept: a test finds a name that does not fit moved while the pointer is on it and at rest otherwise; pictures of the real window show the name cut, and two moments of it running
 - Rev: 1 — C36
+
+### design.13 — Tips on buttons without words
+
+A button that shows a symbol and no words has a tip. When the pointer has rested on the button for half a second, a small popup in the colour of popups says, in the language in use, what the button does, in small text, and after it, in text secondary, the combination of the command that does the same where there is one. The tip goes when the pointer leaves, when the button is pressed and while a menu of the button is open. It holds for the buttons of the title strip (the window buttons, back and forward, the main menu), and for the buttons of the strip of tabs (the three dots of a tab, the plus, the list). A tab has none, nor has any button that has words.
+
+- Accept: a test finds a tip drawn after the pointer rests on each of these buttons and none over a tab; the tip of the plus holds `Ctrl+O`; pictures of the real window show the tips in both variants
+- Rev: 2 — C41
+
+### design.14 — Reading direction
+
+The interface reads from left to right in every language it has. Text that a person or a project brings, such as the names of projects, folders and files, is drawn in its own direction whatever the language of the interface: Arabic letters join, Hebrew runs from the right, and numbers and Latin words inside them stand in their places; a name too long for its place still ends with `…`. A language that reads from right to left is not offered until the whole interface can mirror. A system whose own language reads from right to left does not mirror the controls of the component library either, since half a mirror is worse than none.
+
+- Accept: a test finds the library reading from left to right after it is set up, also when the system had set right to left before; pictures of the real window show a tab named in Arabic, one in Hebrew and one in Hebrew with Latin letters and digits, each in its right order
+- Rev: 1 — C40
+
+### design.15 — Keys on caps
+
+Where a control shows the keys of a command, each key stands on a cap of its own, side by side in the order they are pressed: `Ctrl` and `F`, not `Ctrl+F`. A cap has a thin outline in the colour of lines and no fill, so that it adds no shade of its own over the control it stands on (design.11); its text is in the secondary colour, in small type three sizes under that of ordinary text; it has the rounding of a detail (design.10) and is at least as wide as it is high. The text is centred, and stands farther from the sides of the cap than from its top and bottom, as it does on the keys of a keyboard; this is the one place where design.9 yields. A control may keep its caps out of sight until the pointer is over it. They hold their place meanwhile, so that nothing moves when they appear, and the keyboard alone does not show them.
+
+- Accept: a test finds a cap for each key of a command and none while the pointer is away from the control; pictures of the real window show the caps in both variants over the control under the pointer, and none at rest
+- Rev: 1 — C41
+
+### design.16 — The style table
+
+The sizes and spaces of the layout are written once, in a table that lies in the project beside the code: a name and a number to a line, with a note above it that says what it sets. The program is made from the table, so a number is changed there and nowhere else, and the next build carries it; a name that is missing or is not a number stops the build and says where. The table holds the values the program starts with for everything the interface file can override (settings.7), and every other size and space of the layout that is not a colour. A size that belongs to one control and follows from another stays with that control. Colours are in the tables of the themes and are not here.
+
+- Accept: a test finds every value that the interface file can override standing inside the range the file allows; a build after a changed number carries it with no other edit, and a build after a name given a word for its number stops and names the table and the line
+- Rev: 1 — C46

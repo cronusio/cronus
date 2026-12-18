@@ -406,3 +406,156 @@
 - Built by: M28
 - Evidence: the button stood 6 units from the top and 8 from the end of the tab; at a side the plus stood alone in a column as wide as a name
 - Why: what is under the pointer sits evenly in its place, and in a column there is room to say what the plus does
+
+## C38 — Tips on buttons that have no words, and no `Close others`
+
+- Source: request of the user, 2026-12-18: tips over the buttons that have only a symbol; `Close others` taken out of the menu of a tab
+- Kind: addition
+- Status: built
+- Affects: design.13, design.b6, workspaces.3, workspaces.5, workspaces.b1, workspaces.b3
+- Changes: design.13 — a tip with the name and the combination on every button without words; design.b6 — the tip and what lays it over a button; workspaces.3, workspaces.5, workspaces.b1 — the menu of a tab ends with `Close`; workspaces.b3 — the tips of the buttons of the strip
+- Built by: M29
+- Evidence: a button with a symbol alone said nothing of what it does or by which keys; the menu of a tab offered two ways to close and one of them was not wanted
+- Why: a symbol is read by a person who knows it, and a tip tells the others; the menu of a tab says only what is wanted
+
+## C39 — The search of the settings is a button that opens a palette
+
+- Source: request of the user, 2026-12-18: the search of the settings like the searches of other desktop programs and like the sketch of the interface, with its keys shown when the pointer is on it; that is, a button, and a window on the principle of `Ctrl+Shift+P`
+- Kind: revision
+- Status: built
+- Affects: settings.6, settings.9, settings.b9, palette.1, palette.2, palette.3, palette.b1, commands.3, commands.4, shell.13, shell.b13
+- Changes: settings.9 — the search of the settings, a button, its combination and what it finds; settings.6 — the search is that button; palette.1, palette.2, palette.3, palette.b1 — the palette looks in the commands or in the settings; commands.3, commands.4, shell.13, shell.b13 — the command `settings.search` and its combination
+- Built by: M30
+- Evidence: the search was a field that took no text and said so
+- Why: a list of settings that grows is found by a name, and the one window that finds by words is the palette
+
+## C40 — Reading direction: the text is right, the mirror is not built
+
+- Source: request of the user, 2026-12-18: research whether the direction of text and of the whole application for languages read from right to left can be built, and whether it is needed
+- Kind: addition
+- Status: built
+- Affects: design.14, design.b6
+- Changes: design.14 — the interface reads from left to right and what people bring is drawn in its own direction; design.b6 — the library is told to read from left to right
+- Built by: M31
+- Evidence: names in Arabic and Hebrew on tabs are shaped and ordered rightly by the text system of Windows; the library would have mirrored itself on a system in such a language while our own layouts stay as they are
+- Why: the research says the text already works and the mirror is a project of its own for which nothing waits yet; what had to be stopped is half a mirror
+
+## C41 — Keys on caps under the pointer
+
+- Source: request of the user, 2026-12-18: the button of the search of the settings shows the keys as in the desktop sketch, drawn as keys of a keyboard, and not until the pointer is over it
+- Kind: addition
+- Status: built
+- Affects: design.13, design.15, design.b6, settings.9, settings.b9
+- Changes: design.15 — keys are drawn as caps; design.13 — the search of the settings is no longer an exception to the tips; settings.9 — the keys show on caps under the pointer in place of a tip; design.b6 — `Keycaps`; settings.b9 — the button holds them
+- Built by: M32
+- Evidence: a test draws the caps of `Ctrl` and `F` side by side inside the end of the button only while the pointer is over it, and not when the keyboard is on it; pictures of the real window show the button at rest and under the pointer in both variants
+- Why: the keys of the combination are what a person looks for on hovering a search, and keys read as keys when each stands on its own cap
+- Layer: neutral
+
+## C42 — An icon of its own
+
+- Source: request of the user, 2026-12-18: if it can be done at this stage, give the running application an icon in the operating system
+- Kind: addition
+- Status: built
+- Affects: P24, shell.15, shell.b14
+- Changes: P24 — new; shell.15 — the application has the mark as its icon; shell.b14 — the file, the resource and the build step
+- Built by: M33
+- Evidence: tests read the file and the resource; the window class of a started debug build answers with the icon at 32 and 16 pixels
+- Why: a window of a program with no icon is the one Windows gives a blank page, and the mark already exists in the title strip
+- Layer: neutral
+
+## C43 — Room at the left edge of the strip of tabs
+
+- Source: request of the user, 2026-12-18: the strip of project tabs gets 4 pixels of padding at its left
+- Kind: revision
+- Status: built
+- Affects: workspaces.1, workspaces.b3
+- Changes: workspaces.1 — the strip keeps 4 units of room at its left edge at every place; workspaces.b3 — the row and the column take it
+- Built by: M34
+- Evidence: a test finds the home tab 4 units in from the left edge of the strip at the four places, the line of a column on the right before them; pictures of the real window show the strip at the four places
+- Why: the first tab stood hard against the edge of the window
+- Layer: neutral
+
+## C44 — A log that tells about Cronus
+
+- Source: request of the user, 2026-12-18: fix the warnings that `cargo dev` prints at start and when the developer tools open
+- Kind: addition
+- Status: built
+- Affects: shell.16, shell.b2
+- Changes: shell.16 — new, what the log leaves out; shell.b2 — the log is a registry with a filter that knows the reports
+- Built by: M35
+- Evidence: tests find the reports missing from the log and another failure to load a font kept; a started development build logs three lines of information and no warning or error
+- Why: the three reports come from libraries and say nothing the program can act on, and they hid the lines that could be about Cronus
+- Layer: neutral
+
+## C45 — A side panel in the workspace of a project
+
+- Source: request of the user, 2026-12-18: the body of the second layer, a side panel with the functions of a project and a place for content, starting with the block of the picture and the name of the project
+- Kind: addition
+- Status: built
+- Affects: P3, P25, workspaces.11, workspaces.b8, settings.b8
+- Changes: P3 — the workspace holds the panel; P25 — new; workspaces.11 — new; workspaces.b8 — new; settings.b8 — the panel with its edge is shared
+- Built by: M36
+- Evidence: tests measure the panel at the four places of the strip and two sizes of the window; pictures of the real window show it in both variants
+- Why: every later feature of a project is reached from this panel
+- Layer: neutral
+
+## C46 — The sizes of the layout in a table of the project
+
+- Source: request of the user, 2026-12-18: the file for adjusting the interface should lie in the project beside the layout, be changed by the user and by the agent, and be taken up by the code at build time, like a style sheet in the RON format; the interface file for the person stays but is not shown
+- Kind: revision
+- Status: built
+- Affects: design.16, design.b1, design.b8, settings.7, settings.b7
+- Changes: design.16 — new, the style table; design.b8 — new, how it becomes constants; design.b1 — the sizes are read from it; settings.7 — the file is not shown on the appearance page and starts with every key as a comment; settings.b7 — its defaults come from the table
+- Built by: M37
+- Evidence: tests find the defaults of the file inside their ranges and the card of the file gone; a build after a changed number carries it, and one after a word in place of a number stops with the line; the window is drawn as it was
+- Why: the sizes were scattered in code and in a file the person never needed to see; a table beside the code is one place that the person and the agent both change
+- Layer: neutral
+
+## C46 — The home workspace is a project, and a project has a search
+
+- Source: request of the user, 2026-12-18: the home tab is a project of the system with the same functions as the others and with limits, and the plan goes on with the search of a project
+- Kind: revision
+- Status: built
+- Affects: P25, workspaces.11, workspaces.12, workspaces.b8, palette.1, palette.b1, commands.3, settings.b9
+- Changes: workspaces.11 — the home workspace has the panel, with a house and `System project`; workspaces.12 — new, the search button and its command; palette.1 — a third scope; palette.b1 — the scope; settings.b9 — the button is shared
+- Built by: M37
+- Evidence: tests find the panel at home, the button, the keys, the caps under the pointer and the palette of the project; pictures of the real window show them in both variants and at a side
+- Why: a person must meet the same panel in every workspace, and the search is the first thing the panel offers
+- Layer: neutral
+
+## C47 — The features in the side panel, as a look only
+
+- Source: request of the user, 2026-12-18: the four placeholders are drawn first, with no thought of function, so that the person can see how the panel looks and how it is used
+- Kind: addition
+- Status: built
+- Affects: P25, workspaces.13, workspaces.b9
+- Changes: workspaces.13 — new; workspaces.b9 — new
+- Built by: M38
+- Evidence: tests find the entries, open them by a press and the keyboard and scroll them; pictures of the real window show them in both variants
+- Why: the person judges an interface by using it, and the panel is the way into every later feature
+- Layer: neutral
+
+## C48 — The foot of the side panel, as a look only
+
+- Source: request of the user, 2026-12-18: at the bottom of the panel, pinned, the settings of the project, help and the controls of a player; only the look first, so that the person can see how it is used
+- Kind: addition
+- Status: built
+- Affects: P25, workspaces.14, workspaces.b10
+- Changes: workspaces.14 — new; workspaces.b10 — new
+- Built by: M39
+- Evidence: tests measure the foot at the four places of the tabs and two sizes of the window, press the buttons of the player in two workspaces and reach them by the keyboard; pictures of the real window show the foot at rest, under the pointer and with its tips in both variants
+- Why: the foot is where the person will start, pause and stop the work of a project, and the settings and help of the project are one press from anywhere in it
+- Layer: neutral
+
+## C49 — The sign of what a project was asked to do, on its tab
+
+- Source: request of the user, 2026-12-18: the tab of a project shows its state, working or paused, before its three dots
+- Kind: addition
+- Status: built
+- Affects: P25, workspaces.15, workspaces.b11
+- Changes: workspaces.15 — new; workspaces.b11 — new
+- Built by: M40
+- Evidence: a test presses run, pause and stop for a project and for the home workspace and finds the sign before the dots, centred on them and taking no room from the tab; pictures of the real window show run, pause and the tip
+- Why: the person sees from any tab which projects are going without opening them
+- Layer: neutral

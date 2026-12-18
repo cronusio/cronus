@@ -68,20 +68,30 @@ The page shows a card for each `appearance::Theme`, with a picture of the window
 
 ### settings.b7 — Interface file
 
-`crate::interface` holds `Interface`, the values of the file with their defaults and ranges, the fonts of text and of code among them, read with `ron` through `serde` without GPUI. The values in force are a global the sizes of the theme answer from. At the start the file is written when there is none; after that it is looked at every 500 ms and read again when its time or length changed, and it is never written.
+`crate::interface` holds `Interface`, the values of the file with their defaults, which `crate::style` gives, and their ranges, the fonts of text and of code among them, read with `ron` through `serde` without GPUI. The values in force are a global the sizes of the theme answer from. At the start the file is written when there is none, with every key as a comment, so that it shadows no value of the style table until a key is written; after that it is looked at every 500 ms and read again when its time or length changed, and it is never written.
 
 - Defines: Interface
 - Visibility: interface
 - Realizes: settings.7
-- Accept: unit tests: the written file says the defaults, a key left out, a value outside its range, a mistake with its place, the file written once; a `#[gpui::test]` saves changes and a broken file under a running application
-- Rev: 2 — C12
+- Accept: unit tests: the written file changes nothing, a key left out, a value outside its range, a mistake with its place, the file written once; a `#[gpui::test]` saves changes and a broken file under a running application
+- Rev: 3 — C46
 
 ### settings.b8 — Width of the side panel
 
-`crate::interface` holds `DraggedWidth`, the width the panel was dragged to with the width the file started it from, and `panel_width`, the width it takes. The page drags the edge with the drag events of GPUI and writes the choices when the button is let go.
+`crate::interface` holds `DraggedWidth`, the width the panel was dragged to with the width the file started it from, and `panel_width`, the width it takes. `side_panel::SidePanel` puts a panel and a page side by side, drags the edge with the drag events of GPUI and writes the choices when the button is let go; the settings page and the workspace of a project both use it.
 
-- Defines: DraggedWidth
+- Defines: DraggedWidth, SidePanel
 - Visibility: internal
 - Realizes: settings.8
 - Accept: a unit test of `panel_width`; a `#[gpui::test]` drags the edge past both limits and returns it by a double click
-- Rev: 1 — C8
+- Rev: 2 — C45
+
+### settings.b9 — Search
+
+`crate::settings_index` lists what the search finds. `Target` is a `Section` or a `Card`, a block of a page that has a name and a place among the cards of its page. `index()` turns every target into a declaration, named `section.general` or `card.language`, with its title in each language from `Text` and the words people use for it, and registers them in a `Registry<Target>`, so that `Registry::find` (commands.b5) ranks them, reads the other layout and says what a text was found by. `GoTo` is the one action that asks to go to a target by its name; `Shell` handles it by closing the palette, opening the settings and calling `SettingsPage::go_to`. The page reads the bounds of the children of its column when they are laid out: the heading, what it is about and a line stand before the cards, so a card is the child after those. It sets the offset of its `Scrolling` to the card, less one gap and no further than the end, and draws once more. The search button is `side_panel::search_button`, a focusable element with the role of a button that dispatches `Run` with the command it is given, here `settings.search`, and it holds the keys of that command on `Keycaps` (design.b6), which show while the pointer is over the group that the button names; the side panel of a workspace uses it too.
+
+- Defines: Target, Card, GoTo
+- Visibility: internal
+- Realizes: settings.9, settings.6
+- Accept: unit tests find each card by its title, by a word of the other language and by a text typed in the other layout, and find every target once; `#[gpui::test]`s open the search by the button, by the keys from the main view and by the keyboard, choose a card in the smallest window and find it inside the page, and find the keyboard back on the button
+- Rev: 3 — C46

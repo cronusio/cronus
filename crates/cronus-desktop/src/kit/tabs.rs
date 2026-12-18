@@ -7,9 +7,9 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    Anchor, AnyElement, App, Axis, Bounds, BoxShadow, Div, ElementId, InteractiveElement as _,
-    IntoElement, ParentElement as _, Pixels, RenderOnce, ScrollHandle, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Window, canvas, div, point,
+    Action, Anchor, AnyElement, App, Axis, Bounds, BoxShadow, Div, ElementId,
+    InteractiveElement as _, IntoElement, ParentElement as _, Pixels, RenderOnce, ScrollHandle,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Window, canvas, div, point,
     prelude::FluentBuilder as _, px, relative, rems,
 };
 use gpui_kit::base::{self, GlobalState};
@@ -17,7 +17,8 @@ use gpui_kit::component::button::{Button, ButtonRounded, ButtonVariants as _};
 use gpui_kit::component::menu::PopupMenuItem;
 use gpui_kit::component::{Icon, IconName, Selectable, Sizable as _};
 
-use super::{dropdown, running};
+use super::{Tipped, dropdown, running, tip};
+use crate::icons;
 use crate::interface::TabsPlace;
 use crate::scroll::Scrolling;
 use crate::theme;
@@ -26,7 +27,7 @@ use crate::theme;
 const NARROWEST: f32 = 120.0;
 
 /// A longer name makes its tab no wider, and ends with `…`. At a side the tabs are this wide.
-const WIDEST: f32 = 200.0;
+pub(crate) const WIDEST: f32 = 200.0;
 
 /// The height of a tab in rems, as the tabs of the library have it.
 const HEIGHT: f32 = 2.0;
@@ -59,15 +60,25 @@ pub(crate) enum TabAction {
     Separator,
 }
 
+/// A symbol at the end of a tab that tells what goes on in its project, with the words that say it
+/// when the pointer rests on it.
+pub(crate) struct Sign {
+    pub(crate) symbol: &'static str,
+    pub(crate) name: SharedString,
+}
+
 /// The tab before the others, which neither scrolls away nor has a menu.
 pub(crate) struct Pinned {
     pub(crate) name: SharedString,
     pub(crate) picture: AnyElement,
+    pub(crate) sign: Option<Sign>,
 }
 
 /// The button after the last tab.
 pub(crate) struct Adds {
     pub(crate) name: SharedString,
+    /// What asks for the same, so that the tip of the button shows the keys that do.
+    pub(crate) keys_of: Option<Box<dyn Action>>,
     pub(crate) pressed: Pressed,
 }
 
@@ -76,6 +87,8 @@ pub(crate) struct Tabs {
     pub(crate) id: usize,
     pub(crate) pinned: Pinned,
     pub(crate) names: Vec<SharedString>,
+    /// The sign of each tab of the names, if it has one.
+    pub(crate) signs: Vec<Option<Sign>>,
     /// The shown tab; `None` is the pinned one.
     pub(crate) shown: Option<usize>,
     pub(crate) taken: Taken,
@@ -122,7 +135,11 @@ impl Tabs {
             area: self.area,
         };
 
-        let Pinned { name, picture } = self.pinned;
+        let Pinned {
+            name,
+            picture,
+            sign: pinned_sign,
+        } = self.pinned;
         let taken = Rc::clone(&self.taken);
         let pinned = tab("tab-pinned", self.shown.is_none(), place, cx)
             .debug_selector(|| "tab-pinned".into())
@@ -131,32 +148,41 @@ impl Tabs {
             .accessibility_label(name.clone())
             .child(div().flex_none().child(picture))
             .child(named(name, text))
+            .children(pinned_sign.map(|sign| sign_of("tab-sign-pinned".into(), sign, cx)))
             .on_click(move |_, window, cx| taken(None, window, cx));
 
-        let tabs = self.names.iter().enumerate().map(|(at, name)| {
-            let shown = self.shown == Some(at);
-            let taken = Rc::clone(&self.taken);
-            let menu = format!("{} {name}", self.menu_of);
-            let found_by = name.clone();
-            let group = SharedString::from(format!("tab-{at}"));
-            // One stop for the keyboard, whatever the number of tabs.
-            let dots = dots(at, menu, group.clone(), shown, &menus);
-            tab(("tab", at), shown, place, cx)
-                .debug_selector(move || format!("tab-{found_by}"))
-                .group(group)
-                .when(column, |tab| tab.w_full())
-                .accessibility_label(name.clone())
-                .child(div().flex_none().child(Icon::new(IconName::Folder).small()))
-                .child(named(name.clone(), text))
-                // As far from the edge at the end as from the top and the bottom.
-                .child(
-                    div()
-                        .flex_none()
-                        .pr(rems((HEIGHT - DOTS) / 2.0))
-                        .child(dots),
-                )
-                .on_click(move |_, window, cx| taken(Some(at), window, cx))
-        });
+        let mut signs = self.signs;
+        signs.resize_with(self.names.len(), || None);
+        let tabs = self
+            .names
+            .iter()
+            .zip(signs)
+            .enumerate()
+            .map(|(at, (name, sign))| {
+                let shown = self.shown == Some(at);
+                let taken = Rc::clone(&self.taken);
+                let menu = format!("{} {name}", self.menu_of);
+                let found_by = name.clone();
+                let group = SharedString::from(format!("tab-{at}"));
+                // One stop for the keyboard, whatever the number of tabs.
+                let dots = dots(at, menu, group.clone(), shown, &menus);
+                tab(("tab", at), shown, place, cx)
+                    .debug_selector(move || format!("tab-{found_by}"))
+                    .group(group)
+                    .when(column, |tab| tab.w_full())
+                    .accessibility_label(name.clone())
+                    .child(div().flex_none().child(Icon::new(IconName::Folder).small()))
+                    .child(named(name.clone(), text))
+                    .children(sign.map(|sign| sign_of(format!("tab-sign-{at}").into(), sign, cx)))
+                    // As far from the edge at the end as from the top and the bottom.
+                    .child(
+                        div()
+                            .flex_none()
+                            .pr(rems((HEIGHT - DOTS) / 2.0))
+                            .child(dots),
+                    )
+                    .on_click(move |_, window, cx| taken(Some(at), window, cx))
+            });
         let list = div()
             .id("tab-scroll")
             .debug_selector(|| "tab-scroll".into())
@@ -239,7 +265,8 @@ impl Tabs {
             buttons.gap_1().px_1().children(list).child(adds(self.adds))
         };
 
-        let whole = div().flex();
+        // The space at the left edge is the strip's own, so the line under a row still runs to it.
+        let whole = div().flex().pl(px(theme::TABS_INSET));
         if column {
             whole
                 .flex_col()
@@ -332,6 +359,18 @@ fn tab(id: impl Into<ElementId>, selected: bool, place: TabsPlace, cx: &App) -> 
         })
 }
 
+/// The sign of a tab: its symbol, which keeps the room of its own and says what it means in a tip.
+fn sign_of(id: SharedString, sign: Sign, cx: &App) -> impl IntoElement + use<> {
+    let found_by = id.clone();
+    div()
+        .id(ElementId::from(id))
+        .debug_selector(move || found_by.to_string())
+        .flex_none()
+        .aria_label(sign.name.clone())
+        .tooltip(tip(sign.name, None))
+        .child(icons::icon(sign.symbol, theme::STRIP_GLYPH, cx))
+}
+
 /// The name of a tab, at the size of the text of a side panel. It takes what is left of the tab, so
 /// that it starts right after the picture.
 fn named(name: SharedString, size: f32) -> Div {
@@ -358,21 +397,26 @@ fn entry(label: SharedString) -> PopupMenuItem {
 }
 
 /// The button after the last tab.
-fn adds(adds: Adds) -> Button {
-    let pressed = adds.pressed;
-    Button::new("tab-add")
+fn adds(adds: Adds) -> impl IntoElement {
+    let Adds {
+        name,
+        keys_of,
+        pressed,
+    } = adds;
+    let button = Button::new("tab-add")
         .debug_selector(|| "tab-add".into())
         .ghost()
         .small()
         .icon(IconName::Plus)
-        .accessibility_label(adds.name)
-        .on_click(move |_, window, cx| pressed(window, cx))
+        .accessibility_label(name.clone())
+        .on_click(move |_, window, cx| pressed(window, cx));
+    Tipped::new("tab-add-tip", button, tip(name, keys_of.as_deref()))
 }
 
 /// The button after the last tab of a column: its picture and its name stand where those of a tab
 /// do, and it is as high as a tab and as square.
 fn adds_line(adds: Adds, size: f32) -> Button {
-    let Adds { name, pressed } = adds;
+    let Adds { name, pressed, .. } = adds;
     Button::new("tab-add")
         .debug_selector(|| "tab-add".into())
         .ghost()
@@ -410,6 +454,7 @@ fn all(
         .small()
         .icon(IconName::ChevronDown)
         .accessibility_label(label);
+    let button = Tipped::new("tab-list-tip", button, tip(label, None));
     dropdown::within("tab-list-menu", button, anchor, area, move |menu, _, _| {
         names
             .iter()
@@ -440,10 +485,14 @@ fn dots(
         // A circle, whatever the roundings of the product.
         .rounded(ButtonRounded::Size(px(f32::MAX)))
         .icon(IconName::EllipsisVertical)
-        .accessibility_label(name)
+        .accessibility_label(name.clone())
         .tab_stop(tab_stop);
     let actions = Rc::clone(&menus.actions);
-    let dots = Dots { button, group };
+    let dots = Tipped::new(
+        ("tab-menu-tip", at),
+        Dots { button, group },
+        tip(name, None),
+    );
     dropdown::within(
         ("tab-actions", at),
         dots,

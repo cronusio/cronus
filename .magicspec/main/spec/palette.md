@@ -10,24 +10,24 @@ The quickest way to anything Cronus can do: the person presses one combination, 
 
 ### palette.1 — Opening and closing
 
-The command `palette.open` opens the palette over whatever the content area shows, with an empty field that has the keyboard; an open menu, list or panel closes first. Asking for the palette while it is open closes it. Escape or a press outside closes it and does nothing else, whatever the field holds. When it closes, the keyboard goes back to what had it before.
+The command `palette.open` opens the palette over whatever the content area shows, with an empty field that has the keyboard; an open menu, list or panel closes first. It looks in the commands, or, when the command `settings.search` opens it (settings.9), in the settings, or, when the command `project.search` opens it (workspaces.12), in what the shown workspace holds, which is nothing yet. Asking for the one that is open closes it, and asking for the other one opens that, with an empty field. Escape or a press outside closes it and does nothing else, whatever the field holds. When it closes, the keyboard goes back to what had it before.
 
-- Accept: the palette opens from the main view, from the settings and with the main menu open; after each way of closing, the control that had the keyboard has it again and the content area is as it was
-- Rev: 1 — C28
+- Accept: the palette opens from the main view, from the settings and with the main menu open; after each way of closing, the control that had the keyboard has it again and the content area is as it was; asking for each palette while the other is open swaps them
+- Rev: 3 — C46
 
 ### palette.2 — Place and look
 
-The palette is a panel of the colour popup with a thin line around it, in the middle of the width of the window. Its top stands an eighth of the height of the content area under the title strip and stays there while the list grows and shrinks. At the top is the field, with the sign of a search before the text and, while it is empty, the words `Type a command`; a thin line parts it from the list. A row holds the title of a command at its left and its combination, in text secondary, at its right. What a command was found by, where commands.7 tells it, stands beside the title in text secondary. What lies behind is not dimmed.
+The palette is a panel of the colour popup with a thin line around it, in the middle of the width of the window. Its top stands an eighth of the height of the content area under the title strip and stays there while the list grows and shrinks. At the top is the field, with the sign of a search before the text and, while it is empty, the words `Type a command`, or `Type a setting` in the settings; a thin line parts it from the list. A row holds the title of a command at its left and its combination, in text secondary, at its right. What a command was found by, where commands.7 tells it, stands beside the title in text secondary. In the settings a row holds a name, and a card has its section beside it in the same way. What lies behind is not dimmed.
 
 - Accept: at 640 by 400 and at 1280 by 800 units the palette lies between the two strips and inside both sides of the window; its top does not move while a text is typed; a title too long for its row ends with `…` and its combination stays whole; pictures in both variants show the panel apart from the page behind it
-- Rev: 1 — C28
+- Rev: 2 — C39
 
 ### palette.3 — What is listed
 
-With an empty field the palette lists every command of the list in its order; while a text is typed, those it finds, in the order of commands.7. The command that opens the palette is left out, because it would only close it. Features that do not exist are not commands and are not listed. A command that joins while the palette is open is shown.
+With an empty field the palette lists every command of the list in its order; while a text is typed, those it finds, in the order of commands.7. The command that opens the palette is left out, because it would only close it. Features that do not exist are not commands and are not listed. A command that joins while the palette is open is shown. In the settings it lists their sections and cards instead (settings.9).
 
 - Accept: the rows of an opened palette are the commands of the list without `palette.open`; the placeholder entries of the main menu are not among them; a command registered in a test is found at once by its title
-- Rev: 1 — C28
+- Rev: 2 — C39
 
 ### palette.4 — Choosing
 

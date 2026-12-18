@@ -319,3 +319,82 @@
 - Rejected: a square with a rounding inside that of the tab — nothing at all with the roundings off and different at a side; a shorter word of its own for the button — a second name for one command
 - Affects: workspaces.3, workspaces.8
 - Moves to: stays
+
+## D41 — A tip is the one GPUI shows, in the look of the library
+
+- Layer: neutral
+- Why: the library draws the tip of its own buttons through its root view, which the window does not have, so its tip would never appear. GPUI shows a tip of any element after the pointer rests on it, and the library's `Tooltip` gives the look and the combination found from an action, so the tip is built from it
+- Rejected: making the window the root of the library — it brings its dialogs, notifications and focus handling along for the sake of one tip; a tip of our own drawing — a second look for one thing the library already draws
+- Affects: design.13, design.b6
+- Moves to: stays
+
+## D42 — One palette that looks in two places; `Ctrl+F` until keys have contexts
+
+- Layer: neutral
+- Why: the person asked for a window on the principle of `Ctrl+Shift+P`, so the palette is the same panel and the same finder with another list: the sections and cards of the settings go through the matcher of the commands, with the names, titles and words declared beside each, and nothing is ranked twice. The button opens it by the command `settings.search`, whose combination is `Ctrl+F`, as in the sketch. The keys cannot yet depend on what the window shows, so `Ctrl+F` answers everywhere and opens the settings from the main view; an editor will want `Ctrl+F` for itself, and the search will take another combination then
+- Rejected: a field inside the side panel that filters the sections — it cannot reach a card, and a card is what a person looks for; a second window of its own — one more look for the same thing; `Ctrl+F` working in the settings only — keys that depend on the view are not there yet
+- Affects: settings.9, palette.1, commands.3, shell.13
+- Moves to: stays
+
+## D43 — Right to left: the text yes, the mirror when there is a language for it
+
+- Layer: neutral
+- Why: the research found that the text system of Windows, which GPUI draws with, orders and shapes Arabic and Hebrew, also mixed with Latin letters and digits, which a picture of tabs confirmed; that its breaking of lines is not complete for such text, which matters when a long paragraph wraps; and that the component library has one global direction with logical edges, which mirrors its own parts. Our own layouts use physical edges in about 60 places of twelve modules, so mirroring them is a pass of its own, with a translation to read it and a language to choose it by, and neither is there. What matters most to people who write in such languages is the text they type and read, in the chat and the editor, where caret movement, selection and the direction of each paragraph are what will need work
+- Rejected: mirroring now — nothing to read it and nobody to choose it; leaving the library to follow the system — it would mirror alone on such a system, and the interface would be half mirrored
+- Affects: design.14, design.b6
+- Moves to: stays
+- Revisit when: a translation into a language that reads from right to left is wanted, or the editor or the chat arrives
+
+## D44 — Keys on caps, from the library's key, under the pointer only
+
+- Layer: neutral
+- Why: the person asked for the keys of the search as keys, each on its own cap, shown only when the pointer is over the button. The library has a key element with an outline form and a label, which is taken as it is and given the colours and sizes of the theme; its only departures are the fill, which is removed because a fill is a shade that steps back towards the ground inside a control that is already shaded (design.11), and the size of the text, which comes from the theme. The caps take the keys from the bindings of the window and not from a second copy of the text, so a key that stops working stops being shown. They are hidden, not removed, so that the label does not move when they appear. The caps keep the library's padding, which is wider than it is high, as the sketch has it; this makes the one place where design.9 yields
+- Rejected: keeping the tip as well — two ways to say the same thing; showing the caps while the keyboard is on the button — the person said under the pointer; a cap with a fill, as the library draws its outline form — it would be a lighter or darker patch inside the hovered button; one cap for the whole `Ctrl+F` — the keys are read one by one
+- Affects: design.13, design.15, settings.9, design.b6, settings.b9
+- Moves to: stays
+- Revisit when: another control shows its keys, or the keys are made to depend on what the window shows
+
+## D45 — The icon is the mark, compiled into the program
+
+- Layer: neutral
+- Why: the title strip already has a mark that the person sees, so the icon is that mark and not a new one: the same two colours in every scheme, the bold type of the interface and the rounding of a third of the side, at nine sizes each drawn at its size, which is what keeps the small ones sharp. It is put into the program through a resource with the number 1, because that is the number under which GPUI loads the icon of the window class. The step uses `embed-resource`, which GPUI already pulls in for its own build and which is already in the lock, in place of a second tool or a hand-made call of the resource compiler. It is required, since a build that silently makes a program with no icon is worse than one that stops
+- Rejected: the icon of the previous generation — a different letter and square corners, not the mark in use; a library with version information as well — nothing here needs it yet; an optional step — a lost icon would go unseen; setting the icon on the window by code — GPUI offers no option for it, and the file would still show none in a folder
+- Affects: shell.15, shell.b14
+- Moves to: stays
+- Revisit when: the program is packaged and installed, which brings its own icon files, or it runs on another system
+
+## D46 — The reports of the libraries are left out of the log by name
+
+- Layer: neutral
+- Why: each of the reports has a cause outside the program. The debug layer of DirectX is the Windows feature `Graphics Tools`, which a development build asks for and goes on without. The component library probes the text system with a family that cannot exist, inside its own start-up and before the program can name its fonts; the library is not changed here, so the report belongs to its makers. The developer tools ask for a family called `monospace`, which Windows does not have, and fall back. A filter that names the target and the words of each keeps every other report, so a font that Cronus needs and does not get is still told. The filter reads the real target from the field the `log` bridge sets, since the libraries write through `log`
+- Rejected: silencing a target or a level — a failing font of ours would go with it; installing `Graphics Tools` — it changes the machine and is not asked for; changing the library — the rule for the component library; the pattern filter of the logging crate — it brings the crates for patterns to match three phrases
+- Affects: shell.16, shell.b2
+- Moves to: stays
+- Revisit when: a library stops writing one of them, or a new one that the program cannot act on comes at every start
+
+## D47 — One side panel for the settings and the projects, the avatar of the library for a project
+
+- Layer: neutral
+- Why: the two panels stand at the same place of the window, so a different width or edge in one of them would read as a mistake; the frame moved out of the settings page and both use it. The picture of a project is the avatar of the library, which gives the letters, a steady colour with enough contrast in both variants, and later takes a picture of one's own (workspaces.10) in the same place
+- Rejected: the side bar of the library — it brings a width, a list and an edge of its own beside the ones the settings have, and cannot be dragged; the folder symbol of the tab — it is the same for every project and says nothing at this size; a colour of the theme for every project — the pictures would not tell projects apart
+- Affects: workspaces.11, workspaces.b8, settings.b8
+- Moves to: stays
+- Revisit when: the panel is to fold to its symbols, which the side bar of the library can do
+
+## D48 — The style table is read by a build step, and the interface file stays hidden
+
+- Layer: neutral
+- Why: a number in the table must reach the program with no other edit, and a mistake in the table must stop the build and not a start; a build script writes a constant for each name, with its note as the documentation, so that the table is the one place and an unused name is told by the compiler. The interface file stays as a way to override the first group on one device, but its card is taken from the page since nobody was meant to edit it by hand there; it is written with every key as a comment, since a file with every value would shadow later edits of the table. What follows from another size in one control, the shades and the sizes of single controls stay where they are: they are not choices of the layout
+- Rejected: reading the table at start — a wrong table would show at a start and not at a build, and the values would not be constants; a macro that reads the file — it hides the generated names from search and from the compiler's messages; removing the interface file — a person's own device settings are lost; moving every constant of every module — the single controls give nothing by it
+- Affects: design.16, design.b8, settings.7, settings.b7
+- Moves to: stays
+- Revisit when: a person asks to change sizes without building, or the plugins bring layouts of their own
+
+## D48 — The search of a project is the palette with an empty list, on `Ctrl+Shift+J`
+
+- Layer: neutral
+- Why: the person asked for the search of the settings but for a project, and the panel must have it before there is anything in a project to find; the palette is the same panel and finder, with a list that is empty until the features of a project join it, so the button, the command, the keys and the place are in their final form and only the list grows. The interface shows only what is true (P6), so the palette says `Nothing found` and does not list a sample. The keys are those of the sketch. The word on the button is `Search` and not `Search project`, which three caps leave no room for at the width of the panel; assistive technology still reads the whole phrase
+- Rejected: a field in the panel that filters — it could not reach what lies in the features, as D42 found for the settings; a button that does nothing until there is something to find — a control that is not true; `Ctrl+F` — taken by the search of the settings until keys have contexts (D42)
+- Affects: workspaces.12, palette.1, commands.3
+- Moves to: stays
+- Revisit when: a feature of a project has something to find, or keys can depend on what the window shows

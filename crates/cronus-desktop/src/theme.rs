@@ -1,76 +1,16 @@
-//! The one place where the colours, the text sizes and the sizes of the interface are defined.
+//! The one place where the colours, the text sizes and the sizes of the interface are read from.
 //!
-//! The colours of every theme are listed in `palettes`. Sizes are in
-//! logical pixels, so they grow with the display scaling. Those a person may set are read from the
-//! interface file; the others are constants.
+//! The colours of every theme are listed in `palettes`, the sizes and spaces of the layout in the
+//! style table (`style`). Sizes are in logical pixels, so they grow with the display scaling. Those
+//! a person may set are read from the interface file over what the table says.
 
 use gpui::{App, Rgba, rgb};
 
 pub(crate) use crate::palettes::{Palette, of};
 use crate::{appearance, interface};
 
-/// Width of each of the minimize, maximize and close buttons.
-pub(crate) const WINDOW_BUTTON_WIDTH: f32 = 46.0;
-/// Size of the symbol on a window button, as Windows draws its own.
-pub(crate) const WINDOW_BUTTON_GLYPH: f32 = 10.0;
-/// Space between the parts of a panel, a card, a row and a page.
-pub(crate) const SPACE_WIDE: f32 = 12.0;
-/// Space between the parts of a small box, and between such boxes in a row.
-pub(crate) const SPACE: f32 = 6.0;
-/// Width of the bar that says how far a list is scrolled.
-pub(crate) const SCROLLBAR_WIDTH: f32 = 6.0;
-/// Its thumb is never shorter than this.
-pub(crate) const SCROLLBAR_SHORTEST_THUMB: f32 = 24.0;
-/// Width of the strip along the edge of a side panel that is dragged.
-pub(crate) const RESIZE_GRIP: f32 = 6.0;
-/// Space between the entries of a side panel.
-pub(crate) const LIST_GAP: f32 = 2.0;
-/// Height of an entry of a side panel.
-pub(crate) const SIDE_ENTRY_HEIGHT: f32 = 32.0;
-/// Size of the symbol beside such an entry.
-pub(crate) const SIDE_GLYPH: f32 = 14.0;
-/// Space between a page and the side edges of its place.
-pub(crate) const PAGE_PADDING: f32 = 52.0;
-/// The same in a window too narrow to spend that much.
-pub(crate) const PAGE_PADDING_NARROW: f32 = 24.0;
-/// A window narrower than this counts as narrow.
-pub(crate) const NARROW_WINDOW: f32 = 900.0;
-/// Space above the heading of a page.
-pub(crate) const PAGE_TOP: f32 = 40.0;
-/// Space between the edge of a card and what it holds.
-pub(crate) const CARD_PADDING: f32 = 22.0;
-/// Height of the small picture of a window on the choice of a colour scheme.
-pub(crate) const PREVIEW_HEIGHT: f32 = 64.0;
-/// Thickness of a bar in that picture that stands for a line of text.
-pub(crate) const PREVIEW_BAR: f32 = 4.0;
-/// Width of a field that opens a list, and of the list.
-pub(crate) const SELECT_WIDTH: f32 = 220.0;
-/// Width and height of the logo.
-pub(crate) const LOGO_SIZE: f32 = 18.0;
-/// Size of the symbol on such a button.
-pub(crate) const STRIP_GLYPH: f32 = 12.0;
-/// Height of an entry of a menu.
-pub(crate) const MENU_ENTRY_HEIGHT: f32 = 28.0;
-/// Width of the main menu.
-pub(crate) const MENU_WIDTH: f32 = 200.0;
-/// Width of a list that opens beside the main menu.
-pub(crate) const SUBMENU_WIDTH: f32 = 220.0;
-/// Width of the panel the version opens.
-pub(crate) const VERSION_PANEL_WIDTH: f32 = 260.0;
-/// Width of the command palette.
-pub(crate) const PALETTE_WIDTH: f32 = 600.0;
-/// How far under the title strip it stands, as a part of the height between the strips.
-pub(crate) const PALETTE_DROP: f32 = 0.125;
-/// Height of its field.
-pub(crate) const PALETTE_FIELD_HEIGHT: f32 = 40.0;
-/// Height of one of its rows.
-pub(crate) const PALETTE_ROW_HEIGHT: f32 = 32.0;
-/// The most rows in sight at once.
-pub(crate) const PALETTE_ROWS: f32 = 10.0;
-/// Space between the edge of a floating panel and its entries.
-pub(crate) const PANEL_PADDING: f32 = 4.0;
-/// Thickness of a line.
-pub(crate) const LINE_THICKNESS: f32 = 1.0;
+// The sizes and spaces of the layout are in the style table; see `style`.
+pub(crate) use crate::style::*;
 
 /// Height of a capital letter or a digit as a part of the text size.
 const CAP_HEIGHT: f32 = 0.71;
@@ -147,6 +87,11 @@ pub(crate) fn text_status(cx: &App) -> f32 {
     text_body(cx) - 2.0
 }
 
+/// Size of the text on a cap of a key.
+pub(crate) fn text_keycap(cx: &App) -> f32 {
+    text_body(cx) - 3.0
+}
+
 /// Size of the name of a group in a side panel.
 pub(crate) fn text_group(cx: &App) -> f32 {
     text_body(cx) - 1.0
@@ -180,27 +125,28 @@ pub(crate) fn palette(cx: &App) -> Palette {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::style;
 
     #[gpui::test]
-    fn sizes_have_the_values_of_the_design(cx: &mut gpui::TestAppContext) {
+    fn sizes_follow_the_style_table(cx: &mut gpui::TestAppContext) {
         cx.update(|cx| {
-            assert_eq!(title_strip_height(cx), 32.0);
-            assert_eq!(status_bar_height(cx), 26.0);
-            assert_eq!(text_small(cx), 12.0);
-            assert_eq!(text_status(cx), 11.0);
-            assert_eq!(text_large(cx), 14.0);
-            assert_eq!(text_body(cx), 13.0);
-            assert_eq!(text_group(cx), 12.0);
-            assert_eq!(text_card_heading(cx), 15.0);
-            assert_eq!(text_heading(cx), 24.0);
-            assert_eq!(text_code(cx), 12.0);
+            assert_eq!(title_strip_height(cx), style::TITLE_HEIGHT);
+            assert_eq!(status_bar_height(cx), style::STATUS_HEIGHT);
+            assert_eq!(text_body(cx), style::TEXT_SIZE);
+            assert_eq!(text_code(cx), style::CODE_SIZE);
+
+            // The other sizes of text keep their steps from the body, whatever the body is.
+            let body = text_body(cx);
+            assert_eq!(text_small(cx), body - 1.0);
+            assert_eq!(text_status(cx), body - 2.0);
+            assert_eq!(text_keycap(cx), body - 3.0);
+            assert_eq!(text_group(cx), body - 1.0);
+            assert_eq!(text_large(cx), body + 1.0);
+            assert_eq!(text_card_heading(cx), body + 2.0);
+            assert_eq!(text_heading(cx), body + 11.0);
         });
-        assert_eq!(WINDOW_BUTTON_WIDTH, 46.0);
-        assert_eq!(SPACE_WIDE, 12.0);
         assert_eq!(even_padding(26.0, 11.0), 9.0);
-        assert_eq!(even_padding(MENU_ENTRY_HEIGHT, 12.0), 10.0);
-        assert_eq!(MENU_ENTRY_HEIGHT, 28.0);
-        assert_eq!(LINE_THICKNESS, 1.0);
+        assert_eq!(even_padding(28.0, 12.0), 10.0);
     }
 
     #[gpui::test]

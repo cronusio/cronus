@@ -1,5 +1,7 @@
-//! The command palette: a field that finds the commands of the list by words, and runs one.
+//! The palette: a field that finds by words what a scope holds, and goes to one of them. The scope
+//! is the commands, which it runs, the settings, which it opens, or the shown project.
 
+use cronus_commands::Registry;
 use gpui::{
     App, Context, DismissEvent, EventEmitter, FocusHandle, InteractiveElement as _, IntoElement,
     KeyDownEvent, ParentElement as _, Render, Role, SharedString, StatefulInteractiveElement as _,
@@ -9,11 +11,44 @@ use gpui::{
 use crate::commands::{self, PALETTE_OPEN, Run};
 use crate::kit::{Cancel, Finder, FinderRow, FinderTexts};
 use crate::language::{Text, text, title, titles};
+use crate::settings_index::{self, GoTo, Target};
 use crate::theme;
+
+/// What the palette looks in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Scope {
+    Commands,
+    Settings,
+    /// What the shown project holds. It holds nothing to find yet.
+    Project,
+}
+
+impl Scope {
+    /// What assistive technology reads of the palette, and what it says in an empty field.
+    fn texts(self) -> (Text, Text) {
+        match self {
+            Self::Commands => (Text::CommandPalette, Text::TypeCommand),
+            Self::Settings => (Text::SearchSettings, Text::TypeSetting),
+            Self::Project => (Text::SearchProject, Text::TypeProject),
+        }
+    }
+
+    /// What tests find the palette by.
+    fn found_by(self) -> &'static str {
+        match self {
+            Self::Commands => "command-palette",
+            Self::Settings => "settings-palette",
+            Self::Project => "project-palette",
+        }
+    }
+}
 
 /// The open palette. It is made anew at every opening and asks to be let go by `DismissEvent`.
 pub(crate) struct CommandPalette {
+    scope: Scope,
     finder: Finder,
+    /// What the settings hold, when that is what the palette looks in.
+    settings: Registry<Target>,
     /// What had the focus when the palette opened.
     before: Option<FocusHandle>,
 }
@@ -22,11 +57,24 @@ impl EventEmitter<DismissEvent> for CommandPalette {}
 
 impl CommandPalette {
     /// Opens with an empty field, which takes the focus.
-    pub(crate) fn open(window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub(crate) fn open(scope: Scope, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let before = window.focused(cx);
         let finder = Finder::new(window, cx);
         window.focus(&finder.focus(cx), cx);
-        Self { finder, before }
+        let settings = match scope {
+            Scope::Commands | Scope::Project => Registry::default(),
+            Scope::Settings => settings_index::index(),
+        };
+        Self {
+            scope,
+            finder,
+            settings,
+            before,
+        }
+    }
+
+    pub(crate) fn scope(&self) -> Scope {
+        self.scope
     }
 
     /// What the focus goes back to.
@@ -34,8 +82,39 @@ impl CommandPalette {
         self.before.as_ref()
     }
 
-    /// The commands that the text of the field finds, without the one that opens the palette.
+    /// What the text of the field finds in the scope.
     fn rows(&self, cx: &App) -> Vec<FinderRow> {
+        match self.scope {
+            Scope::Commands => self.commands(cx),
+            Scope::Settings => self.settings(cx),
+            // The features of a project are not there yet.
+            Scope::Project => Vec::new(),
+        }
+    }
+
+    /// The pages and cards of the settings that the text finds. A card says whose page it is on.
+    fn settings(&self, cx: &App) -> Vec<FinderRow> {
+        self.settings
+            .find(&self.finder.text(cx), titles(cx))
+            .into_iter()
+            .map(|found| {
+                let target = *found.command.handler();
+                FinderRow {
+                    name: target.name().into(),
+                    label: title(cx, found.command.title()).to_owned().into(),
+                    note: match target {
+                        Target::Card(card) => Some(text(cx, card.section().name()).into()),
+                        Target::Section(_) => None,
+                    },
+                    keys: None,
+                    action: Box::new(GoTo::new(target)),
+                }
+            })
+            .collect()
+    }
+
+    /// The commands that the text finds, without the one that opens the palette.
+    fn commands(&self, cx: &App) -> Vec<FinderRow> {
         let Some(commands) = commands::list(cx) else {
             return Vec::new();
         };
@@ -72,17 +151,21 @@ impl Render for CommandPalette {
         let height = most.min(floor - top - around - theme::SPACE_WIDE);
 
         let palette = theme::palette(cx);
-        let name = text(cx, Text::CommandPalette);
+        let (name, hint) = self.scope.texts();
+        let name = text(cx, name);
         let rows = self.rows(cx);
         let texts = FinderTexts {
             name: name.into(),
-            hint: text(cx, Text::TypeCommand).into(),
+            hint: text(cx, hint).into(),
             nothing: text(cx, Text::NothingFound).into(),
         };
 
         let panel = div()
-            .id("command-palette")
-            .debug_selector(|| "command-palette".into())
+            .id(self.scope.found_by())
+            .debug_selector({
+                let found_by = self.scope.found_by();
+                move || found_by.into()
+            })
             .role(Role::Dialog)
             .aria_label(name)
             .occlude()
@@ -350,7 +433,7 @@ mod tests {
             assert_eq!(panel.size.width, px(theme::PALETTE_WIDTH));
             assert_eq!(panel.left(), px((width - theme::PALETTE_WIDTH) / 2.0));
             assert_eq!(field.size.height, px(theme::PALETTE_FIELD_HEIGHT + 1.0));
-            let rows = ["found-settings.open", "found-project.add"]
+            let rows = ["found-settings.open", "found-settings.search"]
                 .map(|row| window.debug_bounds(row).unwrap());
             assert_eq!(rows[1].top() - rows[0].top(), px(theme::PALETTE_ROW_HEIGHT));
 
@@ -410,5 +493,165 @@ mod tests {
         window.dispatch_action(Run::new(PALETTE_OPEN.name));
         let panel = window.debug_bounds("command-palette").unwrap();
         assert_eq!(panel.size.height, px(2.0 + 40.0 + 1.0 + 8.0 + 320.0));
+    }
+
+    /// Opens the search of the settings by its keys.
+    fn search(window: &mut VisualTestContext) {
+        window.simulate_keystrokes("ctrl-f");
+        assert!(shown(window, "settings-palette"));
+    }
+
+    #[gpui::test]
+    fn the_keys_open_the_settings_and_the_search_in_them(cx: &mut TestAppContext) {
+        let window = window(cx);
+        window.simulate_resize(size(px(1280.0), px(800.0)));
+
+        search(window);
+
+        assert!(shown(window, "settings-page"));
+        assert!(!shown(window, "command-palette"));
+        // Every page and every card is there before a word is typed.
+        for part in [
+            "found-section.onboarding",
+            "found-section.general",
+            "found-card.language",
+            "found-section.process-monitor",
+        ] {
+            assert!(shown(window, part), "{part}");
+        }
+
+        // The keys that opened it close it, and the settings stay.
+        window.simulate_keystrokes("ctrl-f");
+        assert!(!shown(window, "settings-palette"));
+        assert!(shown(window, "settings-page"));
+    }
+
+    #[gpui::test]
+    fn a_card_is_found_and_the_page_scrolls_to_it(cx: &mut TestAppContext) {
+        let window = window(cx);
+        // Tall enough to reach the section by a press, then as short as a window gets.
+        window.simulate_resize(size(px(640.0), px(1000.0)));
+        window.dispatch_action(Run::new(SETTINGS_OPEN.name));
+        click(window, "settings-section-Appearance");
+        window.simulate_resize(size(px(640.0), px(400.0)));
+        let content = window.debug_bounds("settings-content").unwrap();
+        let card = window.debug_bounds("settings-tabs-card").unwrap();
+        assert!(card.bottom() > content.bottom(), "{card:?} {content:?}");
+
+        search(window);
+        window.simulate_input("tabs");
+        assert!(shown(window, "found-card.project-tabs"));
+        assert!(!shown(window, "found-section.general"));
+        window.simulate_keystrokes("enter");
+        window.run_until_parked();
+
+        assert!(!shown(window, "settings-palette"));
+        let card = window.debug_bounds("settings-tabs-card").unwrap();
+        assert!(
+            card.top() >= content.top() && card.bottom() <= content.bottom(),
+            "{card:?} {content:?}"
+        );
+    }
+
+    #[gpui::test]
+    fn a_page_is_found_and_opened_from_another_one(cx: &mut TestAppContext) {
+        let window = window(cx);
+        window.dispatch_action(Run::new(SETTINGS_OPEN.name));
+        assert!(shown(window, "settings-card"));
+
+        search(window);
+        window.simulate_input("appear");
+        click(window, "found-section.appearance");
+
+        assert!(!shown(window, "settings-palette"));
+        assert!(shown(window, "settings-tabs-card"));
+        assert!(!shown(window, "text:Interface language"));
+    }
+
+    #[gpui::test]
+    fn the_search_works_from_the_main_view_and_in_either_language(cx: &mut TestAppContext) {
+        let window = window(cx);
+        window.update(|_, cx| language::choose(cx, LanguageChoice::Russian));
+        assert!(!shown(window, "settings-page"));
+
+        search(window);
+        assert!(shown(window, "settings-page"));
+        window.simulate_input("вкладки");
+        assert!(shown(window, "found-card.project-tabs"));
+        assert!(shown(window, "text:Вкладки проектов"));
+        // The words of the other language find it as well.
+        window.simulate_keystrokes(
+            "backspace backspace backspace backspace backspace backspace backspace",
+        );
+        window.simulate_input("tabs");
+        assert!(shown(window, "found-card.project-tabs"));
+        window.simulate_keystrokes("enter");
+
+        assert!(shown(window, "settings-tabs-card"));
+    }
+
+    #[gpui::test]
+    fn nothing_found_in_the_settings_is_said(cx: &mut TestAppContext) {
+        let window = window(cx);
+        search(window);
+
+        window.simulate_input("zzz");
+
+        assert!(shown(window, "text:Nothing found"));
+        window.simulate_keystrokes("enter");
+        assert!(shown(window, "settings-palette"));
+    }
+
+    #[gpui::test]
+    fn each_search_takes_the_place_of_the_other(cx: &mut TestAppContext) {
+        let window = window(cx);
+        search(window);
+
+        window.simulate_keystrokes("ctrl-shift-p");
+        assert!(shown(window, "command-palette"));
+        assert!(!shown(window, "settings-palette"));
+        // The search is a command too, and the palette gives way to it.
+        window.simulate_input("search");
+        window.simulate_keystrokes("enter");
+        assert!(shown(window, "settings-palette"));
+        assert!(!shown(window, "command-palette"));
+
+        window.simulate_keystrokes("escape");
+        assert!(!shown(window, "settings-palette"));
+        assert!(shown(window, "settings-page"));
+    }
+
+    #[gpui::test]
+    fn the_search_of_the_project_and_the_other_palettes_swap(cx: &mut TestAppContext) {
+        let window = window(cx);
+
+        window.simulate_keystrokes("ctrl-shift-j");
+        assert!(shown(window, "project-palette"));
+        window.simulate_keystrokes("ctrl-shift-p");
+        assert!(shown(window, "command-palette") && !shown(window, "project-palette"));
+        window.simulate_input("search project");
+        window.simulate_keystrokes("enter");
+        assert!(shown(window, "project-palette") && !shown(window, "command-palette"));
+
+        window.simulate_keystrokes("ctrl-f");
+        assert!(shown(window, "settings-palette") && !shown(window, "project-palette"));
+    }
+
+    #[gpui::test]
+    fn the_button_of_the_settings_opens_it_and_gets_the_focus_back(cx: &mut TestAppContext) {
+        let window = window(cx);
+        window.dispatch_action(Run::new(SETTINGS_OPEN.name));
+
+        click(window, "settings-search");
+        assert!(shown(window, "settings-palette"));
+        window.simulate_keystrokes("escape");
+        assert!(!shown(window, "settings-palette"));
+
+        // The keyboard is on the button again.
+        window.simulate_keystrokes("enter");
+        window.simulate_event(KeyUpEvent {
+            keystroke: Keystroke::parse("enter").unwrap(),
+        });
+        assert!(shown(window, "settings-palette"));
     }
 }

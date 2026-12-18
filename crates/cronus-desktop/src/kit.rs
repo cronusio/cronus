@@ -4,22 +4,31 @@
 
 mod dropdown;
 mod finder;
+mod keycaps;
 mod menu;
+mod picture;
 mod popup;
 mod running;
 mod select;
 mod tabs;
+mod tip;
 
 pub(crate) use finder::{Finder, FinderRow, FinderTexts};
+pub(crate) use keycaps::Keycaps;
 pub(crate) use menu::{Group, Menu, Row};
+pub(crate) use picture::{home_picture, project_picture};
 pub(crate) use running::running;
 pub(crate) use select::{Choice, Select};
-pub(crate) use tabs::{Adds, Pinned, Pressed, TabAction, Tabs, is_menu_open};
+pub(crate) use tabs::{
+    Adds, Pinned, Pressed, Sign, TabAction, Tabs, WIDEST as TABS_COLUMN, is_menu_open,
+};
+pub(crate) use tip::{Tipped, tip};
 
 /// Escape, as the fields and lists of the library hear it.
 pub(crate) use gpui_kit::base::actions::Cancel;
 
 use gpui::{App, AssetSource, Hsla, IntoElement, ScrollHandle, px, transparent_black};
+use gpui_kit::base::LayoutDirection;
 use gpui_kit::component::scroll::{Scrollbar, ScrollbarMode};
 use gpui_kit::component::{Theme, ThemeMode};
 
@@ -30,6 +39,9 @@ use crate::theme;
 /// Sets the library up; once, before the first window opens.
 pub(crate) fn init(cx: &mut App) {
     gpui_kit::component::init(cx);
+    // The library mirrors itself on a system whose language reads right to left. Our own layouts
+    // are drawn with physical edges and do not yet, and half a mirror is worse than none.
+    LayoutDirection::Ltr.set_global(cx);
     dress(cx);
     // The library keeps a theme of its own, which follows ours.
     appearance::observe(cx, dress);
@@ -134,10 +146,21 @@ pub(crate) fn scrollbar(name: &'static str, handle: &ScrollHandle, cx: &App) -> 
 #[cfg(test)]
 mod tests {
     use gpui::{Hsla, TestAppContext, WindowAppearance, px};
+    use gpui_kit::base::LayoutDirection;
     use gpui_kit::component::{Theme, ThemeMode};
 
     use crate::appearance::{self, ColorScheme};
     use crate::theme;
+
+    #[gpui::test]
+    fn the_library_reads_left_to_right_whatever_the_system_language(cx: &mut TestAppContext) {
+        // What a system in Arabic or Hebrew would have set before the library started.
+        cx.update(|cx| LayoutDirection::Rtl.set_global(cx));
+
+        cx.update(super::init);
+
+        cx.update(|cx| assert_eq!(LayoutDirection::global(cx), LayoutDirection::Ltr));
+    }
 
     #[gpui::test]
     fn the_library_wears_the_colours_in_use(cx: &mut TestAppContext) {

@@ -3,6 +3,7 @@
 use cronus_commands::{Change, Declaration, Reach, Registry, Title};
 use gpui::{Action, App, Context, Global, SharedString, Window};
 
+use crate::palette::Scope;
 use crate::shell::Shell;
 
 /// What a command does in the main window.
@@ -38,6 +39,31 @@ pub(crate) const SETTINGS_OPEN: Declaration = Declaration {
     change: Change::View,
     reach: Reach::Device,
     keys: Some("ctrl-,"),
+};
+
+pub(crate) const SETTINGS_SEARCH: Declaration = Declaration {
+    name: "settings.search",
+    title: Title {
+        english: "Search Settings",
+        russian: "Поиск настроек",
+    },
+    words: &["find", "preferences", "найти", "параметры"],
+    change: Change::View,
+    reach: Reach::Device,
+    // Until the keys can depend on what the window shows, it answers wherever the window is.
+    keys: Some("ctrl-f"),
+};
+
+pub(crate) const PROJECT_SEARCH: Declaration = Declaration {
+    name: "project.search",
+    title: Title {
+        english: "Search Project",
+        russian: "Поиск по проекту",
+    },
+    words: &["find", "найти", "проект"],
+    change: Change::View,
+    reach: Reach::Device,
+    keys: Some("ctrl-shift-j"),
 };
 
 pub(crate) const PROJECT_ADD: Declaration = Declaration {
@@ -111,6 +137,8 @@ const DEVTOOLS_TOGGLE_INSPECTOR: Declaration = Declaration {
 fn own() -> Vec<(Declaration<'static>, Handler)> {
     vec![
         (SETTINGS_OPEN, Shell::open_settings),
+        (SETTINGS_SEARCH, Shell::search_settings),
+        (PROJECT_SEARCH, Shell::search_project),
         (PROJECT_ADD, Shell::add_project),
         (APP_EXIT, |_, _, cx| cx.quit()),
         (PALETTE_OPEN, Shell::open_palette),
@@ -151,10 +179,21 @@ pub(crate) fn list(cx: &App) -> Option<&Registry<Handler>> {
     cx.try_global::<Commands>().map(|commands| &commands.0)
 }
 
+/// What the palette that this command opens looks in.
+fn opens(name: &str) -> Option<Scope> {
+    match name {
+        name if name == PALETTE_OPEN.name => Some(Scope::Commands),
+        name if name == SETTINGS_SEARCH.name => Some(Scope::Settings),
+        name if name == PROJECT_SEARCH.name => Some(Scope::Project),
+        _ => None,
+    }
+}
+
 /// Does what the command asked for does. An open palette goes first, so that the command finds the
-/// window as it was; asking for the palette once more does no more than that.
+/// window as it was; asking for the palette that is open once more does no more than that.
 pub(crate) fn run(shell: &mut Shell, asked: &Run, window: &mut Window, cx: &mut Context<Shell>) {
-    if shell.close_palette(window, cx) && asked.name == PALETTE_OPEN.name {
+    let closed = shell.close_palette(window, cx);
+    if closed.is_some() && closed == opens(&asked.name) {
         return;
     }
     let command = list(cx).and_then(|commands| commands.get(&asked.name));
@@ -184,6 +223,8 @@ mod tests {
 
         for (name, change, keys) in [
             ("settings.open", Change::View, "Ctrl+,"),
+            ("settings.search", Change::View, "Ctrl+F"),
+            ("project.search", Change::View, "Ctrl+Shift+J"),
             ("project.add", Change::View, "Ctrl+O"),
             ("app.exit", Change::Final, "Ctrl+Q"),
             ("palette.open", Change::View, "Ctrl+Shift+P"),

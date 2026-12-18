@@ -2,24 +2,26 @@
 //! at the side and the page of the open section beside it.
 
 use std::cell::Cell;
+use std::rc::Rc;
 
 use gpui::{
-    App, AppContext as _, Context, Div, DragMoveEvent, ElementId, Empty, Entity, FocusHandle,
-    FontWeight, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Render,
-    Rgba, Role, Stateful, StatefulInteractiveElement as _, Styled as _, Toggled, Window, actions,
-    div, px, relative,
+    App, AppContext as _, Context, Div, ElementId, Entity, FocusHandle, FontWeight,
+    InteractiveElement as _, IntoElement, ParentElement as _, Render, Rgba, Role, Stateful,
+    StatefulInteractiveElement as _, Styled as _, Toggled, Window, actions, div, point, px,
+    relative,
 };
 
 use crate::appearance::{self, ColorScheme, Theme, Variant};
+use crate::commands::SETTINGS_SEARCH;
 use crate::icons::icon;
-use crate::interface::{self, Side, TabsPlace};
+use crate::interface::{self, TabsPlace};
 use crate::kit::{Choice, Select};
 use crate::language::{self, LanguageChoice, Text, fitting, shown, text};
 use crate::scroll::Scrolling;
-use crate::settings::{
-    choose_color_scheme, choose_language, choose_tabs_place, choose_theme, keep_panel_width,
-};
+use crate::settings::{choose_color_scheme, choose_language, choose_tabs_place, choose_theme};
+use crate::settings_index::{Card, Target};
 use crate::settings_sections::{GROUPS, Section, sections};
+use crate::side_panel::{self, SidePanel, glyph};
 use crate::theme::{self, Palette};
 
 actions!(
@@ -30,28 +32,31 @@ actions!(
     ]
 );
 
-/// What is dragged while the edge of the side panel is moved.
-struct PanelEdge;
+/// How many blocks of a page stand before its cards: the heading, what it is about and a line.
+const BEFORE_CARDS: usize = 3;
+
+/// What tests find the button of the search by, and what holds the keys on it to the button.
+const SEARCH: &str = "settings-search";
 
 pub(crate) struct SettingsPage {
     pub(crate) focus: FocusHandle,
     back: FocusHandle,
+    search: FocusHandle,
     /// The stops of the side panel, one for each section.
     entries: Vec<(Section, FocusHandle)>,
     language: Entity<Select<LanguageChoice>>,
     tabs: Entity<Select<TabsPlace>>,
     schemes: [FocusHandle; ColorScheme::ALL.len()],
     themes: [FocusHandle; Theme::ALL.len()],
-    /// The buttons of the interface file.
-    file: [FocusHandle; 2],
-    /// Whether the edge of the side panel is being dragged.
-    resizing: bool,
+    side: SidePanel,
     open: Section,
     /// The scrolling of the sections and of the page beside them.
     section_list: Scrolling,
     page_list: Scrolling,
     /// The section the list was last scrolled to for the keyboard.
     followed: Cell<Option<Section>>,
+    /// The card the page is to scroll to once it is laid out.
+    scroll_to: Rc<Cell<Option<Card>>>,
 }
 
 impl SettingsPage {
@@ -59,6 +64,7 @@ impl SettingsPage {
         Self {
             focus: cx.focus_handle(),
             back: cx.focus_handle().tab_index(1).tab_stop(true),
+            search: cx.focus_handle().tab_index(1).tab_stop(true),
             entries: sections()
                 .map(|section| (section, cx.focus_handle().tab_index(2).tab_stop(true)))
                 .collect(),
@@ -66,13 +72,22 @@ impl SettingsPage {
             tabs: cx.new(|cx| Select::new(3, cx)),
             schemes: ColorScheme::ALL.map(|_| cx.focus_handle().tab_index(3).tab_stop(true)),
             themes: Theme::ALL.map(|_| cx.focus_handle().tab_index(3).tab_stop(true)),
-            file: [(); 2].map(|()| cx.focus_handle().tab_index(3).tab_stop(true)),
-            resizing: false,
+            side: SidePanel::new("settings-panel"),
             open: Section::default(),
             section_list: Scrolling::default(),
             page_list: Scrolling::default(),
             followed: Cell::new(None),
+            scroll_to: Rc::new(Cell::new(None)),
         }
+    }
+
+    /// Opens the page of the target and, for a card, scrolls to it.
+    pub(crate) fn go_to(&mut self, target: Target, cx: &mut Context<Self>) {
+        self.show(target.section(), cx);
+        self.scroll_to.set(match target {
+            Target::Card(card) => Some(card),
+            Target::Section(_) => None,
+        });
     }
 
     /// Leaves the list that is open on the page, if there is one.
@@ -90,63 +105,13 @@ impl SettingsPage {
         cx.notify();
     }
 
-    /// Takes the side panel to where its edge is dragged.
-    fn drag_edge(
-        &mut self,
-        event: &DragMoveEvent<PanelEdge>,
-        _: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let pointer = event.event.position.x;
-        let width = match interface::current(cx).side_panel.position {
-            Side::Left => pointer - event.bounds.left(),
-            Side::Right => event.bounds.right() - pointer,
-        };
-        self.resizing = true;
-        interface::drag_panel(cx, width.into());
-    }
-
-    /// Keeps the dragged width once the button is let go.
-    fn release_edge(&mut self, cx: &mut Context<Self>) {
-        if std::mem::take(&mut self.resizing) {
-            keep_panel_width(cx);
-        }
-    }
-
-    /// The edge of the side panel: dragging it sets the width, a double click takes the width back
-    /// to that of the interface file.
-    fn edge(side: Side, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let hover = theme::palette(cx).hover;
-        let edge = div()
-            .id("settings-panel-edge")
-            .debug_selector(|| "settings-panel-edge".into())
-            .absolute()
-            .top_0()
-            .h_full()
-            .w(px(theme::RESIZE_GRIP))
-            .occlude()
-            .cursor_col_resize()
-            .hover(move |style| style.bg(hover))
-            .on_drag(PanelEdge, |_, _, _, cx| cx.new(|_| Empty))
-            .on_click(|event, _, cx| {
-                if event.click_count() == 2 {
-                    interface::set_dragged(cx, None);
-                    keep_panel_width(cx);
-                }
-            });
-        match side {
-            Side::Left => edge.right_0(),
-            Side::Right => edge.left_0(),
-        }
-    }
-
     /// The button that leaves the settings, above the sections.
     fn back(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let palette = theme::palette(cx);
         let hover = palette.hover;
         let name = text(cx, Text::BackToApp);
 
-        side_entry("settings-back", cx)
+        side_panel::entry("settings-back", cx)
             .debug_selector(|| "settings-back".into())
             .track_focus(&self.back)
             .role(Role::Button)
@@ -169,32 +134,6 @@ impl SettingsPage {
             .child(shown(name))
     }
 
-    /// The field the search will be typed in; until it works it takes nothing.
-    fn search(cx: &Context<Self>) -> impl IntoElement + use<> {
-        let palette = theme::palette(cx);
-        let name = text(cx, Text::SearchSettings);
-
-        div()
-            .id("settings-search")
-            .debug_selector(|| "settings-search".into())
-            .role(Role::SearchInput)
-            .aria_label(name)
-            .aria_description(text(cx, Text::SearchUnavailable))
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(px(theme::SPACE_WIDE))
-            .h(px(theme::SIDE_ENTRY_HEIGHT))
-            .px(px(theme::SPACE_WIDE))
-            .rounded(px(theme::control_radius(cx)))
-            .bg(palette.control)
-            .border(px(theme::LINE_THICKNESS))
-            .border_color(palette.line)
-            .text_color(palette.text_faint)
-            .child(glyph("\u{e721}", cx))
-            .child(shown(name))
-    }
-
     /// One section in the side panel, marked while its page is open.
     fn entry(
         &self,
@@ -206,7 +145,7 @@ impl SettingsPage {
         let name = text(cx, section.name());
         let is_open = section == self.open;
 
-        let entry = side_entry(("section", section as usize), cx)
+        let entry = side_panel::entry(("section", section as usize), cx)
             .debug_selector(move || format!("settings-section-{section:?}"))
             .track_focus(focus)
             .role(Role::Tab)
@@ -232,15 +171,8 @@ impl SettingsPage {
     }
 
     /// The side panel: the way back, the search and the sections under their groups.
-    fn side_panel(&self, window: &Window, cx: &Context<Self>) -> impl IntoElement + use<> {
+    fn sections(&self, window: &Window, cx: &Context<Self>) -> Div {
         let palette = theme::palette(cx);
-        let settings = &interface::current(cx).side_panel;
-        let side = settings.position;
-        let width = interface::panel_width(
-            settings,
-            interface::dragged(cx),
-            window.viewport_size().width.into(),
-        );
         let mut entries = self.entries.iter();
 
         let mut list = div()
@@ -292,33 +224,22 @@ impl SettingsPage {
             .pb(px(theme::SPACE))
             .gap(px(theme::LIST_GAP))
             .child(self.back(cx))
-            .child(Self::search(cx));
-        let panel = div()
-            .debug_selector(|| "settings-panel".into())
-            .flex()
-            .flex_col()
-            .size_full()
-            .border_color(palette.line)
-            .text_size(px(theme::text_body(cx)))
+            .child(side_panel::search_button(
+                SEARCH,
+                Text::SearchSettings,
+                Text::SearchSettings,
+                SETTINGS_SEARCH.name,
+                &self.search,
+                window,
+                cx,
+            ));
+        div()
             .child(head)
             // Clear of the edge that is dragged.
             .child(
                 self.section_list
                     .area("settings-panel-bar", list, theme::RESIZE_GRIP, cx),
-            );
-        // The line stands on the edge that faces the page.
-        let panel = match side {
-            Side::Left => panel.border_r(px(theme::LINE_THICKNESS)),
-            Side::Right => panel.border_l(px(theme::LINE_THICKNESS)),
-        };
-
-        div()
-            .relative()
-            .flex_none()
-            .w(px(width))
-            .h_full()
-            .child(panel)
-            .child(Self::edge(side, cx))
+            )
     }
 
     /// One colour scheme to choose: a small picture of the window in it, and its name.
@@ -414,78 +335,6 @@ impl SettingsPage {
             )
     }
 
-    /// The card of the appearance page that leads to the interface file and says what is wrong
-    /// with it.
-    fn file_card(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let palette = theme::palette(cx);
-        let [open, reveal] = &self.file;
-        let mut card = card(Text::InterfaceFile, cx)
-            .debug_selector(|| "file-card".into())
-            .child(note(Text::InterfaceFileAbout, cx));
-
-        if let Some(path) = interface::path(cx) {
-            let shown_path = path.display().to_string();
-            let edited = path.to_path_buf();
-            let revealed = path.to_path_buf();
-            card = card
-                .child(
-                    div()
-                        .font_family(interface::code_font(cx))
-                        .text_size(px(theme::text_code(cx)))
-                        .text_color(palette.text_faint)
-                        .child(shown_path),
-                )
-                .child(
-                    div()
-                        .flex()
-                        .flex_wrap()
-                        .gap(px(theme::SPACE_WIDE))
-                        .child(
-                            button("open-in-notepad", Text::OpenInNotepad, open, cx).on_click(
-                                move |_, _, _| {
-                                    // Named outright: Windows has no program for this kind of file.
-                                    let opened = std::process::Command::new("notepad.exe")
-                                        .arg(&edited)
-                                        .spawn();
-                                    if let Err(error) = opened {
-                                        tracing::warn!(%error, "the editor could not be started");
-                                    }
-                                },
-                            ),
-                        )
-                        .child(
-                            button("show-in-folder", Text::ShowInFolder, reveal, cx)
-                                .on_click(move |_, _, cx| cx.reveal_path(&revealed)),
-                        ),
-                );
-        }
-
-        let problems = interface::problems(cx);
-        if !problems.is_empty() {
-            card = card.child(
-                div()
-                    .debug_selector(|| "interface-problems".into())
-                    .flex()
-                    .flex_col()
-                    .gap(px(theme::PANEL_PADDING))
-                    .p(px(theme::SPACE_WIDE))
-                    .rounded(px(theme::control_radius(cx)))
-                    .border(px(theme::LINE_THICKNESS))
-                    .border_color(palette.danger)
-                    .text_size(px(theme::text_small(cx)))
-                    .child(shown(text(cx, Text::FileProblems)))
-                    .children(problems.iter().map(|problem| {
-                        // What is wrong names keys and places in the file.
-                        div()
-                            .font_family(interface::code_font(cx))
-                            .text_size(px(theme::text_code(cx)))
-                            .child(problem.clone())
-                    })),
-            );
-        }
-        card
-    }
-
     /// The card of the general page that holds the language.
     fn language_card(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         card(Text::Language, cx)
@@ -552,6 +401,7 @@ impl SettingsPage {
             },
         );
 
+        let scrolled = (Rc::clone(&self.scroll_to), self.page_list.handle.clone());
         let column = div()
             .debug_selector(|| "settings-column".into())
             .flex()
@@ -562,6 +412,23 @@ impl SettingsPage {
             .gap(px(theme::SPACE_WIDE))
             .px(px(side))
             .py(px(theme::PAGE_TOP))
+            .on_children_prepainted(move |blocks, window, cx| {
+                let (wanted, list) = &scrolled;
+                let Some(card) = wanted.get() else {
+                    return;
+                };
+                let Some(block) = blocks.get(BEFORE_CARDS + card.position()) else {
+                    return;
+                };
+                wanted.set(None);
+                // Where the block is in the list, however far the list is scrolled now.
+                let at = block.top() - list.bounds().top() - list.offset().y;
+                let to = (at - px(theme::SPACE_WIDE)).clamp(px(0.0), list.max_offset().y);
+                list.set_offset(point(px(0.0), -to));
+                // The page is drawn again where it was taken to.
+                let view = window.current_view();
+                cx.defer(move |cx| cx.notify(view));
+            })
             .child(
                 div()
                     .id("settings-heading")
@@ -596,8 +463,7 @@ impl SettingsPage {
                 Section::Appearance => column
                     .child(self.scheme_card(cx))
                     .child(self.themes_card(window, cx))
-                    .child(self.tabs_card(cx))
-                    .child(self.file_card(cx)),
+                    .child(self.tabs_card(cx)),
                 _ => column,
             });
         self.page_list
@@ -677,35 +543,6 @@ fn option_tile(
             .hover(move |style| style.bg(palette.hover))
             .focus_visible(move |style| style.bg(palette.hover))
     }
-}
-
-/// A button of a card.
-fn button(id: &'static str, name: Text, focus: &FocusHandle, cx: &App) -> Stateful<Div> {
-    let palette = theme::palette(cx);
-    let hover = palette.hover;
-    let name = text(cx, name);
-
-    div()
-        .id(id)
-        .debug_selector(move || id.into())
-        .track_focus(focus)
-        .role(Role::Button)
-        .aria_label(name)
-        .flex()
-        .flex_none()
-        .items_center()
-        .h(px(theme::MENU_ENTRY_HEIGHT))
-        .px(px(theme::even_padding(
-            theme::MENU_ENTRY_HEIGHT,
-            theme::text_small(cx),
-        )))
-        .rounded(px(theme::control_radius(cx)))
-        .bg(palette.control)
-        .border(px(theme::LINE_THICKNESS))
-        .border_color(palette.line)
-        .hover(move |style| style.bg(hover))
-        .focus_visible(move |style| style.border_color(palette.text_secondary))
-        .child(shown(name))
 }
 
 /// Rounding of the small picture of a window: it lies inside the edge and the padding of its tile.
@@ -841,24 +678,6 @@ impl Choice for TabsPlace {
     }
 }
 
-/// The shape of an entry of the side panel, the way back included.
-fn side_entry(id: impl Into<ElementId>, cx: &App) -> Stateful<Div> {
-    div()
-        .id(id)
-        .flex()
-        .flex_none()
-        .items_center()
-        .gap(px(theme::SPACE_WIDE))
-        .h(px(theme::SIDE_ENTRY_HEIGHT))
-        .px(px(theme::SPACE_WIDE))
-        .rounded(px(theme::control_radius(cx)))
-}
-
-/// A symbol of the Windows icon fonts in front of a name.
-fn glyph(symbol: &'static str, cx: &App) -> Div {
-    icon(symbol, theme::SIDE_GLYPH, cx)
-}
-
 impl Render for SettingsPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         div()
@@ -868,24 +687,12 @@ impl Render for SettingsPage {
             .flex()
             .flex_col()
             .text_color(theme::palette(cx).text_primary)
-            .on_drag_move(cx.listener(Self::drag_edge))
-            .on_mouse_up(
-                MouseButton::Left,
-                cx.listener(|page, _, _, cx| page.release_edge(cx)),
-            )
-            .on_mouse_up_out(
-                MouseButton::Left,
-                cx.listener(|page, _, _, cx| page.release_edge(cx)),
-            )
-            .child({
-                let row = div().flex().flex_1().min_h_0();
-                let panel = self.side_panel(window, cx);
-                let page = self.page(window, cx);
-                match interface::current(cx).side_panel.position {
-                    Side::Left => row.child(panel).child(page),
-                    Side::Right => row.child(page).child(panel),
-                }
-            })
+            .child(self.side.beside(
+                window.viewport_size().width.into(),
+                self.sections(window, cx),
+                self.page(window, cx),
+                cx,
+            ))
     }
 }
 
@@ -902,11 +709,14 @@ mod tests {
     use crate::main_menu::tests::press_group;
     use crate::settings_sections::{Section, sections};
     use crate::shell::Shell;
+    use crate::style;
+    use crate::theme;
 
     fn settings(cx: &mut TestAppContext) -> &mut VisualTestContext {
         cx.update(|cx| {
             crate::kit::init(cx);
             commands::start(cx);
+            crate::shortcuts::bind(cx);
         });
         let (_, window) = cx.add_window_view(|window, cx| Shell::new("0.1.0", window, cx));
         // Tall enough to show every section of the side panel.
@@ -962,7 +772,7 @@ mod tests {
             let panel = window.debug_bounds("settings-panel").unwrap();
             let content = window.debug_bounds("settings-content").unwrap();
             let card = window.debug_bounds("settings-card").unwrap();
-            assert_eq!(panel.size.width, px(264.0));
+            assert_eq!(panel.size.width, px(style::PANEL_WIDTH));
             assert_eq!(content.left(), panel.right());
             assert_eq!(content.right(), px(width));
             assert!(card.left() >= content.left() && card.right() <= content.right());
@@ -1006,7 +816,8 @@ mod tests {
     #[gpui::test]
     fn an_arrow_opens_the_language_list(cx: &mut TestAppContext) {
         let window = settings(cx);
-        let tabs = 1 + sections().count() + 1;
+        // The way back, the search, every section and then the field of the language.
+        let tabs = 2 + sections().count() + 1;
 
         window.simulate_keystrokes(&format!("{}down", "tab ".repeat(tabs)));
 
@@ -1091,10 +902,66 @@ mod tests {
     #[gpui::test]
     fn the_keyboard_opens_a_section(cx: &mut TestAppContext) {
         let window = settings(cx);
-        // The stops in order from the page: the way back, then the sections from the top.
-        press_enter(window, "tab tab enter");
+        // The stops in order from the page: the way back, the search, then the sections from the
+        // top.
+        press_enter(window, "tab tab tab enter");
 
         assert!(shown(window, "text:This section is not built yet."));
+    }
+
+    #[gpui::test]
+    fn the_keyboard_reaches_the_search_and_opens_it(cx: &mut TestAppContext) {
+        let window = settings(cx);
+
+        press_enter(window, "tab tab enter");
+
+        assert!(shown(window, "settings-palette"));
+        window.simulate_keystrokes("escape");
+        assert!(!shown(window, "settings-palette"));
+        assert!(shown(window, "settings-page"));
+    }
+
+    /// Puts the pointer at `at` and lets the window draw what it shows there.
+    fn point_at(window: &mut VisualTestContext, at: gpui::Point<gpui::Pixels>) {
+        window.simulate_mouse_move(at, None, Modifiers::default());
+        window.update(|window, _| window.refresh());
+        window.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn the_keys_of_the_search_show_on_caps_only_under_the_pointer(cx: &mut TestAppContext) {
+        let window = settings(cx);
+        let button = window.debug_bounds("settings-search").unwrap();
+        let away = point(px(900.0), px(500.0));
+
+        point_at(window, away);
+        assert!(!shown(window, "kbd:Ctrl") && !shown(window, "kbd:F"));
+        let place = window.debug_bounds("keycaps").unwrap();
+
+        point_at(window, button.center());
+        let (ctrl, key) = (
+            window.debug_bounds("kbd:Ctrl").unwrap(),
+            window.debug_bounds("kbd:F").unwrap(),
+        );
+        // One cap for each key, side by side, at the end of the button and inside it.
+        assert!(ctrl.right() < key.left());
+        assert_eq!(key.left() - ctrl.right(), px(theme::KEYCAP_GAP));
+        assert_eq!(key.right(), button.right() - px(theme::SPACE_WIDE + 1.0));
+        assert!(ctrl.top() > button.top() && ctrl.bottom() < button.bottom());
+        // They stood in their place before they were seen.
+        assert_eq!(window.debug_bounds("keycaps").unwrap(), place);
+
+        point_at(window, away);
+        assert!(!shown(window, "kbd:Ctrl") && !shown(window, "kbd:F"));
+    }
+
+    #[gpui::test]
+    fn the_keys_of_the_search_stay_out_of_sight_under_the_keyboard(cx: &mut TestAppContext) {
+        let window = settings(cx);
+
+        window.simulate_keystrokes("tab tab");
+
+        assert!(!shown(window, "kbd:Ctrl"));
     }
 
     #[gpui::test]
@@ -1135,8 +1002,8 @@ mod tests {
         let window = settings(cx);
         window.simulate_resize(size(px(1280.0), px(400.0)));
 
-        // The way back, then every section down to the last.
-        window.simulate_keystrokes(&"tab ".repeat(1 + sections().count()));
+        // The way back, the search, then every section down to the last.
+        window.simulate_keystrokes(&"tab ".repeat(2 + sections().count()));
 
         let panel = window.debug_bounds("settings-panel").unwrap();
         let last = window
@@ -1171,9 +1038,9 @@ mod tests {
         drag(window, 340.0);
         assert_eq!(width(window), px(340.0));
         drag(window, 900.0);
-        assert_eq!(width(window), px(420.0));
+        assert_eq!(width(window), px(style::PANEL_MAX_WIDTH));
         drag(window, 20.0);
-        assert_eq!(width(window), px(220.0));
+        assert_eq!(width(window), px(style::PANEL_MIN_WIDTH));
 
         let edge = window.debug_bounds("settings-panel-edge").unwrap().center();
         for click_count in [1, 2] {
@@ -1190,7 +1057,7 @@ mod tests {
                 ..Default::default()
             });
         }
-        assert_eq!(width(window), px(264.0));
+        assert_eq!(width(window), px(style::PANEL_WIDTH));
     }
 
     #[gpui::test]
@@ -1212,8 +1079,7 @@ mod tests {
         assert_eq!(panel.size.width, px(300.0));
         assert_eq!(panel.left(), content.right());
         assert_eq!(panel.right(), px(1280.0));
-        assert!(shown(window, "file-card"));
-        assert!(shown(window, "interface-problems"));
+        assert!(!shown(window, "file-card"));
         std::fs::remove_dir_all(folder).unwrap();
     }
 
@@ -1349,8 +1215,9 @@ mod tests {
     #[gpui::test]
     fn the_keyboard_chooses_a_language(cx: &mut TestAppContext) {
         let window = settings(cx);
-        // The stops from the page: the way back, every section, the field of the language.
-        let tabs = 1 + sections().count() + 1;
+        // The stops from the page: the way back, the search, every section, the field of the
+        // language.
+        let tabs = 2 + sections().count() + 1;
         press_enter(window, &format!("{}enter", "tab ".repeat(tabs)));
         assert!(shown(window, OPEN_LIST));
 
