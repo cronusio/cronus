@@ -559,3 +559,163 @@
 - Evidence: a test presses run, pause and stop for a project and for the home workspace and finds the sign before the dots, centred on them and taking no room from the tab; pictures of the real window show run, pause and the tip
 - Why: the person sees from any tab which projects are going without opening them
 - Layer: neutral
+
+## C50 — A line between the content area and the status bar in the main view
+
+- Source: request of the user, 2026-12-18: a horizontal line sets the second level off from the status bar when the strip of the tabs is at the top, and the strip from it when the tabs are at the bottom
+- Kind: revision
+- Status: built
+- Affects: design.5, shell.6
+- Changes: design.5 — the main view has a line above the status bar; shell.6 — the same
+- Built by: M41
+- Evidence: a test finds the line lying on the status bar and across its width at the four places of the tabs, with the tabs and the workspace above it; the test of the lines around the settings now expects the bottom line in the main view too; pictures of the real window show it with the tabs at the top and at the bottom
+- Why: with the tabs at the top the second level ran into the bar with nothing between; with them at the bottom the strip did
+- Layer: neutral
+
+## C51 — The player of two buttons
+
+- Source: request of the user, 2026-12-18: run and stop are enough; the first becomes pause and back, stop ends the work and turns pause back into run
+- Kind: revision
+- Status: built
+- Affects: workspaces.14, workspaces.b10
+- Changes: workspaces.14 — two buttons with their states; workspaces.b10 — the same
+- Built by: M42
+- Evidence: unit tests give every change of state; tests press the buttons through them in two workspaces and reach them by the keyboard; pictures of the real window show the foot
+- Why: one button for what goes on and one for what ends it is what a player has, and every state of the work has a way to the others
+- Layer: neutral
+
+## C52 — The sign in place of the picture, and the player in the menu of a tab
+
+- Source: request of the user, 2026-12-18: the sign is an indicator only, so it takes the place of the picture of the project while it runs or is paused; the buttons of the player stand in the menu of the three dots before closing
+- Kind: revision
+- Status: built
+- Affects: workspaces.3, workspaces.15, workspaces.b11
+- Changes: workspaces.3 — the picture and the menu; workspaces.15 — in place of the picture; workspaces.b11 — the same and the row of the menu
+- Built by: M43
+- Evidence: tests find the sign in place of the picture with the name and the tab unmoved, and run the project of a tab that is not shown by the menu; pictures of the real window show the sign and the menu
+- Why: the tab keeps its width and shows what goes on without a place of its own, and the person can run a project without opening it
+- Layer: neutral
+
+## C53 — The settings of a project
+
+- Source: request of the user, 2026-12-18: the settings of the project, from the menu of its tab and from the foot, open a page like the settings of the application, set in the place for content with a panel of its own
+- Kind: addition
+- Status: built
+- Affects: P25, workspaces.16, workspaces.b12
+- Changes: workspaces.16 — new; workspaces.b12 — new
+- Built by: M44
+- Evidence: tests open the page from the foot, from the menu and at home, measure the two panels and the page, close it by the button and by Escape and drag the edge of the new panel; a picture of the real window shows the page
+- Why: a project has a place for what is set in it, and its panel is where the plugins of the project will be switched off and updated
+- Layer: neutral
+
+## C54 — The panel inside the settings of a project has a width of its own
+
+- Source: request of the user, 2026-12-18: with the settings of a project open, dragging the edge of the panel of the settings moved the panel of the project too, and the two shook
+- Kind: revision
+- Status: built
+- Affects: workspaces.16, workspaces.b12
+- Changes: workspaces.16 — a width of its own for each of the two panels; workspaces.b12 — the same
+- Built by: M45
+- Evidence: a test drags each edge stepwise and finds the other panel where it was; the edge of the inner panel follows the pointer without a jerk; a double click on it returns it to the shared width
+- Why: the inner panel stands where the outer one ends, so one width for both made the edge chase itself
+- Layer: neutral
+
+## C55 — Help as a question mark in a circle
+
+- Source: request of the user, 2026-12-18: the help button at the foot of the panel is to be more elegant, a question mark in a circle as in the sketch
+- Kind: revision
+- Status: built
+- Affects: workspaces.14, workspaces.b10
+- Changes: workspaces.14 — the symbol of help; workspaces.b10 — the same
+- Built by: M46
+- Evidence: a picture of the real window shows the circle with its question mark beside the gear, of the same line
+- Why: a bare mark did not hold the place the gear holds beside it
+- Layer: neutral
+
+## C56 — The home tab keeps its house and has the dots and the menu
+
+- Source: request of the user, 2026-12-18: the house is to be back on the tab of the system project, with the three dots and a menu as on the other tabs
+- Kind: revision
+- Status: built
+- Affects: workspaces.2, workspaces.15, workspaces.b11
+- Changes: workspaces.2 — the dots and a menu of what the system allows; workspaces.15 — the house stays and the sign stands before the dots; workspaces.b11 — the same
+- Built by: M47
+- Evidence: tests find the house, the sign and the dots on the home tab, open its menu and run the project from it; pictures of the real window show the tab and the menu
+- Why: the home workspace is a project of the system with what the others have, less what the system forbids
+- Layer: neutral
+- Assumption: the house stays while the sign shows, as the house is no folder to be replaced — if wrong: the sign takes its place as on the other tabs
+
+## C57 — The player in the menu as entries with symbols
+
+- Source: request of the user, 2026-12-18: the player in the menu of a tab is to be standard entries with words, a symbol before them, not a bar of buttons
+- Kind: revision
+- Status: built
+- Affects: workspaces.3, workspaces.b11
+- Changes: workspaces.3 — two entries with symbols; workspaces.b11 — an entry may carry a symbol and the row is gone
+- Built by: M48
+- Evidence: a test runs, pauses, resumes and stops the project by the entries and by the keys, and finds the dimmed `Stop` passed over; a picture of the real window shows the menu
+- Why: a menu is a list of entries, and a bar of buttons in it was a thing of its own
+- Layer: neutral
+
+## C58 — The side of the panels of a project is chosen in the settings
+
+- Source: request of the user, 2026-12-18: the person can choose the place of the panel with the features of a project in the global settings, at the sides only, left or right
+- Kind: addition
+- Status: built
+- Affects: settings.6, settings.7, settings.10, settings.b10, workspaces.11, workspaces.b8
+- Changes: settings.6 — the card in the appearance section; settings.7 — the key of the file is overridden by the choice; settings.10 — new; settings.b10 — new; workspaces.11 and workspaces.b8 — the panel stands at the chosen side
+- Built by: M49
+- Evidence: tests keep and forget the choice, move the panel and the panel of its settings to each side and leave the panel of the settings of the application, and find the card by search; pictures of the real window show the card and the panel at the right
+- Why: where the features stand is a matter of habit, and the strip of tabs already has its place chosen
+- Layer: neutral
+- Assumption: the choice moves the panels of a project and not the sections of the settings of the application, which keep the side the file names — if wrong: it moves every side panel
+
+## C59 — The sign takes the place of the house on the home tab
+
+- Source: request of the user, 2026-12-18: the sign of run and pause takes the place of the house on the home tab too, as on the other tabs; the earlier reading was a misunderstanding
+- Kind: revision
+- Status: built
+- Affects: workspaces.15, workspaces.b11
+- Changes: workspaces.15 — the sign in place of the house; workspaces.b11 — the same; the assumption of C56 about the house is withdrawn
+- Built by: M50
+- Evidence: a test finds the sign of the home tab in place of its house with the name, the dots and the tab where they were, and the house back after stop; a picture of the real window shows it
+- Why: one rule for every tab
+- Layer: neutral
+
+## C60 — The line under the name in the head of the panel is small and of the ordinary type
+
+- Source: request of the user, 2026-12-18: the path of the project in the card of the side panel is to be 10 units, in the ordinary font and not the monospaced one
+- Kind: revision
+- Status: built
+- Affects: workspaces.11
+- Changes: workspaces.11 — the size and the type of the second line, for a folder and for the system project alike
+- Built by: M51
+- Evidence: a test finds one line height for the path and for the system project, smaller than the name's; a picture of the real window shows the head
+- Why: the path is a note under the name, not a thing to read letter by letter
+- Layer: neutral
+
+## C61 — The panel of the settings of a project stays at the left
+
+- Source: request of the user, 2026-12-18: when the side of the panel of the project is changed, the panel inside the settings of the project is not to move, but to stand at the left always
+- Kind: revision
+- Status: built
+- Affects: settings.10, settings.b10, workspaces.16, workspaces.b12
+- Changes: settings.10 — the choice moves the panel of the project alone; settings.b10 — the same; workspaces.16 and workspaces.b12 — the panel of the settings stands at the left with the page between the two panels
+- Built by: M52
+- Evidence: a test puts the panel of the project at each side and finds the panel of the settings at the left edge with the page between, and beside the panel of the project at the left; pictures of the real window show both
+- Why: the settings of a project are laid out as the settings of the application, which stand at the left
+- Layer: neutral
+- Assumption: the left is the side the interface file names for the panels of the settings, so a person who writes another side there moves them both — if wrong: it is the left for ever
+
+## C62 — A search in the settings of a project
+
+- Source: request of the user, 2026-12-18: the settings of a project have a search of their own, and the search of the panel of the project may take them in later
+- Kind: addition
+- Status: built
+- Affects: workspaces.16, workspaces.b12, palette.1, palette.3, palette.b1
+- Changes: workspaces.16 — the button under the way back; workspaces.b12 — the index, the action and the handler; palette.1, palette.3 and palette.b1 — a fourth scope
+- Built by: M53
+- Evidence: tests find the button, open the palette by it and by the command from the palette of commands, find the one section, close the palette by Escape and by choosing; pictures of the real window show the button and the palette at both sides
+- Why: the page is the twin of the settings of the application, which have a search; the person inside it looks for a setting and not for what the project holds
+- Layer: neutral
+- Assumption: no combination of keys yet, for `Ctrl+F` answers for the settings of the application wherever the window is — if wrong: the nearest settings page takes it when the keys can depend on what the window shows

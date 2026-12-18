@@ -95,3 +95,13 @@ The page shows a card for each `appearance::Theme`, with a picture of the window
 - Realizes: settings.9, settings.6
 - Accept: unit tests find each card by its title, by a word of the other language and by a text typed in the other layout, and find every target once; `#[gpui::test]`s open the search by the button, by the keys from the main view and by the keyboard, choose a card in the smallest window and find it inside the page, and find the keyboard back on the button
 - Rev: 3 — C46
+
+### settings.b10 — Side of the panels of a project
+
+`crate::interface` holds `ChosenSide`, the side chosen with the side the file named when it was chosen, and `panel_side`, the side in force: the choice while the file still names what it named, else the file's. `Side` has its codes for the settings file. `settings::choose_panel_side` puts it in force and keeps it under the key `panel` of the file of choices. `side_panel::SidePanel::project` stands at `panel_side`; `SidePanel::new` and `nested`, which the settings page and the settings of a project use, stand at the side of the interface file. The settings page has a card `Project panel` with a `Select<Side>`, and `settings_index::Card::PanelSide` makes it found by the search.
+
+- Defines: ChosenSide, panel_side
+- Visibility: internal
+- Realizes: settings.10, settings.6
+- Accept: unit tests keep, read, forget and ignore a bad `panel` key and give the side in force over a change of the file; `#[gpui::test]`s choose each side by the card and find the panel of a project at it, its settings at the left and the panel of the settings of the application where it was; the search finds the card by a word
+- Rev: 2 — C61

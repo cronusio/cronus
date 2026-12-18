@@ -17,6 +17,7 @@ use crate::kit;
 use crate::language::{Text, text};
 use crate::main_menu::MainMenu;
 use crate::palette::{CommandPalette, Scope};
+use crate::project_settings_index::GoToProjectSection;
 use crate::settings;
 use crate::settings_index::{GoTo, Target};
 use crate::settings_page::{CloseSettings, SettingsPage};
@@ -103,6 +104,17 @@ impl Shell {
         self.show_palette(Scope::Project, window, cx);
     }
 
+    /// Opens the settings of the shown project, if they are not open, and the palette that finds in
+    /// them. The settings of the application are left for it.
+    pub(crate) fn search_project_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.leave_settings(window, cx);
+        self.tabs.update(cx, |tabs, cx| {
+            let shown = tabs.workspaces().shown();
+            tabs.set_settings_open(shown, true, cx);
+        });
+        self.show_palette(Scope::ProjectSettings, window, cx);
+    }
+
     /// Opens the palette over whatever the window shows, in place of an open menu, list or panel.
     fn show_palette(&mut self, scope: Scope, window: &mut Window, cx: &mut Context<Self>) {
         // Each gives the focus back to what opened it, and the palette remembers that.
@@ -152,6 +164,21 @@ impl Shell {
         if let Some(page) = &self.settings {
             page.update(cx, |page, cx| page.go_to(target, cx));
         }
+    }
+
+    /// Goes to what the search of the settings of a project found. The page has one section, so it
+    /// is enough that the settings are open.
+    fn go_to_project_section(
+        &mut self,
+        _: &GoToProjectSection,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.close_palette(window, cx);
+        self.tabs.update(cx, |tabs, cx| {
+            let shown = tabs.workspaces().shown();
+            tabs.set_settings_open(shown, true, cx);
+        });
     }
 
     /// Asks for the folders of projects and opens a tab for each.
@@ -208,12 +235,23 @@ impl Shell {
         }
     }
 
+    /// Closes the settings of the shown workspace, which lie in its place for content.
+    fn leave_project_settings(&mut self, cx: &mut Context<Self>) {
+        self.tabs.update(cx, |tabs, cx| {
+            let shown = tabs.workspaces().shown();
+            if tabs.workspaces().settings_open(shown) {
+                tabs.set_settings_open(shown, false, cx);
+            }
+        });
+    }
+
     /// Keys that no control took: Tab moves the focus, Escape leaves the open page.
     fn key_down(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         match event.keystroke.key.as_str() {
             "tab" if event.keystroke.modifiers.shift => window.focus_prev(cx),
             "tab" => window.focus_next(cx),
-            "escape" => self.leave_settings(window, cx),
+            "escape" if self.settings.is_some() => self.leave_settings(window, cx),
+            "escape" => self.leave_project_settings(cx),
             _ => {}
         }
     }
@@ -225,6 +263,7 @@ impl Render for Shell {
             .track_focus(&self.focus)
             .on_action(cx.listener(commands::run))
             .on_action(cx.listener(Self::go_to))
+            .on_action(cx.listener(Self::go_to_project_section))
             .on_action(cx.listener(Self::close_settings))
             .on_key_down(cx.listener(Self::key_down))
             .flex()
@@ -242,19 +281,22 @@ impl Render for Shell {
             .flex_col()
             .flex_1()
             .min_h_0();
-        // A view that takes the content area over the main view is set off from the strips; the
-        // main view is one surface with them.
+        // A view that takes the content area over the main view is set off from both strips; the
+        // main view only from the status bar, whatever stands above it: the second level or the
+        // tabs of the projects.
         if let Some(page) = self.settings.clone() {
             content = content
                 .child(separator("line-top", cx))
                 .child(div().flex_1().min_h_0().child(page))
                 .child(separator("line-bottom", cx));
         } else {
-            content = content.child(main_view(
-                self.tabs.clone(),
-                self.workspace.clone(),
-                interface::tabs_place(cx),
-            ));
+            content = content
+                .child(main_view(
+                    self.tabs.clone(),
+                    self.workspace.clone(),
+                    interface::tabs_place(cx),
+                ))
+                .child(separator("line-bottom", cx));
         }
         if let Some((palette, _)) = &self.palette {
             content = content.child(palette.clone());
@@ -399,7 +441,9 @@ mod tests {
     }
 
     #[gpui::test]
-    fn lines_set_the_strips_off_only_around_a_view_over_the_main_one(cx: &mut TestAppContext) {
+    fn lines_set_the_status_bar_off_and_the_title_strip_only_from_a_view_over_the_main_one(
+        cx: &mut TestAppContext,
+    ) {
         cx.update(|cx| {
             crate::kit::init(cx);
             commands::start(cx);
@@ -409,13 +453,36 @@ mod tests {
         let lines = |window: &mut gpui::VisualTestContext| {
             ["line-top", "line-bottom"].map(|line| window.debug_bounds(line).is_some())
         };
-        assert_eq!(lines(window), [false, false]);
+        assert_eq!(lines(window), [false, true]);
 
         window.dispatch_action(Run::new(SETTINGS_OPEN.name));
         assert_eq!(lines(window), [true, true]);
 
         window.simulate_keystrokes("escape");
-        assert_eq!(lines(window), [false, false]);
+        assert_eq!(lines(window), [false, true]);
+    }
+
+    #[gpui::test]
+    fn the_line_above_the_status_bar_lies_on_it_at_every_place_of_the_tabs(
+        cx: &mut TestAppContext,
+    ) {
+        cx.update(|cx| {
+            crate::kit::init(cx);
+            commands::start(cx);
+            shortcuts::bind(cx);
+        });
+        let (_, window) = cx.add_window_view(|window, cx| Shell::new("0.1.0", window, cx));
+        for place in crate::interface::TabsPlace::ALL {
+            window.update(|_, cx| crate::interface::place_tabs(cx, place));
+            let line = window.debug_bounds("line-bottom").unwrap();
+            let bar = window.debug_bounds("status-bar").unwrap();
+            assert_eq!(line.bottom(), bar.top(), "{place:?}");
+            assert_eq!(line.size.width, bar.size.width, "{place:?}");
+            // Nothing of the main view stands between the line and the bar, or below the line.
+            let tabs = window.debug_bounds("tab-pinned").unwrap();
+            let workspace = window.debug_bounds("workspace").unwrap();
+            assert!(tabs.bottom() <= line.top() && workspace.bottom() <= line.top());
+        }
     }
 
     #[gpui::test]

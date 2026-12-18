@@ -112,11 +112,6 @@ pub(crate) fn text_heading(cx: &App) -> f32 {
     text_body(cx) + 11.0
 }
 
-/// Size of code and paths.
-pub(crate) fn text_code(cx: &App) -> f32 {
-    interface::current(cx).code.size
-}
-
 /// The colours in use.
 pub(crate) fn palette(cx: &App) -> Palette {
     of(appearance::theme(cx), appearance::variant(cx))
@@ -133,7 +128,6 @@ mod tests {
             assert_eq!(title_strip_height(cx), style::TITLE_HEIGHT);
             assert_eq!(status_bar_height(cx), style::STATUS_HEIGHT);
             assert_eq!(text_body(cx), style::TEXT_SIZE);
-            assert_eq!(text_code(cx), style::CODE_SIZE);
 
             // The other sizes of text keep their steps from the body, whatever the body is.
             let body = text_body(cx);

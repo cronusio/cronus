@@ -12,6 +12,8 @@ use gpui::{
     prelude::FluentBuilder as _, px,
 };
 
+use gpui_kit::component::IconName;
+
 use crate::commands::{PROJECT_ADD, Run};
 use crate::icons::icon;
 use crate::interface::{self, TabsPlace};
@@ -53,10 +55,32 @@ impl TabStrip {
         &self.workspaces
     }
 
-    /// Says what the shown workspace is doing.
-    pub(crate) fn set_run_state(&mut self, state: RunState, cx: &mut Context<Self>) {
-        let shown = self.workspaces.shown();
-        self.change(cx, |workspaces| workspaces.set_run_state(shown, state));
+    /// The button that runs and pauses a workspace: a stopped or paused one runs, a running one
+    /// pauses.
+    pub(crate) fn run_or_pause(&mut self, workspace: Workspace, cx: &mut Context<Self>) {
+        let state = self.workspaces.run_state(workspace).after_run_or_pause();
+        self.change(cx, |workspaces| workspaces.set_run_state(workspace, state));
+    }
+
+    /// The button that stops a workspace for good.
+    pub(crate) fn stop(&mut self, workspace: Workspace, cx: &mut Context<Self>) {
+        let state = self.workspaces.run_state(workspace).after_stop();
+        self.change(cx, |workspaces| workspaces.set_run_state(workspace, state));
+    }
+
+    /// Shows a workspace with its settings open in its place for content, or closes them.
+    pub(crate) fn set_settings_open(
+        &mut self,
+        workspace: Workspace,
+        open: bool,
+        cx: &mut Context<Self>,
+    ) {
+        self.change(cx, |workspaces| {
+            if open {
+                workspaces.show(workspace);
+            }
+            workspaces.set_settings_open(workspace, open);
+        });
     }
 
     /// Opens the projects of these folders and shows the last of them.
@@ -92,44 +116,82 @@ impl TabStrip {
         }
     }
 
-    /// What the menu of a project offers.
-    fn actions(&self, at: usize, strip: &WeakEntity<Self>, cx: &App) -> Vec<TabAction> {
+    /// What the menu of a tab offers; `None` is the home workspace, which has no folder and is not
+    /// closed.
+    fn actions(&self, at: Option<usize>, strip: &WeakEntity<Self>, cx: &App) -> Vec<TabAction> {
+        let workspace = at.map_or(Workspace::Home, Workspace::Project);
+        let state = self.workspaces.run_state(workspace);
+        let item = |label, icon, chosen| TabAction::Item {
+            label: text(cx, label).into(),
+            icon,
+            chosen,
+        };
+        let on_strip = |act: fn(&mut TabStrip, Workspace, &mut Context<TabStrip>)| -> Pressed {
+            let strip = strip.clone();
+            Rc::new(move |_, cx| {
+                if let Some(strip) = strip.upgrade() {
+                    strip.update(cx, |strip, cx| act(strip, workspace, cx));
+                }
+            })
+        };
+        let settings = item(
+            Text::ProjectSettings,
+            None,
+            Some(on_strip(|strip, workspace, cx| {
+                strip.set_settings_open(workspace, true, cx);
+            })),
+        );
+        // What the first button of the player does is named by the symbol and the words before it.
+        let (run_icon, run_name) = match state {
+            RunState::Running => (IconName::Pause, Text::PauseProject),
+            RunState::Paused => (IconName::Play, Text::ResumeProject),
+            RunState::Stopped => (IconName::Play, Text::RunProject),
+        };
+        let run = item(run_name, Some(run_icon), Some(on_strip(Self::run_or_pause)));
+        let stop = item(
+            Text::StopProject,
+            Some(IconName::Square),
+            state.can_stop().then(|| on_strip(Self::stop)),
+        );
+
+        let Some(at) = at else {
+            return vec![settings, TabAction::Separator, run, stop];
+        };
         let Some(folder) = self.workspaces.projects().get(at) else {
             return Vec::new();
         };
-        let item = |label, chosen| TabAction::Item {
-            label: text(cx, label).into(),
-            chosen,
-        };
-        let changes = |change: fn(&mut Workspaces, usize)| {
+        let (shown, copied) = (folder.clone(), folder.display().to_string());
+        let close = {
             let strip = strip.clone();
-            let changed: Pressed = Rc::new(move |_, cx| {
+            Some(Rc::new(move |_: &mut _, cx: &mut App| {
                 if let Some(strip) = strip.upgrade() {
                     strip.update(cx, |strip, cx| {
-                        strip.change(cx, |workspaces| change(workspaces, at));
+                        strip.change(cx, |workspaces| workspaces.close(at));
                     });
                 }
-            });
-            Some(changed)
+            }) as Pressed)
         };
-        let (shown, copied) = (folder.clone(), folder.display().to_string());
 
         vec![
-            // Projects have no settings of their own yet.
-            item(Text::ProjectSettings, None),
+            settings,
             TabAction::Separator,
             item(
                 Text::ShowInFolder,
+                None,
                 Some(Rc::new(move |_, cx| cx.reveal_path(&shown))),
             ),
             item(
                 Text::CopyPath,
+                None,
                 Some(Rc::new(move |_, cx| {
                     cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));
                 })),
             ),
             TabAction::Separator,
-            item(Text::CloseProject, changes(Workspaces::close)),
+            run,
+            stop,
+            TabAction::Separator,
+            item(Text::CloseProject, None, close),
         ]
     }
 }
@@ -181,7 +243,14 @@ impl Render for TabStrip {
             id: self.closed,
             pinned: Pinned {
                 name: text(cx, Text::HomeWorkspace).into(),
-                picture: icon("\u{e80f}", theme::SIDE_GLYPH, cx).into_any_element(),
+                // In the room of a picture of a project, which a sign takes the place of.
+                picture: div()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .size(px(theme::SIDE_GLYPH))
+                    .child(icon("\u{e80f}", theme::SIDE_GLYPH, cx))
+                    .into_any_element(),
                 sign: sign_of(self.workspaces.run_state(Workspace::Home), cx),
             },
             names,
@@ -375,19 +444,20 @@ mod tests {
         let window = window(cx);
         add(window, &["c:/a/one", "c:/a/two", "c:/a/three"]);
 
-        // The settings are dimmed, so the first entry is the folder.
+        // The entries the keys take, in order: the settings, the folder, its path, the buttons of
+        // the player and the closing.
         click(window, "tab-menu-1");
-        window.simulate_keystrokes("down down enter");
+        window.simulate_keystrokes("down down down enter");
         let copied = window.read_from_clipboard().and_then(|item| item.text());
         assert_eq!(copied.as_deref(), Some("c:/a/two"));
 
         click(window, "tab-menu-0");
-        window.simulate_keystrokes("down down down enter");
+        window.simulate_keystrokes("down down down down down enter");
         assert!(!shown(window, "tab-one"));
         assert!(shown(window, "tab-two") && shown(window, "tab-three"));
 
         click(window, "tab-menu-0");
-        window.simulate_keystrokes("down down down enter");
+        window.simulate_keystrokes("down down down down down enter");
         assert!(!shown(window, "tab-two"));
         assert!(shown(window, "tab-three") && shown(window, "tab-pinned"));
     }
@@ -498,7 +568,9 @@ mod tests {
     fn the_tabs_stand_at_every_side_of_the_content_area(cx: &mut TestAppContext) {
         let window = window(cx);
         add(window, &["c:/work/cronus", "c:/work/a"]);
-        let content = bounds(window, "content");
+        // The line above the status bar is the last of it.
+        let mut content = bounds(window, "content");
+        content.size.height -= px(theme::LINE_THICKNESS);
 
         for side in TabsPlace::ALL {
             place(window, side);
@@ -558,7 +630,7 @@ mod tests {
         }
 
         click(window, "tab-menu-0");
-        window.simulate_keystrokes("down down enter");
+        window.simulate_keystrokes("down down down enter");
         let copied = window.read_from_clipboard().and_then(|item| item.text());
         assert_eq!(copied.as_deref(), Some("c:/a/one"));
 

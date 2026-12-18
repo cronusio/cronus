@@ -22,13 +22,41 @@ pub(crate) enum RunState {
     Stopped,
 }
 
+impl RunState {
+    /// What the one button that runs and pauses leads to: a stopped or paused workspace runs, a
+    /// running one pauses.
+    pub(crate) fn after_run_or_pause(self) -> Self {
+        match self {
+            Self::Running => Self::Paused,
+            Self::Paused | Self::Stopped => Self::Running,
+        }
+    }
+
+    /// What the button that stops leads to: the work is over, not paused.
+    pub(crate) fn after_stop(self) -> Self {
+        Self::Stopped
+    }
+
+    /// Whether there is anything to stop.
+    pub(crate) fn can_stop(self) -> bool {
+        self != Self::Stopped
+    }
+}
+
+/// What a workspace is doing and which of its own pages is open over its features.
+#[derive(Clone, Copy, Debug, Default)]
+struct Slot {
+    run: RunState,
+    settings_open: bool,
+}
+
 #[derive(Debug, Default)]
 pub(crate) struct Workspaces {
     /// The folders of the open projects, in the order of their tabs.
     projects: Vec<PathBuf>,
-    /// What each project is doing, in the same order, and what the home workspace is doing.
-    states: Vec<RunState>,
-    home: RunState,
+    /// The state of each project, in the same order, and that of the home workspace.
+    slots: Vec<Slot>,
+    home: Slot,
     shown: Workspace,
 }
 
@@ -41,23 +69,40 @@ impl Workspaces {
         self.shown
     }
 
+    fn slot_mut(&mut self, workspace: Workspace) -> Option<&mut Slot> {
+        match workspace {
+            Workspace::Home => Some(&mut self.home),
+            Workspace::Project(at) => self.slots.get_mut(at),
+        }
+    }
+
     /// What a workspace is doing; a workspace that is not there is stopped.
     pub(crate) fn run_state(&self, workspace: Workspace) -> RunState {
         match workspace {
-            Workspace::Home => self.home,
-            Workspace::Project(at) => self.states.get(at).copied().unwrap_or_default(),
+            Workspace::Home => self.home.run,
+            Workspace::Project(at) => self.slots.get(at).copied().unwrap_or_default().run,
         }
     }
 
     /// Says what a workspace is doing; one that is not there changes nothing.
     pub(crate) fn set_run_state(&mut self, workspace: Workspace, state: RunState) {
+        if let Some(slot) = self.slot_mut(workspace) {
+            slot.run = state;
+        }
+    }
+
+    /// Whether the settings of a workspace are open in its place for content.
+    pub(crate) fn settings_open(&self, workspace: Workspace) -> bool {
         match workspace {
-            Workspace::Home => self.home = state,
-            Workspace::Project(at) => {
-                if let Some(slot) = self.states.get_mut(at) {
-                    *slot = state;
-                }
-            }
+            Workspace::Home => self.home.settings_open,
+            Workspace::Project(at) => self.slots.get(at).is_some_and(|slot| slot.settings_open),
+        }
+    }
+
+    /// Opens or closes the settings of a workspace; one that is not there changes nothing.
+    pub(crate) fn set_settings_open(&mut self, workspace: Workspace, open: bool) {
+        if let Some(slot) = self.slot_mut(workspace) {
+            slot.settings_open = open;
         }
     }
 
@@ -80,7 +125,7 @@ impl Workspaces {
             .position(|open| *open == folder)
             .unwrap_or_else(|| {
                 self.projects.push(folder);
-                self.states.push(RunState::default());
+                self.slots.push(Slot::default());
                 self.projects.len() - 1
             });
         self.shown = Workspace::Project(at);
@@ -93,7 +138,7 @@ impl Workspaces {
             return;
         }
         self.projects.remove(at);
-        self.states.remove(at);
+        self.slots.remove(at);
         if let Workspace::Project(shown) = self.shown {
             let left = if shown > at { shown - 1 } else { shown };
             self.shown = match self.projects.len().checked_sub(1) {
@@ -232,6 +277,47 @@ mod tests {
             workspaces.run_state(Workspace::Project(2)),
             RunState::Stopped
         );
+    }
+
+    #[test]
+    fn one_button_runs_and_pauses_and_another_stops_for_good() {
+        let mut state = RunState::Stopped;
+        assert!(!state.can_stop());
+
+        state = state.after_run_or_pause();
+        assert_eq!(state, RunState::Running);
+        assert!(state.can_stop());
+        state = state.after_run_or_pause();
+        assert_eq!(state, RunState::Paused);
+        assert!(state.can_stop());
+        state = state.after_run_or_pause();
+        assert_eq!(state, RunState::Running);
+
+        // Stopping ends the work, whether it runs or is paused, and the next press starts anew.
+        assert_eq!(RunState::Running.after_stop(), RunState::Stopped);
+        assert_eq!(RunState::Paused.after_stop(), RunState::Stopped);
+        assert_eq!(RunState::Stopped.after_stop(), RunState::Stopped);
+        assert_eq!(RunState::Stopped.after_run_or_pause(), RunState::Running);
+    }
+
+    #[test]
+    fn the_settings_of_a_workspace_are_open_for_it_alone_and_go_with_it() {
+        let mut workspaces = open(&["c:/a", "c:/b"]);
+        workspaces.set_settings_open(Workspace::Project(0), true);
+        workspaces.set_settings_open(Workspace::Home, true);
+        // One that is not there changes nothing.
+        workspaces.set_settings_open(Workspace::Project(7), true);
+
+        assert!(workspaces.settings_open(Workspace::Project(0)));
+        assert!(!workspaces.settings_open(Workspace::Project(1)));
+        assert!(workspaces.settings_open(Workspace::Home));
+        assert!(!workspaces.settings_open(Workspace::Project(7)));
+
+        workspaces.close(0);
+        assert!(!workspaces.settings_open(Workspace::Project(0)));
+        // A folder opened again starts with them shut.
+        workspaces.open(PathBuf::from("c:/a"));
+        assert!(!workspaces.settings_open(Workspace::Project(1)));
     }
 
     #[test]

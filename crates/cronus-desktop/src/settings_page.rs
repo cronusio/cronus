@@ -14,11 +14,13 @@ use gpui::{
 use crate::appearance::{self, ColorScheme, Theme, Variant};
 use crate::commands::SETTINGS_SEARCH;
 use crate::icons::icon;
-use crate::interface::{self, TabsPlace};
+use crate::interface::{self, Side, TabsPlace};
 use crate::kit::{Choice, Select};
 use crate::language::{self, LanguageChoice, Text, fitting, shown, text};
 use crate::scroll::Scrolling;
-use crate::settings::{choose_color_scheme, choose_language, choose_tabs_place, choose_theme};
+use crate::settings::{
+    choose_color_scheme, choose_language, choose_panel_side, choose_tabs_place, choose_theme,
+};
 use crate::settings_index::{Card, Target};
 use crate::settings_sections::{GROUPS, Section, sections};
 use crate::side_panel::{self, SidePanel, glyph};
@@ -46,6 +48,7 @@ pub(crate) struct SettingsPage {
     entries: Vec<(Section, FocusHandle)>,
     language: Entity<Select<LanguageChoice>>,
     tabs: Entity<Select<TabsPlace>>,
+    panel: Entity<Select<Side>>,
     schemes: [FocusHandle; ColorScheme::ALL.len()],
     themes: [FocusHandle; Theme::ALL.len()],
     side: SidePanel,
@@ -70,6 +73,7 @@ impl SettingsPage {
                 .collect(),
             language: cx.new(|cx| Select::new(3, cx)),
             tabs: cx.new(|cx| Select::new(3, cx)),
+            panel: cx.new(|cx| Select::new(3, cx)),
             schemes: ColorScheme::ALL.map(|_| cx.focus_handle().tab_index(3).tab_stop(true)),
             themes: Theme::ALL.map(|_| cx.focus_handle().tab_index(3).tab_stop(true)),
             side: SidePanel::new("settings-panel"),
@@ -95,6 +99,7 @@ impl SettingsPage {
         self.language
             .update(cx, |language, cx| language.close(window, cx));
         self.tabs.update(cx, |tabs, cx| tabs.close(window, cx));
+        self.panel.update(cx, |panel, cx| panel.close(window, cx));
     }
 
     fn show(&mut self, section: Section, cx: &mut Context<Self>) {
@@ -383,6 +388,29 @@ impl SettingsPage {
             )
     }
 
+    fn panel_card(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        card(Text::ProjectPanel, cx)
+            .debug_selector(|| "settings-panel-card".into())
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(theme::SPACE_WIDE))
+                    .child(
+                        div()
+                            .child(
+                                shown(text(cx, Text::PanelSide))
+                                    .text_size(px(theme::text_large(cx)))
+                                    .font_weight(FontWeight::MEDIUM),
+                            )
+                            .child(note(Text::PanelAbout, cx)),
+                    )
+                    .child(self.panel.clone()),
+            )
+    }
+
     /// The page of the open section: its name, what it is about and what it holds.
     fn page(&self, window: &Window, cx: &Context<Self>) -> impl IntoElement + use<> {
         let palette = theme::palette(cx);
@@ -463,7 +491,8 @@ impl SettingsPage {
                 Section::Appearance => column
                     .child(self.scheme_card(cx))
                     .child(self.themes_card(window, cx))
-                    .child(self.tabs_card(cx)),
+                    .child(self.tabs_card(cx))
+                    .child(self.panel_card(cx)),
                 _ => column,
             });
         self.page_list
@@ -678,6 +707,33 @@ impl Choice for TabsPlace {
     }
 }
 
+impl Choice for Side {
+    const NAME: &'static str = "panel";
+    const ALL: &'static [Self] = &Side::ALL;
+
+    fn label(cx: &App) -> &'static str {
+        text(cx, Text::PanelSide)
+    }
+
+    fn caption(self, cx: &App) -> &'static str {
+        text(
+            cx,
+            match self {
+                Self::Left => Text::PanelLeft,
+                Self::Right => Text::PanelRight,
+            },
+        )
+    }
+
+    fn current(cx: &App) -> Self {
+        interface::panel_side(cx)
+    }
+
+    fn choose(self, cx: &mut App) {
+        choose_panel_side(cx, self);
+    }
+}
+
 impl Render for SettingsPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         div()
@@ -705,7 +761,7 @@ mod tests {
 
     use crate::appearance::{self, ColorScheme, Theme, Variant};
     use crate::commands::{self, Run, SETTINGS_OPEN};
-    use crate::interface::{self, TabsPlace};
+    use crate::interface::{self, Side, TabsPlace};
     use crate::main_menu::tests::press_group;
     use crate::settings_sections::{Section, sections};
     use crate::shell::Shell;
@@ -1149,6 +1205,19 @@ mod tests {
                 },
             );
             window.update(|_, cx| assert_eq!(interface::tabs_place(cx), place));
+        }
+    }
+
+    #[gpui::test]
+    fn choosing_a_side_moves_the_panels_of_a_project_and_not_this_one(cx: &mut TestAppContext) {
+        let window = appearance_page(cx);
+        let before = window.debug_bounds("settings-panel").unwrap();
+
+        for (part, side) in [("panel-Right", Side::Right), ("panel-Left", Side::Left)] {
+            click(window, "panel-field");
+            click(window, part);
+            window.update(|_, cx| assert_eq!(interface::panel_side(cx), side));
+            assert_eq!(window.debug_bounds("settings-panel").unwrap(), before);
         }
     }
 

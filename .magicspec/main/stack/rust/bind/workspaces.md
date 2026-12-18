@@ -78,13 +78,13 @@ The picture is read and made small once, when it is chosen, and the copy is stor
 
 ### workspaces.b8 — The shown workspace
 
-`WorkspaceView` is a view that `Shell` draws in what the strip leaves of the content area. It reads the open workspaces from `TabStrip`, observes it, and draws the same for `Home` and for a project, which differ in their picture, name and second line. It hands its panel and its content to `side_panel::SidePanel::beside`, which the settings page uses as well (settings.b8), with the width of the window less `kit::TABS_COLUMN` while the strip is at a side. `kit::project_picture` is `Avatar` of the component library, given the name with a space between its words, since the library splits at spaces only; `kit::home_picture` is a house of the icon font on the shade of a control. Under the head stands `side_panel::search_button`, which the settings page uses as well, with `Search` for the word on it and `Search project` for assistive technology; the view keeps its focus handle as a stop of the Tab key.
+`WorkspaceView` is a view that `Shell` draws in what the strip leaves of the content area. It reads the open workspaces from `TabStrip`, observes it, and draws the same for `Home` and for a project, which differ in their picture, name and second line. It hands its panel and its content to `side_panel::SidePanel::beside`, which the settings page uses as well (settings.b8), with the width of the window less `kit::TABS_COLUMN` while the strip is at a side. `kit::project_picture` is `Avatar` of the component library, given the name with a space between its words, since the library splits at spaces only; `kit::home_picture` is a house of the icon font on the shade of a control. Under the head stands `side_panel::search_button`, which the settings page uses as well, with `Search` for the word on it and `Search project` for assistive technology; the view keeps its focus handle as a stop of the Tab key. Its panel is made by `SidePanel::project`, which stands at the side chosen in the settings (settings.b10).
 
 - Defines: WorkspaceView, project_picture, home_picture
 - Visibility: interface
 - Realizes: workspaces.11, workspaces.12
-- Accept: `#[gpui::test]`s go from one project to another and to the home workspace, measure the panel and the content at the four places and two sizes of the window, and drag the edge; a unit test splits names into words; pictures of the real window show the panel in both variants
-- Rev: 2 — C46
+- Accept: `#[gpui::test]`s go from one project to another and to the home workspace, measure the panel and the content at the four places and two sizes of the window and at both sides, and drag the edge; a unit test splits names into words; pictures of the real window show the panel in both variants
+- Rev: 3 — C58
 
 ### workspaces.b9 — The features of the panel
 
@@ -98,20 +98,30 @@ The picture is read and made small once, when it is chosen, and the copy is stor
 
 ### workspaces.b10 — The foot of the panel
 
-`workspace_footer::foot` draws the foot under the scrolling entries of `WorkspaceView`: a row with a line above, the two buttons of the symbol font with a tip (`kit::tip`) at its start and the group of the player at its end. `workspaces::RunState` (`Running`, `Paused`, `Stopped`, the last by default) is kept for each project and for the home workspace inside `Workspaces`, which gives and sets it and drops it with its project; `TabStrip::set_run_state` sets it for the shown workspace and notifies the views. The sizes of the buttons are in the table of the layout. The view keeps a focus handle for each button, as stops of the Tab key after those of the entries.
+`workspace_footer::foot` draws the foot under the scrolling entries of `WorkspaceView`: a row with a line above, the buttons of the symbol font with a tip (`kit::tip`) at its start, the help one a circle with a question mark in it (`e9ce`) of the same line as the gear and the group of `player::player` at its end. `workspaces::RunState` (`Running`, `Paused`, `Stopped`, the last by default) knows what each button leads to (`after_run_or_pause`, `after_stop`, `can_stop`) and is kept for each project and for the home workspace inside `Workspaces`, which gives and sets it and drops it with its project; `TabStrip::run_or_pause` and `TabStrip::stop` change it for the workspace they are given and notify the views. The sizes of the buttons are in the table of the layout. The view keeps a focus handle for each button, as stops of the Tab key after those of the entries; the one of the button that stops takes its place in the order only while there is something to stop.
 
 - Defines: RunState, foot
 - Visibility: internal
 - Realizes: workspaces.14
-- Accept: `#[gpui::test]`s measure the foot at the four places and two sizes of the window, press the three buttons in two workspaces and reach one with the keyboard; a unit test keeps and drops the states with the projects; pictures of the real window show the foot in both variants
-- Rev: 1 — C48
+- Accept: `#[gpui::test]`s measure the foot at the four places and two sizes of the window, press the buttons through every change of state in two workspaces and reach them with the keyboard; unit tests give the changes of state and keep and drop the states with the projects; pictures of the real window show the foot in both variants
+- Rev: 3 — C55
 
 ### workspaces.b11 — The sign on a tab
 
-`kit::Sign` is a symbol of the icon font and its words. `kit::Tabs` takes one optional sign for each project and one for the pinned tab; `kit/tabs.rs` draws it as a box that keeps its own room, with the words as a tip, after the name and before the box of the dots. `TabStrip` makes the signs from `Workspaces::run_state`: a triangle for `Running`, two bars for `Paused`, none for `Stopped`.
+`kit::Sign` is a symbol of the icon font and its words. `kit::Tabs` takes one optional sign for each project and one for the pinned tab; `kit/tabs.rs` draws it, in a box as large as the picture it replaces, in place of the picture, with the words as a tip. `TabStrip` makes the signs from `Workspaces::run_state`: a triangle for `Running`, two bars for `Paused`, none for `Stopped`. An entry of the menu of a tab, `TabAction::Item`, may carry an `IconName` that the library draws before its words, and may be dimmed, which the library passes over with the keys. `TabStrip` gives the player two entries, `Run`, `Pause` or `Resume` with a triangle or two bars and `Stop` with a square, dimmed while stopped, and a press runs `run_or_pause` or `stop` for the project of the tab; the library closes the menu after a press. The pinned tab of the home workspace has the button of three dots and the same menu less the folder entries and `Close`, and its sign takes the place of the house, as on the others.
 
 - Defines: Sign
 - Visibility: internal
 - Realizes: workspaces.15
-- Accept: a `#[gpui::test]` presses the buttons of the foot and finds the sign of the shown tab, between its name and its dots, then not; pictures of the real window show it
-- Rev: 1 — C49
+- Accept: `#[gpui::test]`s press the buttons of the foot and the entries of the menu and find the sign of the tab in the place of the picture, with the name and the tab where they were, then not, and find the dots and the menu of the home tab and its sign in place of the house; pictures of the real window show them
+- Rev: 4 — C59
+
+### workspaces.b12 — The settings of a project
+
+`project_settings::ProjectSettings` is a view that `WorkspaceView` draws in place of the content while `Workspaces::settings_open` says so for the shown workspace. It draws a `SidePanel` of its own, `project-settings-panel`, with `Back to project` and one entry, over a `Scrolling` list, beside a page with a heading and `This section is not built yet.`; the room it gives the panel is what the window leaves beside the panel of the project (`workspace_view::room_beside_panel`). `SidePanel` tells its edge by name, so that a drag moves only the panel whose edge was taken, and `SidePanel::nested` keeps a width of its own for the panel, which starts as the shared width and is not written to the settings, and stands at the side of the interface file, as the panels of the settings do, whatever side the panel of the project was put at. Under the way back stands `side_panel::search_button` with the command `project.search-settings`, which `Shell::search_project_settings` carries out by opening the settings of the shown workspace and the palette with `Scope::ProjectSettings`; `project_settings_index` lists the sections for it, and `GoToProjectSection` closes the palette and leaves the settings open. `TabStrip::set_settings_open` shows the workspace and opens or closes its settings; the shell takes Escape to close them when the settings of the application are not open.
+
+- Defines: ProjectSettings
+- Visibility: internal
+- Realizes: workspaces.16, palette.1
+- Accept: `#[gpui::test]`s open the settings from the foot, from the menu of a tab that is not shown and from the home workspace, measure the two panels and the page, close them by the button and by Escape, and drag the edge of each panel stepwise to see that the other stays, put the panel of the project at each side and find the panel of the settings at the left, open the search by its button and by the command, and find the section in it; unit tests find the section by its name in either language; pictures of the real window show the page at both sides
+- Rev: 3 — C62

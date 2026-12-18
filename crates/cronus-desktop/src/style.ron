@@ -65,6 +65,8 @@
     side_glyph: 14,
     // Width and height of the picture of a project at the head of its side panel.
     project_picture: 32,
+    // Size of the line under the name of a project at the head of its side panel.
+    project_note: 10,
     // Width and height of a button standing alone in the foot of a side panel.
     foot_button: 26,
     // Width and height of a button of the player in that foot, and the space between a group of

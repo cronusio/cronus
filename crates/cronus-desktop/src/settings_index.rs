@@ -29,22 +29,26 @@ pub(crate) enum Card {
     ColorScheme,
     Themes,
     TabsPlace,
+    PanelSide,
 }
 
 impl Card {
     /// Every card, the cards of one page together and in the order the page shows them.
-    pub(crate) const ALL: [Self; 4] = [
+    pub(crate) const ALL: [Self; 5] = [
         Self::Language,
         Self::ColorScheme,
         Self::Themes,
         Self::TabsPlace,
+        Self::PanelSide,
     ];
 
     /// The page the card stands on.
     pub(crate) fn section(self) -> Section {
         match self {
             Self::Language => Section::General,
-            Self::ColorScheme | Self::Themes | Self::TabsPlace => Section::Appearance,
+            Self::ColorScheme | Self::Themes | Self::TabsPlace | Self::PanelSide => {
+                Section::Appearance
+            }
         }
     }
 
@@ -63,6 +67,7 @@ impl Card {
             Self::ColorScheme => "card.color-scheme",
             Self::Themes => "card.themes",
             Self::TabsPlace => "card.project-tabs",
+            Self::PanelSide => "card.project-panel",
         }
     }
 
@@ -73,6 +78,7 @@ impl Card {
             Self::ColorScheme => Text::ColorScheme,
             Self::Themes => Text::Themes,
             Self::TabsPlace => Text::ProjectTabs,
+            Self::PanelSide => Text::ProjectPanel,
         }
     }
 
@@ -126,6 +132,20 @@ impl Card {
                 "место",
                 "сверху",
                 "снизу",
+                "слева",
+                "справа",
+            ],
+            Self::PanelSide => &[
+                "panel",
+                "side panel",
+                "sidebar",
+                "features",
+                "left",
+                "right",
+                "панель",
+                "боковая панель",
+                "сайдбар",
+                "возможности",
                 "слева",
                 "справа",
             ],
@@ -244,6 +264,8 @@ mod tests {
         assert!(found("dark", Shown::English).contains(&"card.color-scheme"));
         assert!(found("тёмная", Shown::Russian).contains(&"card.color-scheme"));
         assert_eq!(found("bottom", Shown::English), ["card.project-tabs"]);
+        assert_eq!(found("sidebar", Shown::English), ["card.project-panel"]);
+        assert!(found("панель", Shown::Russian).contains(&"card.project-panel"));
     }
 
     #[test]
@@ -262,6 +284,6 @@ mod tests {
     fn the_cards_of_a_page_are_counted_in_the_order_it_shows_them() {
         let positions: Vec<_> = Card::ALL.into_iter().map(Card::position).collect();
 
-        assert_eq!(positions, [0, 0, 1, 2]);
+        assert_eq!(positions, [0, 0, 1, 2, 3]);
     }
 }

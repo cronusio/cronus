@@ -125,6 +125,22 @@ pub(crate) enum Side {
     Right,
 }
 
+impl Side {
+    pub(crate) const ALL: [Self; 2] = [Self::Left, Self::Right];
+
+    /// How the choice is written in the settings file.
+    pub(crate) fn code(self) -> &'static str {
+        match self {
+            Self::Left => "left",
+            Self::Right => "right",
+        }
+    }
+
+    pub(crate) fn from_code(code: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|side| side.code() == code)
+    }
+}
+
 /// The side of the content area the tabs of the projects stand at.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 pub(crate) enum TabsPlace {
@@ -536,6 +552,46 @@ pub(crate) fn set_chosen_place(cx: &mut App, chosen: Option<ChosenPlace>) {
     cx.refresh_windows();
 }
 
+/// The side of the side panels that was chosen in the settings.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct ChosenSide {
+    pub(crate) side: Side,
+    /// What the interface file named when the choice was made.
+    pub(crate) from: Side,
+}
+
+#[derive(Default)]
+struct ChosenPanel(Option<ChosenSide>);
+
+impl Global for ChosenPanel {}
+
+/// The side last chosen in the settings.
+pub(crate) fn chosen_side(cx: &App) -> Option<ChosenSide> {
+    cx.try_global::<ChosenPanel>().and_then(|chosen| chosen.0)
+}
+
+/// Puts a chosen side in force, or forgets it.
+pub(crate) fn set_chosen_side(cx: &mut App, chosen: Option<ChosenSide>) {
+    cx.set_global(ChosenPanel(chosen));
+    cx.refresh_windows();
+}
+
+/// Takes the side panels to a side of their place.
+pub(crate) fn place_panel(cx: &mut App, side: Side) {
+    let from = current(cx).side_panel.position;
+    set_chosen_side(cx, Some(ChosenSide { side, from }));
+}
+
+/// Where the side panels stand: what was chosen in the settings, while the file still names what
+/// it named then, else what the file names.
+pub(crate) fn panel_side(cx: &App) -> Side {
+    let file = current(cx).side_panel.position;
+    match chosen_side(cx) {
+        Some(chosen) if chosen.from == file => chosen.side,
+        _ => file,
+    }
+}
+
 /// Takes the tabs to a side of the content area.
 pub(crate) fn place_tabs(cx: &mut App, place: TabsPlace) {
     let from = current(cx).tabs;
@@ -560,7 +616,13 @@ pub(crate) fn panel_width(panel: &SidePanel, dragged: Option<DraggedWidth>, wind
         Some(dragged) if f32::from(dragged.from) == panel.width.round() => f32::from(dragged.width),
         _ => panel.width,
     };
-    chosen
+    keep_in_room(panel, chosen, window)
+}
+
+/// `width` inside the limits of the side panel and leaving room for the page in a place `window`
+/// wide.
+pub(crate) fn keep_in_room(panel: &SidePanel, width: f32, window: f32) -> f32 {
+    width
         .clamp(panel.min_width, panel.max_width)
         .min((window - PAGE_ROOM).max(PANEL_LIMITS.0))
 }
@@ -574,8 +636,9 @@ mod tests {
     use gpui::TestAppContext;
 
     use super::{
-        DraggedWidth, Interface, Side, TEMPLATE, TabsPlace, create, current, panel_width, parse,
-        place_tabs, problems, set_chosen_place, start, tabs_place,
+        ChosenSide, DraggedWidth, Interface, Side, TEMPLATE, TabsPlace, create, current,
+        panel_side, panel_width, parse, place_panel, place_tabs, problems, set_chosen_place,
+        set_chosen_side, start, tabs_place,
     };
 
     /// A folder of one test, removed when the test ends.
@@ -634,6 +697,27 @@ mod tests {
                 }),
             );
             assert_eq!(tabs_place(cx), TabsPlace::Top);
+        });
+    }
+
+    #[gpui::test]
+    fn the_side_chosen_last_holds_for_the_panels(cx: &mut gpui::TestAppContext) {
+        cx.update(|cx| {
+            assert_eq!(panel_side(cx), Side::Left);
+            place_panel(cx, Side::Right);
+            assert_eq!(panel_side(cx), Side::Right);
+
+            // A choice made while the file named another side gives way to the file.
+            set_chosen_side(
+                cx,
+                Some(ChosenSide {
+                    side: Side::Right,
+                    from: Side::Right,
+                }),
+            );
+            assert_eq!(panel_side(cx), Side::Left);
+            set_chosen_side(cx, None);
+            assert_eq!(panel_side(cx), Side::Left);
         });
     }
 

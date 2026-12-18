@@ -100,3 +100,29 @@
 - Done: M39 — the panel ends in a foot pinned to its bottom: the settings of the project and help at its start, run, pause and stop at its end, each workspace keeping the one it was last given
 - Done: M40.T1 — ran and passed: 172 tests of the desktop program with devtools, fmt and clippy exit 0; pictures of the real window show the sign at run and at pause on a project, on the home tab, and the tip of the sign; the light scheme and the tabs at the sides were not looked at
 - Done: M40 — a tab shows a triangle while its workspace was asked to run and two bars while it was asked to pause, after its name and before its three dots
+- Done: M41.T1 — ran and passed: 172 tests of the desktop program, fmt and clippy exit 0; pictures of the real window show the line with the tabs at the top (dark) and at the bottom (light); the tabs at the sides are checked by the test only
+- Done: M41 — a thin line lies between the content area and the status bar in the main view
+- Done: M42.T1 — ran and passed: 178 tests of the desktop program, fmt and clippy exit 0; pictures of the real window show it in the dark scheme; the light scheme, the tabs at the sides and the keyboard in the menu were checked by tests only
+- Done: M42 — the foot has a button that runs and pauses and one that stops, each state leading to the others
+- Done: M43.T1 — ran and passed: 178 tests of the desktop program, fmt and clippy exit 0; pictures of the real window show it in the dark scheme; the light scheme, the tabs at the sides and the keyboard in the menu were checked by tests only
+- Done: M43 — a tab shows what goes on in its project in place of its picture, and its menu holds the buttons of the player before the closing
+- Done: M44.T1 — ran and passed: 178 tests of the desktop program, fmt and clippy exit 0; pictures of the real window show it in the dark scheme; the light scheme, the tabs at the sides and the keyboard in the menu were checked by tests only
+- Done: M44 — the settings of a project open from the foot and from the menu of its tab in the place for content, with a panel of their own
+- Done: M45.T1 — ran and passed: 183 tests of the desktop program with devtools, fmt and clippy exit 0; the edges of the two panels are dragged stepwise in tests and each leaves the other where it was; dragging by hand on the real window was not tried, since messages posted to it do not reach the drag of GPUI
+- Done: M45 — dragging the edge of the panel of the settings of a project changes it alone, without a jerk
+- Done: M46.T1 — ran and passed: 183 tests, fmt and clippy exit 0; a picture of the real window shows the circle with its question mark beside the gear; the light scheme was not looked at
+- Done: M46 — the help button shows a question mark in a circle
+- Done: M47.T1 — ran and passed: 183 tests, fmt and clippy exit 0; pictures of the real window show the home tab with its house, name and dots and its menu; the sign before the dots on the real window and the tabs at the sides were checked by tests only
+- Done: M47 — the home tab keeps its house and has the three dots with a menu
+- Done: M48.T1 — ran and passed: 183 tests, fmt and clippy exit 0; a picture of the real window shows the menu with the symbols before `Run` and `Stop`, the second dimmed; the paused state and the light scheme were checked by tests only
+- Done: M48 — the player stands in the menu of a tab as entries with a symbol before their words
+- Done: M49.T1 — ran and passed: 183 tests, fmt and clippy exit 0; pictures of the real window show the card in the appearance settings, found by the search, and the panel of a project at the right when the file of choices names it; choosing from the card on the real window and the light scheme were checked by tests only
+- Done: M49 — the person puts the panel of a project at the left or at the right in the appearance settings
+- Done: M50.T1 — ran and passed: 183 tests of the desktop program with devtools, fmt and clippy exit 0; a picture of the real window shows the triangle on the home tab in place of the house with the name where it was; the light scheme and the tabs at the sides were checked by tests only
+- Done: M50 — the home tab shows the sign where its house stood
+- Done: M51.T1 — ran and passed: 184 tests, fmt and clippy exit 0; a picture of the real window shows the path of a project and `System project` in 10 units of the ordinary type
+- Done: M51 — the line under the name in the head of the panel is small and of the ordinary type
+- Done: M52.T1 — ran and passed: 188 tests of the desktop program with devtools, fmt and clippy exit 0; pictures of the real window show the settings with the panel of the project at the right, their panel at the left and the page between; the light scheme and the tabs at the sides were checked by tests only
+- Done: M52 — the panel of the settings of a project stays at the left whatever side the panel of the project is at
+- Done: M53.T1 — ran and passed: 188 tests, fmt and clippy exit 0; pictures of the real window show the button under the way back and the palette with the section, at both sides; the palette over the light scheme and a keyboard walk to the button were checked by tests only or not at all
+- Done: M53 — the settings of a project have a button that opens a search of their sections

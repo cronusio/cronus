@@ -50,10 +50,10 @@ Every text colour has a contrast ratio of at least 4.5 to 1 against each area co
 
 ### design.5 — Patterns not used
 
-The interface draws no gradient, no shadow under a permanent bar, no coloured status bar and no rounded corner on an area that touches the edge of the window. In the main view no line and no change of colour separates the title strip, the content area and the status bar. A view that takes the content area over the main one, such as the settings, is set off from both strips by a thin line. A floating panel is set apart by the colour of a popup and a thin line around it.
+The interface draws no gradient, no shadow under a permanent bar, no coloured status bar and no rounded corner on an area that touches the edge of the window. In the main view no line and no change of colour separates the title strip from the content area, and a thin line separates the content area, whether the second level or the tabs of the projects stand above it, from the status bar. A view that takes the content area over the main one, such as the settings, is set off from both strips by a thin line. A floating panel is set apart by the colour of a popup and a thin line around it.
 
 - Accept: a picture of the window shows none of these patterns
-- Rev: 5 — C26
+- Rev: 6 — C50
 
 ### design.6 — Themes
 

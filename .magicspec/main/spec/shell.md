@@ -43,10 +43,10 @@ The content area is drawn in the ground colour of the design system. At its top 
 
 ### shell.6 — Status bar
 
-The status bar is drawn in the ground colour, with no line between it and the content area in the main view (design.5). It shows one item, at its right end: the version of the running program, as in `0.1.0`, without the name of the product. The version is taken from the one place where it is declared. Under the pointer the item is shaded over the whole height of the bar and as far as the edge of the window. Pressing the version opens the version panel (shell.12).
+The status bar is drawn in the ground colour, with a thin line between it and the content area (design.5). It shows one item, at its right end: the version of the running program, as in `0.1.0`, without the name of the product. The version is taken from the one place where it is declared. Under the pointer the item is shaded over the whole height of the bar and as far as the edge of the window. Pressing the version opens the version panel (shell.12).
 
 - Accept: the text at the right end equals the declared version; after the declared version is changed and the program is built again, the new version is shown with no other edit; the shade of the item leaves no gap at the right edge; pressing it opens the panel
-- Rev: 5 — C20
+- Rev: 6 — C50
 
 ### shell.7 — Status bar at narrow widths
 

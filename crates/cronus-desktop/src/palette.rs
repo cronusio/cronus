@@ -1,5 +1,6 @@
 //! The palette: a field that finds by words what a scope holds, and goes to one of them. The scope
-//! is the commands, which it runs, the settings, which it opens, or the shown project.
+//! is the commands, which it runs, the settings, which it opens, the settings of the shown project
+//! or what the shown project holds.
 
 use cronus_commands::Registry;
 use gpui::{
@@ -11,6 +12,7 @@ use gpui::{
 use crate::commands::{self, PALETTE_OPEN, Run};
 use crate::kit::{Cancel, Finder, FinderRow, FinderTexts};
 use crate::language::{Text, text, title, titles};
+use crate::project_settings_index::{self, GoToProjectSection, ProjectSection};
 use crate::settings_index::{self, GoTo, Target};
 use crate::theme;
 
@@ -19,6 +21,8 @@ use crate::theme;
 pub(crate) enum Scope {
     Commands,
     Settings,
+    /// The sections of the settings of the shown project.
+    ProjectSettings,
     /// What the shown project holds. It holds nothing to find yet.
     Project,
 }
@@ -29,6 +33,7 @@ impl Scope {
         match self {
             Self::Commands => (Text::CommandPalette, Text::TypeCommand),
             Self::Settings => (Text::SearchSettings, Text::TypeSetting),
+            Self::ProjectSettings => (Text::SearchProjectSettings, Text::TypeSetting),
             Self::Project => (Text::SearchProject, Text::TypeProject),
         }
     }
@@ -38,6 +43,7 @@ impl Scope {
         match self {
             Self::Commands => "command-palette",
             Self::Settings => "settings-palette",
+            Self::ProjectSettings => "project-settings-palette",
             Self::Project => "project-palette",
         }
     }
@@ -49,6 +55,8 @@ pub(crate) struct CommandPalette {
     finder: Finder,
     /// What the settings hold, when that is what the palette looks in.
     settings: Registry<Target>,
+    /// What the settings of the shown project hold, when that is what the palette looks in.
+    project_settings: Registry<ProjectSection>,
     /// What had the focus when the palette opened.
     before: Option<FocusHandle>,
 }
@@ -62,13 +70,18 @@ impl CommandPalette {
         let finder = Finder::new(window, cx);
         window.focus(&finder.focus(cx), cx);
         let settings = match scope {
-            Scope::Commands | Scope::Project => Registry::default(),
             Scope::Settings => settings_index::index(),
+            _ => Registry::default(),
+        };
+        let project_settings = match scope {
+            Scope::ProjectSettings => project_settings_index::index(),
+            _ => Registry::default(),
         };
         Self {
             scope,
             finder,
             settings,
+            project_settings,
             before,
         }
     }
@@ -87,6 +100,7 @@ impl CommandPalette {
         match self.scope {
             Scope::Commands => self.commands(cx),
             Scope::Settings => self.settings(cx),
+            Scope::ProjectSettings => self.project_settings(cx),
             // The features of a project are not there yet.
             Scope::Project => Vec::new(),
         }
@@ -108,6 +122,24 @@ impl CommandPalette {
                     },
                     keys: None,
                     action: Box::new(GoTo::new(target)),
+                }
+            })
+            .collect()
+    }
+
+    /// The sections of the settings of the project that the text finds.
+    fn project_settings(&self, cx: &App) -> Vec<FinderRow> {
+        self.project_settings
+            .find(&self.finder.text(cx), titles(cx))
+            .into_iter()
+            .map(|found| {
+                let section = *found.command.handler();
+                FinderRow {
+                    name: section.id().into(),
+                    label: title(cx, found.command.title()).to_owned().into(),
+                    note: None,
+                    keys: None,
+                    action: Box::new(GoToProjectSection::new(section)),
                 }
             })
             .collect()

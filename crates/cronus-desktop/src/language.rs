@@ -192,6 +192,8 @@ texts! {
     RunProject => "Run", "Запустить";
     PauseProject => "Pause", "Приостановить";
     StopProject => "Stop", "Остановить";
+    ResumeProject => "Resume", "Продолжить";
+    BackToProject => "Back to project", "Назад к проекту";
     ProjectRunning => "Running", "Работает";
     ProjectPaused => "Paused", "На паузе";
     ProjectRun => "Project run", "Работа проекта";
@@ -239,6 +241,7 @@ texts! {
     // The settings: the side panel.
     BackToApp => "Back to app", "Назад в приложение";
     SearchSettings => "Search settings", "Поиск настроек";
+    SearchProjectSettings => "Search project settings", "Поиск настроек проекта";
     TypeSetting => "Type a setting", "Введите настройку";
     GroupAgents => "AGENTS", "АГЕНТЫ";
     GroupSetUp => "SET UP", "НАСТРОЙКА";
@@ -279,6 +282,11 @@ texts! {
     TabsBottom => "Bottom", "Снизу";
     TabsLeft => "Left", "Слева";
     TabsRight => "Right", "Справа";
+    ProjectPanel => "Project panel", "Панель проекта";
+    PanelSide => "Where the panel stands", "Где стоит панель";
+    PanelAbout => "The panel with the features of a project, at its left or right edge.", "Панель с возможностями проекта — у левого или у правого края.";
+    PanelLeft => "Left", "Слева";
+    PanelRight => "Right", "Справа";
     AllProjects => "All projects", "Все проекты";
     ThemesAbout => "Each theme has a dark and a light variant.", "У каждой темы есть тёмный и светлый вариант.";
     ShowInFolder => "Show in folder", "Показать в папке";

@@ -66,6 +66,18 @@ pub(crate) const PROJECT_SEARCH: Declaration = Declaration {
     keys: Some("ctrl-shift-j"),
 };
 
+pub(crate) const PROJECT_SEARCH_SETTINGS: Declaration = Declaration {
+    name: "project.search-settings",
+    title: Title {
+        english: "Search Project Settings",
+        russian: "Поиск настроек проекта",
+    },
+    words: &["find", "preferences", "найти", "параметры", "проект"],
+    change: Change::View,
+    reach: Reach::Device,
+    keys: None,
+};
+
 pub(crate) const PROJECT_ADD: Declaration = Declaration {
     name: "project.add",
     title: Title {
@@ -139,6 +151,7 @@ fn own() -> Vec<(Declaration<'static>, Handler)> {
         (SETTINGS_OPEN, Shell::open_settings),
         (SETTINGS_SEARCH, Shell::search_settings),
         (PROJECT_SEARCH, Shell::search_project),
+        (PROJECT_SEARCH_SETTINGS, Shell::search_project_settings),
         (PROJECT_ADD, Shell::add_project),
         (APP_EXIT, |_, _, cx| cx.quit()),
         (PALETTE_OPEN, Shell::open_palette),
@@ -185,6 +198,7 @@ fn opens(name: &str) -> Option<Scope> {
         name if name == PALETTE_OPEN.name => Some(Scope::Commands),
         name if name == SETTINGS_SEARCH.name => Some(Scope::Settings),
         name if name == PROJECT_SEARCH.name => Some(Scope::Project),
+        name if name == PROJECT_SEARCH_SETTINGS.name => Some(Scope::ProjectSettings),
         _ => None,
     }
 }

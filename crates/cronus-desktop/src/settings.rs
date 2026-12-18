@@ -11,7 +11,7 @@ use gpui::{App, Global};
 use serde_json::{Map, Value};
 
 use crate::appearance::{self, ColorScheme, Theme};
-use crate::interface::{self, ChosenPlace, DraggedWidth, TabsPlace};
+use crate::interface::{self, ChosenPlace, ChosenSide, DraggedWidth, Side, TabsPlace};
 use crate::language::{self, LanguageChoice, LanguageSetting};
 
 /// The version of the form of the file.
@@ -27,6 +27,8 @@ pub(crate) struct Settings {
     pub(crate) side_panel: Option<DraggedWidth>,
     /// Where the tabs of the projects were put.
     pub(crate) tabs: Option<ChosenPlace>,
+    /// Which side the side panels were put at.
+    pub(crate) panel: Option<ChosenSide>,
 }
 
 /// Where the file lives, or nothing when the system names no place for application data.
@@ -45,6 +47,7 @@ pub(crate) fn load(path: &Path) -> Settings {
         theme: kept(&stored, "theme", Theme::from_code),
         side_panel: stored.get("side_panel").and_then(dragged_width),
         tabs: stored.get("tabs").and_then(chosen_place),
+        panel: stored.get("panel").and_then(chosen_side),
     }
 }
 
@@ -56,6 +59,16 @@ fn chosen_place(value: &Value) -> Option<ChosenPlace> {
         tracing::warn!("the kept place of the tabs cannot be read");
     }
     chosen.map(|(place, from)| ChosenPlace { place, from })
+}
+
+/// The chosen side of the side panels of the file, when it is one.
+fn chosen_side(value: &Value) -> Option<ChosenSide> {
+    let side = |key| value.get(key)?.as_str().and_then(Side::from_code);
+    let chosen = side("side").zip(side("from"));
+    if chosen.is_none() {
+        tracing::warn!("the kept side of the side panels cannot be read");
+    }
+    chosen.map(|(side, from)| ChosenSide { side, from })
 }
 
 /// The dragged width of the file, when it is one.
@@ -126,6 +139,13 @@ pub(crate) fn save(path: &Path, settings: &Settings) -> io::Result<()> {
         ),
         None => stored.remove("tabs"),
     };
+    match settings.panel {
+        Some(ChosenSide { side, from }) => stored.insert(
+            "panel".into(),
+            serde_json::json!({ "side": side.code(), "from": from.code() }),
+        ),
+        None => stored.remove("panel"),
+    };
 
     if let Some(folder) = path.parent() {
         fs::create_dir_all(folder)?;
@@ -152,6 +172,7 @@ pub(crate) fn start(cx: &mut App, path: Option<PathBuf>) {
     appearance::choose_theme(cx, settings.theme);
     interface::set_dragged(cx, settings.side_panel);
     interface::set_chosen_place(cx, settings.tabs);
+    interface::set_chosen_side(cx, settings.panel);
     match path {
         Some(path) => cx.set_global(Store(path)),
         None => tracing::warn!("no place for application data; choices will not be kept"),
@@ -182,6 +203,12 @@ pub(crate) fn choose_tabs_place(cx: &mut App, place: TabsPlace) {
     keep(cx);
 }
 
+/// Puts the side panels at a side of their place and keeps the choice.
+pub(crate) fn choose_panel_side(cx: &mut App, side: Side) {
+    interface::place_panel(cx, side);
+    keep(cx);
+}
+
 /// Keeps the width the side panel was dragged to, once the drag is over.
 pub(crate) fn keep_panel_width(cx: &App) {
     keep(cx);
@@ -199,6 +226,7 @@ fn keep(cx: &App) {
         theme: appearance::theme(cx),
         side_panel: interface::dragged(cx),
         tabs: interface::chosen_place(cx),
+        panel: interface::chosen_side(cx),
     };
     if let Err(error) = save(path, &settings) {
         tracing::warn!(%error, "the choice could not be kept");
@@ -255,6 +283,7 @@ mod tests {
         theme: Theme::Nord,
         side_panel: None,
         tabs: None,
+        panel: None,
     };
 
     #[test]
@@ -271,6 +300,7 @@ mod tests {
                         theme,
                         side_panel: None,
                         tabs: None,
+                        panel: None,
                     };
                     save(&file, &settings).unwrap();
                     assert_eq!(load(&file), settings);
@@ -320,6 +350,31 @@ mod tests {
 
         let unknown = folder.holding(r#"{"tabs": {"place": "middle", "from": "top"}}"#);
         assert_eq!(load(&unknown).tabs, None);
+    }
+
+    #[test]
+    fn the_chosen_side_of_the_panels_is_kept_and_forgotten() {
+        use crate::interface::{ChosenSide, Side};
+
+        let folder = Folder::new("panel");
+        let file = folder.file();
+
+        for side in Side::ALL {
+            let chosen = Settings {
+                panel: Some(ChosenSide {
+                    side,
+                    from: Side::Left,
+                }),
+                ..Settings::default()
+            };
+            save(&file, &chosen).unwrap();
+            assert_eq!(load(&file), chosen);
+        }
+        save(&file, &Settings::default()).unwrap();
+        assert!(!fs::read_to_string(&file).unwrap().contains("panel"));
+
+        let unknown = folder.holding(r#"{"panel": {"side": "top", "from": "left"}}"#);
+        assert_eq!(load(&unknown).panel, None);
     }
 
     #[test]

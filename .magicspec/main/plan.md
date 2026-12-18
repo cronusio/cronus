@@ -381,6 +381,136 @@
 - Revises: workspaces — the strip
 - Closes: —
 
+## M41 — A line above the status bar in the main view
+
+- Priority: must
+- Works after it: a thin line lies between the content area and the status bar in the main view, with the tabs of the projects at any of the four places
+- Observed by: the check of shell passes; then the program is started and pictures show the line with the tabs at the top and at the bottom
+- Needs: M40
+- Observed after: M40
+- Revises: design — patterns not used; shell — the status bar
+- Closes: —
+
+## M42 — The player of two buttons
+
+- Priority: must
+- Works after it: the foot has a button that runs and pauses and one that stops, with every state leading to the others
+- Observed by: the check of workspaces passes; then the program is started and pictures show the foot at rest and after each press
+- Needs: M41
+- Observed after: M41
+- Revises: workspaces — the foot
+- Closes: —
+
+## M43 — The sign in place of the picture, and the player in the menu of a tab
+
+- Priority: must
+- Works after it: a tab shows what goes on in its project in place of its picture, and the menu of its three dots holds the buttons that run, pause and stop it before the closing
+- Observed by: the check of workspaces passes; then the program is started and pictures show the sign and the menu
+- Needs: M42
+- Observed after: M42
+- Revises: workspaces — the tabs
+- Closes: —
+
+## M44 — The settings of a project
+
+- Priority: must
+- Works after it: the settings of a project open from the foot and from the menu of its tab in the place for content, beside the panel of the project, with a panel of their own
+- Observed by: the check of workspaces passes; then the program is started and pictures show the page
+- Needs: M43
+- Observed after: M43
+- Revises: workspaces — the settings of a project
+- Closes: —
+
+## M45 — The panel inside the settings of a project has a width of its own
+
+- Priority: must
+- Works after it: dragging the edge of the panel of the settings of a project changes it alone, without a jerk, and dragging the edge of the panel of the project changes it alone
+- Observed by: the check of workspaces passes; the edges are dragged stepwise in tests
+- Needs: M44
+- Observed after: M44
+- Revises: workspaces — the settings of a project
+- Closes: —
+
+## M46 — Help as a question mark in a circle
+
+- Priority: must
+- Works after it: the help button of the foot shows a question mark in a circle
+- Observed by: the check of workspaces passes; then the program is started and a picture shows the foot
+- Needs: M45
+- Observed after: M45
+- Revises: workspaces — the foot
+- Closes: —
+
+## M47 — The home tab keeps its house and has the dots and the menu
+
+- Priority: must
+- Works after it: the home tab shows its house, its name, the sign while its workspace runs or is paused, and the three dots with a menu of the settings of the project and the player
+- Observed by: the check of workspaces passes; then the program is started and pictures show the tab and its menu
+- Needs: M46
+- Observed after: M46
+- Revises: workspaces — the home workspace, the sign of a tab
+- Closes: —
+
+## M48 — The player in the menu as entries with symbols
+
+- Priority: must
+- Works after it: the menu of a tab holds `Run`, `Pause` or `Resume`, and `Stop` as entries of the kind the others are, with a symbol before their words
+- Observed by: the check of workspaces passes; then the program is started and a picture shows the menu
+- Needs: M47
+- Observed after: M47
+- Revises: workspaces — what a tab shows
+- Closes: —
+
+## M49 — The side of the panels of a project is chosen in the settings
+
+- Priority: must
+- Works after it: the appearance section holds a card that puts the panel of a project, and the panel of its settings, at the left or at the right; the choice holds after a restart
+- Observed by: the check of settings and workspaces passes; then the program is started and pictures show the card and the panel at the right
+- Needs: M48
+- Observed after: M48
+- Revises: settings — the sections, the interface file; workspaces — the side panel of a workspace
+- Closes: —
+
+## M50 — The sign takes the place of the house on the home tab
+
+- Priority: must
+- Works after it: the home tab shows the triangle or the two bars where its house stood, with its name and its three dots where they were
+- Observed by: the check of workspaces passes; then the program is started and a picture shows the tab running
+- Needs: M49
+- Observed after: M49
+- Revises: workspaces — the sign of a tab
+- Closes: —
+
+## M51 — The line under the name in the head of the panel is small and of the ordinary type
+
+- Priority: must
+- Works after it: the path of a project, and `System project` at home, stand under the name in 10 units of the ordinary type
+- Observed by: the check of workspaces passes; then the program is started and a picture shows the head
+- Needs: M50
+- Observed after: M50
+- Revises: workspaces — the side panel of a workspace
+- Closes: —
+
+## M52 — The panel of the settings of a project stays at the left
+
+- Priority: must
+- Works after it: with the panel of a project at the right, the panel inside its settings stands at the left edge and the page lies between the two
+- Observed by: the check of workspaces passes; then the program is started and a picture shows the settings with the panel at the right
+- Needs: M51
+- Observed after: M51
+- Revises: settings — the side of the panel of a project; workspaces — the settings of a project
+- Closes: —
+
+## M53 — A search in the settings of a project
+
+- Priority: must
+- Works after it: a button under `Back to project` opens a palette that finds the sections of the settings of the project
+- Observed by: the check of workspaces and palette passes; then the program is started and pictures show the button and the palette
+- Needs: M52
+- Observed after: M52
+- Revises: workspaces — the settings of a project; palette — opening and closing
+- Closes: —
+
 ## Backlog
 
 - The features behind the entries of the side panel: Dashboard, Chat, which holds the sessions, Kanban and Schedule, as plugins that come with Cronus. Plugins are installed, removed, switched off and updated on a page of the global settings; the settings of a project can only switch them off and update them. The model of a plugin is not thought out yet; the way the harness the person named does it is looked at then — must — after the look of the panel is approved

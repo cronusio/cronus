@@ -10,10 +10,10 @@ The quickest way to anything Cronus can do: the person presses one combination, 
 
 ### palette.1 — Opening and closing
 
-The command `palette.open` opens the palette over whatever the content area shows, with an empty field that has the keyboard; an open menu, list or panel closes first. It looks in the commands, or, when the command `settings.search` opens it (settings.9), in the settings, or, when the command `project.search` opens it (workspaces.12), in what the shown workspace holds, which is nothing yet. Asking for the one that is open closes it, and asking for the other one opens that, with an empty field. Escape or a press outside closes it and does nothing else, whatever the field holds. When it closes, the keyboard goes back to what had it before.
+The command `palette.open` opens the palette over whatever the content area shows, with an empty field that has the keyboard; an open menu, list or panel closes first. It looks in the commands, or, when the command `settings.search` opens it (settings.9), in the settings, or, when the command `project.search-settings` opens it (workspaces.16), in the sections of the settings of the shown project, or, when the command `project.search` opens it (workspaces.12), in what the shown workspace holds, which is nothing yet. Asking for the one that is open closes it, and asking for the other one opens that, with an empty field. Escape or a press outside closes it and does nothing else, whatever the field holds. When it closes, the keyboard goes back to what had it before.
 
-- Accept: the palette opens from the main view, from the settings and with the main menu open; after each way of closing, the control that had the keyboard has it again and the content area is as it was; asking for each palette while the other is open swaps them
-- Rev: 3 — C46
+- Accept: the palette opens from the main view, from the settings and with the main menu open; after each way of closing, the control that had the keyboard has it again and the content area is as it was; asking for each palette while another is open swaps them
+- Rev: 4 — C62
 
 ### palette.2 — Place and look
 
@@ -24,10 +24,10 @@ The palette is a panel of the colour popup with a thin line around it, in the mi
 
 ### palette.3 — What is listed
 
-With an empty field the palette lists every command of the list in its order; while a text is typed, those it finds, in the order of commands.7. The command that opens the palette is left out, because it would only close it. Features that do not exist are not commands and are not listed. A command that joins while the palette is open is shown. In the settings it lists their sections and cards instead (settings.9).
+With an empty field the palette lists every command of the list in its order; while a text is typed, those it finds, in the order of commands.7. The command that opens the palette is left out, because it would only close it. Features that do not exist are not commands and are not listed. A command that joins while the palette is open is shown. In the settings it lists their sections and cards instead (settings.9), and in the settings of a project their sections (workspaces.16).
 
 - Accept: the rows of an opened palette are the commands of the list without `palette.open`; the placeholder entries of the main menu are not among them; a command registered in a test is found at once by its title
-- Rev: 2 — C39
+- Rev: 3 — C62
 
 ### palette.4 — Choosing
 

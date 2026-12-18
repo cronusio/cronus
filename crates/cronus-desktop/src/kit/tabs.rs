@@ -47,21 +47,24 @@ pub(crate) type Pressed = Rc<dyn Fn(&mut Window, &mut App)>;
 /// What a press on a tab does; `None` is the pinned one.
 pub(crate) type Taken = Rc<dyn Fn(Option<usize>, &mut Window, &mut App)>;
 
-/// What the menu of the tab at this position holds. It is asked each time the menu opens.
-pub(crate) type Actions = Rc<dyn Fn(usize, &App) -> Vec<TabAction>>;
+/// What the menu of the tab at this position holds; `None` is the pinned one. It is asked each time
+/// the menu opens.
+pub(crate) type Actions = Rc<dyn Fn(Option<usize>, &App) -> Vec<TabAction>>;
 
 /// One entry of the menu of a tab.
 pub(crate) enum TabAction {
     Item {
         label: SharedString,
+        /// A symbol before the name.
+        icon: Option<IconName>,
         /// Without it the entry is dimmed and cannot be taken.
         chosen: Option<Pressed>,
     },
     Separator,
 }
 
-/// A symbol at the end of a tab that tells what goes on in its project, with the words that say it
-/// when the pointer rests on it.
+/// A symbol that takes the place of the picture of a tab while something goes on in its project,
+/// with the words that say it when the pointer rests on it.
 pub(crate) struct Sign {
     pub(crate) symbol: &'static str,
     pub(crate) name: SharedString,
@@ -141,14 +144,33 @@ impl Tabs {
             sign: pinned_sign,
         } = self.pinned;
         let taken = Rc::clone(&self.taken);
+        // The sign takes the place of the house, as it takes that of the folder.
+        let pinned_menu = format!("{} {name}", self.menu_of);
+        let pinned_group = SharedString::from("tab-pinned-group");
+        let pinned_dots = dots(
+            None,
+            pinned_menu,
+            pinned_group.clone(),
+            self.shown.is_none(),
+            &menus,
+        );
         let pinned = tab("tab-pinned", self.shown.is_none(), place, cx)
             .debug_selector(|| "tab-pinned".into())
-            .pr_1()
+            .group(pinned_group)
             .when(column, |tab| tab.w_full())
             .accessibility_label(name.clone())
-            .child(div().flex_none().child(picture))
-            .child(named(name, text))
-            .children(pinned_sign.map(|sign| sign_of("tab-sign-pinned".into(), sign, cx)))
+            .child(div().flex_none().child(match pinned_sign {
+                Some(sign) => sign_of("tab-sign-pinned".into(), sign, cx).into_any_element(),
+                None => picture.into_any_element(),
+            }))
+            .child(named(name, text).debug_selector(|| "tab-name-pinned".into()))
+            // As far from the edge at the end as from the top and the bottom.
+            .child(
+                div()
+                    .flex_none()
+                    .pr(rems((HEIGHT - DOTS) / 2.0))
+                    .child(pinned_dots),
+            )
             .on_click(move |_, window, cx| taken(None, window, cx));
 
         let mut signs = self.signs;
@@ -165,15 +187,21 @@ impl Tabs {
                 let found_by = name.clone();
                 let group = SharedString::from(format!("tab-{at}"));
                 // One stop for the keyboard, whatever the number of tabs.
-                let dots = dots(at, menu, group.clone(), shown, &menus);
+                let dots = dots(Some(at), menu, group.clone(), shown, &menus);
                 tab(("tab", at), shown, place, cx)
                     .debug_selector(move || format!("tab-{found_by}"))
                     .group(group)
                     .when(column, |tab| tab.w_full())
                     .accessibility_label(name.clone())
-                    .child(div().flex_none().child(Icon::new(IconName::Folder).small()))
-                    .child(named(name.clone(), text))
-                    .children(sign.map(|sign| sign_of(format!("tab-sign-{at}").into(), sign, cx)))
+                    .child(div().flex_none().child(match sign {
+                        Some(sign) => {
+                            sign_of(format!("tab-sign-{at}").into(), sign, cx).into_any_element()
+                        }
+                        None => Icon::new(IconName::Folder).small().into_any_element(),
+                    }))
+                    .child(
+                        named(name.clone(), text).debug_selector(move || format!("tab-name-{at}")),
+                    )
                     // As far from the edge at the end as from the top and the bottom.
                     .child(
                         div()
@@ -359,16 +387,21 @@ fn tab(id: impl Into<ElementId>, selected: bool, place: TabsPlace, cx: &App) -> 
         })
 }
 
-/// The sign of a tab: its symbol, which keeps the room of its own and says what it means in a tip.
+/// The sign of a tab: its symbol in the room of the picture it replaces, which says what it means
+/// in a tip.
 fn sign_of(id: SharedString, sign: Sign, cx: &App) -> impl IntoElement + use<> {
     let found_by = id.clone();
     div()
         .id(ElementId::from(id))
         .debug_selector(move || found_by.to_string())
+        .flex()
         .flex_none()
+        .items_center()
+        .justify_center()
+        .size(px(theme::SIDE_GLYPH))
         .aria_label(sign.name.clone())
         .tooltip(tip(sign.name, None))
-        .child(icons::icon(sign.symbol, theme::STRIP_GLYPH, cx))
+        .child(icons::icon(sign.symbol, theme::SIDE_GLYPH, cx))
 }
 
 /// The name of a tab, at the size of the text of a side panel. It takes what is left of the tab, so
@@ -472,14 +505,19 @@ fn all(
 
 /// The button with three dots that opens the menu of a tab.
 fn dots(
-    at: usize,
+    at: Option<usize>,
     name: String,
     group: SharedString,
     tab_stop: bool,
     menus: &Menus,
 ) -> impl IntoElement {
-    let button = Button::new(("tab-menu", at))
-        .debug_selector(move || format!("tab-menu-{at}"))
+    // The pinned tab has the last of the numbers, which no other tab comes to.
+    let (found_by, id) = (
+        at.map_or("pinned".to_owned(), |at| at.to_string()),
+        at.unwrap_or(usize::MAX),
+    );
+    let button = Button::new(("tab-menu", id))
+        .debug_selector(move || format!("tab-menu-{found_by}"))
         .ghost()
         .xsmall()
         // A circle, whatever the roundings of the product.
@@ -489,12 +527,12 @@ fn dots(
         .tab_stop(tab_stop);
     let actions = Rc::clone(&menus.actions);
     let dots = Tipped::new(
-        ("tab-menu-tip", at),
+        ("tab-menu-tip", id),
         Dots { button, group },
         tip(name, None),
     );
     dropdown::within(
-        ("tab-actions", at),
+        ("tab-actions", id),
         dots,
         menus.anchor,
         menus.area,
@@ -503,8 +541,13 @@ fn dots(
                 .into_iter()
                 .fold(menu, |menu, action| match action {
                     TabAction::Separator => menu.separator(),
-                    TabAction::Item { label, chosen } => menu.item(
+                    TabAction::Item {
+                        label,
+                        icon,
+                        chosen,
+                    } => menu.item(
                         entry(label)
+                            .when_some(icon, |item, icon| item.icon(icon))
                             .disabled(chosen.is_none())
                             .when_some(chosen, |item, chosen| {
                                 item.on_click(move |_, window, cx| chosen(window, cx))

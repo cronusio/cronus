@@ -19,14 +19,22 @@ use crate::language::{Text, shown, text};
 use crate::settings::keep_panel_width;
 use crate::theme;
 
-/// What is dragged while the edge of a side panel is moved.
-struct PanelEdge;
+/// What is dragged while the edge of a side panel is moved: the name of the panel it belongs to,
+/// for when one panel stands inside the place of another.
+struct PanelEdge(&'static str);
 
 pub(crate) struct SidePanel {
     /// What tests find the panel by; its edge is found by the name with `-edge` after it.
     name: &'static str,
     /// Whether the edge is being dragged.
     resizing: Rc<Cell<bool>>,
+    /// The width of a panel that stands inside the place of another, which is not that of the
+    /// others: dragging its edge would move the edge of the one it stands beside, and so itself.
+    /// It is kept while the window is open and starts as the width of the others.
+    own: Option<Rc<Cell<Option<f32>>>>,
+    /// Whether the side is the one chosen in the settings for the panels of a project, and not the
+    /// one of the interface file.
+    of_project: bool,
 }
 
 impl SidePanel {
@@ -34,15 +42,52 @@ impl SidePanel {
         Self {
             name,
             resizing: Rc::default(),
+            own: None,
+            of_project: false,
         }
     }
 
+    /// A panel of a project, which stands at the side chosen for those.
+    pub(crate) fn project(name: &'static str) -> Self {
+        Self {
+            of_project: true,
+            ..Self::new(name)
+        }
+    }
+
+    /// A panel inside the place of another side panel, with a width of its own. It stands at the
+    /// side of the interface file, as the panels of the settings do, whatever side the panel it
+    /// lies beside was put at.
+    pub(crate) fn nested(name: &'static str) -> Self {
+        Self {
+            own: Some(Rc::default()),
+            ..Self::new(name)
+        }
+    }
+
+    /// The width a side panel with the shared width takes in a place `room` wide.
+    pub(crate) fn width(room: f32, cx: &App) -> f32 {
+        let settings = &interface::current(cx).side_panel;
+        interface::panel_width(settings, interface::dragged(cx), room)
+    }
+
+    /// The width this panel takes in a place `room` wide.
+    fn width_here(&self, room: f32, cx: &App) -> f32 {
+        match self.own.as_ref().and_then(|own| own.get()) {
+            Some(own) => interface::keep_in_room(&interface::current(cx).side_panel, own, room),
+            None => Self::width(room, cx),
+        }
+    }
     /// `panel`, a column, beside `page`, in a row that fills its place, which is `room` wide.
     pub(crate) fn beside(&self, room: f32, panel: Div, page: impl IntoElement, cx: &App) -> Div {
         let name = self.name;
         let settings = &interface::current(cx).side_panel;
-        let side = settings.position;
-        let width = interface::panel_width(settings, interface::dragged(cx), room);
+        let side = if self.of_project {
+            interface::panel_side(cx)
+        } else {
+            settings.position
+        };
+        let width = self.width_here(room, cx);
 
         let panel = panel
             .debug_selector(move || name.into())
@@ -62,20 +107,34 @@ impl SidePanel {
             .w(px(width))
             .h_full()
             .child(panel)
-            .child(edge(name, side, cx));
+            .child(edge(name, side, self.own.clone(), cx));
 
         let (dragged, released, released_out) = (
             Rc::clone(&self.resizing),
             Rc::clone(&self.resizing),
             Rc::clone(&self.resizing),
         );
+        let (own, limits) = (self.own.clone(), (settings.min_width, settings.max_width));
         let row = div()
             .flex()
             .size_full()
             .min_h_0()
             .on_drag_move(move |event: &DragMoveEvent<PanelEdge>, _, cx| {
-                dragged.set(true);
-                interface::drag_panel(cx, width_at(side, event.event.position.x, event.bounds));
+                // Only the row of the panel whose edge was taken sets the width.
+                if event.drag(cx).0 != name {
+                    return;
+                }
+                let width = width_at(side, event.event.position.x, event.bounds);
+                match &own {
+                    Some(own) => {
+                        own.set(Some(width.clamp(limits.0, limits.1)));
+                        cx.refresh_windows();
+                    }
+                    None => {
+                        dragged.set(true);
+                        interface::drag_panel(cx, width);
+                    }
+                }
             })
             .on_mouse_up(MouseButton::Left, move |_, _, cx| release(&released, cx))
             .on_mouse_up_out(MouseButton::Left, move |_, _, cx| {
@@ -170,7 +229,12 @@ fn release(resizing: &Cell<bool>, cx: &App) {
 
 /// The edge of the panel: dragging it sets the width, a double click takes the width back to that
 /// of the interface file.
-fn edge(name: &'static str, side: Side, cx: &App) -> impl IntoElement + use<> {
+fn edge(
+    name: &'static str,
+    side: Side,
+    own: Option<Rc<Cell<Option<f32>>>>,
+    cx: &App,
+) -> impl IntoElement + use<> {
     let hover = theme::palette(cx).hover;
     let edge = div()
         .id((name, 0_usize))
@@ -182,11 +246,19 @@ fn edge(name: &'static str, side: Side, cx: &App) -> impl IntoElement + use<> {
         .occlude()
         .cursor_col_resize()
         .hover(move |style| style.bg(hover))
-        .on_drag(PanelEdge, |_, _, _, cx| cx.new(|_| Empty))
-        .on_click(|event, _, cx| {
+        .on_drag(PanelEdge(name), |_, _, _, cx| cx.new(|_| Empty))
+        .on_click(move |event, _, cx| {
             if event.click_count() == 2 {
-                interface::set_dragged(cx, None);
-                keep_panel_width(cx);
+                match &own {
+                    Some(own) => {
+                        own.set(None);
+                        cx.refresh_windows();
+                    }
+                    None => {
+                        interface::set_dragged(cx, None);
+                        keep_panel_width(cx);
+                    }
+                }
             }
         });
     match side {

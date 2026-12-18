@@ -1,33 +1,24 @@
 //! The foot of the side panel of a workspace: its settings, help, and the buttons that say what the
-//! workspace is to do, as those of a player do. Nothing happens behind them yet.
+//! workspace is to do, as those of a player do. Nothing runs behind the player yet.
+
+use std::rc::Rc;
 
 use gpui::{
     App, Div, ElementId, Entity, FocusHandle, InteractiveElement as _, IntoElement,
-    ParentElement as _, Role, Stateful, StatefulInteractiveElement as _, Styled as _, Toggled, div,
-    px,
+    ParentElement as _, Role, Stateful, StatefulInteractiveElement as _, Styled as _, div,
+    prelude::FluentBuilder as _, px,
 };
 
 use crate::icons::icon;
 use crate::kit::tip;
 use crate::language::{Text, text};
+use crate::player::{self, Pressed};
 use crate::tab_strip::TabStrip;
 use crate::theme;
-use crate::workspaces::RunState;
+use crate::workspaces::{RunState, Workspace};
 
-/// The stops of the Tab key of the foot: settings, help, then the three buttons of the player.
-pub(crate) const STOPS: usize = 5;
-
-/// The three buttons of the player, in their order.
-const PLAYER: [(RunState, &str, &str, Text); 3] = [
-    (RunState::Running, "\u{e768}", "run-play", Text::RunProject),
-    (
-        RunState::Paused,
-        "\u{e769}",
-        "run-pause",
-        Text::PauseProject,
-    ),
-    (RunState::Stopped, "\u{e71a}", "run-stop", Text::StopProject),
-];
+/// The stops of the Tab key of the foot: settings, help, then the two buttons of the player.
+pub(crate) const STOPS: usize = 4;
 
 /// A button with a symbol and no words, which says what it does when the pointer rests on it.
 fn symbol_button(
@@ -35,6 +26,7 @@ fn symbol_button(
     symbol: &'static str,
     name: Text,
     focus: &FocusHandle,
+    pressed: Option<Pressed>,
     cx: &App,
 ) -> Stateful<Div> {
     let palette = theme::palette(cx);
@@ -54,90 +46,33 @@ fn symbol_button(
         .size(px(theme::FOOT_BUTTON))
         .rounded(px(theme::control_radius(cx)))
         .text_color(palette.text_secondary)
-        .hover(move |style| style.bg(hover))
+        .hover(move |style| style.bg(hover).text_color(palette.text_primary))
         .focus_visible(move |style| style.bg(hover))
         .tooltip(tip(name, None))
+        .when_some(pressed, |button, pressed| {
+            button.on_click(move |_, window, cx| pressed(window, cx))
+        })
         .child(icon(symbol, theme::SIDE_GLYPH, cx))
 }
 
-/// The three buttons that say what the workspace is to do, the one that says what it does marked.
-fn player(
-    state: RunState,
-    tabs: &Entity<TabStrip>,
-    focus: &[FocusHandle],
-    cx: &App,
-) -> impl IntoElement + use<> {
-    let palette = theme::palette(cx);
-    let gap = theme::LINE_THICKNESS + theme::PLAYER_PADDING;
-    let rounding = theme::radius_inside(theme::control_radius(cx), gap, cx);
-
-    let mut group = div()
-        .id("project-run")
-        .debug_selector(|| "project-run".into())
-        .role(Role::RadioGroup)
-        .aria_label(text(cx, Text::ProjectRun))
-        .flex()
-        .flex_none()
-        .items_center()
-        .gap(px(theme::LIST_GAP))
-        .p(px(theme::PLAYER_PADDING))
-        .rounded(px(theme::control_radius(cx)))
-        .bg(palette.control)
-        .border(px(theme::LINE_THICKNESS))
-        .border_color(palette.line);
-    for ((asked, symbol, id, name), focus) in PLAYER.into_iter().zip(focus) {
-        let is_chosen = asked == state;
-        let name = text(cx, name);
-        let tabs = tabs.clone();
-        let button = div()
-            .id(ElementId::from(id))
-            .debug_selector(move || id.into())
-            .track_focus(focus)
-            .role(Role::RadioButton)
-            .aria_label(name)
-            .aria_toggled(if is_chosen {
-                Toggled::True
-            } else {
-                Toggled::False
-            })
-            .flex()
-            .flex_none()
-            .items_center()
-            .justify_center()
-            .w(px(theme::PLAYER_BUTTON_WIDTH))
-            .h(px(theme::PLAYER_BUTTON_HEIGHT))
-            .rounded(px(rounding))
-            .on_click(move |_, _, cx| {
-                tabs.update(cx, |tabs, cx| tabs.set_run_state(asked, cx));
-            })
-            .tooltip(tip(name, None))
-            .child(icon(symbol, theme::STRIP_GLYPH, cx));
-        group = group.child(if is_chosen {
-            button
-                .bg(palette.selected)
-                .text_color(palette.text_primary)
-                .focus_visible(move |style| style.bg(palette.selected_focus))
-        } else {
-            button
-                .text_color(palette.text_secondary)
-                .hover(move |style| style.bg(palette.hover))
-                .focus_visible(move |style| style.bg(palette.hover))
-        });
-    }
-    group
-}
-
-/// The foot, pinned under the features: a line over it, the settings and help at its left and the
-/// player at its right.
+/// The foot, pinned under the features: a line over it, the settings and help at its start and the
+/// player at its end. `workspace` is the one it stands for.
 pub(crate) fn foot(
+    workspace: Workspace,
     state: RunState,
     tabs: &Entity<TabStrip>,
     focus: &[FocusHandle],
     cx: &App,
 ) -> impl IntoElement + use<> {
     let palette = theme::palette(cx);
-    let [settings, help, rest @ ..] = focus else {
+    let [settings, help, toggle, stop] = focus else {
         return div();
+    };
+    let on_tabs = |act: fn(&mut TabStrip, Workspace, &mut gpui::Context<TabStrip>)| -> Pressed {
+        let tabs = tabs.clone();
+        Rc::new(move |_, cx| {
+            tabs.update(cx, |tabs, cx| act(tabs, workspace, cx));
+        })
     };
 
     div()
@@ -154,15 +89,25 @@ pub(crate) fn foot(
             "\u{e713}",
             Text::ProjectSettings,
             settings,
+            Some(on_tabs(|tabs, workspace, cx| {
+                tabs.set_settings_open(workspace, true, cx);
+            })),
             cx,
         ))
         .child(symbol_button(
             "project-help",
-            "\u{e897}",
+            "\u{e9ce}",
             Text::Help,
             help,
+            None,
             cx,
         ))
         .child(div().flex_1())
-        .child(player(state, tabs, rest, cx))
+        .child(player::player(
+            state,
+            on_tabs(TabStrip::run_or_pause),
+            on_tabs(TabStrip::stop),
+            Some([toggle, stop]),
+            cx,
+        ))
 }

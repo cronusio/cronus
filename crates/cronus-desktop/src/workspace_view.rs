@@ -2,9 +2,9 @@
 //! which opens with what the workspace is, and beside it the place of the feature that is open.
 
 use gpui::{
-    AnyElement, Context, Entity, FocusHandle, FontWeight, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Window, div, px, relative,
+    AnyElement, App, AppContext as _, Context, Entity, FocusHandle, FontWeight,
+    InteractiveElement as _, IntoElement, ParentElement as _, Render, Role, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Window, div, px, relative,
 };
 
 use crate::commands::PROJECT_SEARCH;
@@ -12,6 +12,7 @@ use crate::features::Feature;
 use crate::interface::{self, TabsPlace};
 use crate::kit;
 use crate::language::{Text, fitting, shown, text};
+use crate::project_settings::ProjectSettings;
 use crate::scroll::Scrolling;
 use crate::side_panel::{self, SidePanel};
 use crate::tab_strip::TabStrip;
@@ -29,6 +30,8 @@ pub(crate) struct WorkspaceView {
     entries: Vec<FocusHandle>,
     /// The scrolling of the entries.
     list: Scrolling,
+    /// The settings of the project, which take the place of the feature while they are open.
+    settings: Entity<ProjectSettings>,
     /// The stops of the keyboard for the buttons in the foot.
     foot: Vec<FocusHandle>,
 }
@@ -37,8 +40,9 @@ impl WorkspaceView {
     pub(crate) fn new(tabs: Entity<TabStrip>, cx: &mut Context<Self>) -> Self {
         cx.observe(&tabs, |_, _, cx| cx.notify()).detach();
         Self {
+            settings: cx.new(|cx| ProjectSettings::new(tabs.clone(), cx)),
             tabs,
-            side: SidePanel::new("project-panel"),
+            side: SidePanel::project("project-panel"),
             search: cx.focus_handle().tab_index(1).tab_stop(true),
             open: Feature::default(),
             entries: Feature::ALL
@@ -131,19 +135,12 @@ impl WorkspaceView {
         picture: AnyElement,
         name: SharedString,
         note: SharedString,
-        is_path: bool,
         cx: &Context<Self>,
     ) -> impl IntoElement + use<> {
         let palette = theme::palette(cx);
         let note = fitting(note)
-            .text_size(px(theme::text_code(cx)))
+            .text_size(px(theme::PROJECT_NOTE))
             .text_color(palette.text_faint);
-        // A path is read letter by letter.
-        let note = if is_path {
-            note.font_family(interface::code_font(cx))
-        } else {
-            note
-        };
 
         div()
             .id("project-identity")
@@ -172,18 +169,37 @@ impl WorkspaceView {
     }
 }
 
+/// How wide the place of a workspace is: the window, less the column of the tabs when they stand
+/// at a side.
+fn room(window: &Window, cx: &App) -> f32 {
+    let mut room = f32::from(window.viewport_size().width);
+    if matches!(
+        interface::tabs_place(cx),
+        TabsPlace::Left | TabsPlace::Right
+    ) {
+        room -= kit::TABS_COLUMN;
+    }
+    room
+}
+
+/// What is left of the place of a workspace beside its side panel.
+pub(crate) fn room_beside_panel(window: &Window, cx: &App) -> f32 {
+    let room = room(window, cx);
+    room - SidePanel::width(room, cx)
+}
+
 impl Render for WorkspaceView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let workspaces = self.tabs.read(cx).workspaces();
-        let run_state = workspaces.run_state(workspaces.shown());
+        let shown = workspaces.shown();
+        let run_state = workspaces.run_state(shown);
         // The home workspace is a project of the system: it has what a project has, and in time
         // less of it.
-        let (picture, name, note, is_path) = match workspaces.shown() {
+        let (picture, name, note) = match workspaces.shown() {
             Workspace::Home => (
                 kit::home_picture(theme::PROJECT_PICTURE, cx).into_any_element(),
                 SharedString::from(text(cx, Text::HomeWorkspace)),
                 SharedString::from(text(cx, Text::SystemProject)),
-                false,
             ),
             Workspace::Project(at) => {
                 let name = SharedString::from(workspaces.name(at));
@@ -196,19 +212,11 @@ impl Render for WorkspaceView {
                     kit::project_picture(&name, theme::PROJECT_PICTURE, cx).into_any_element(),
                     name,
                     SharedString::from(folder),
-                    true,
                 )
             }
         };
 
-        // The tabs at a side take their column from the window.
-        let mut room = f32::from(window.viewport_size().width);
-        if matches!(
-            interface::tabs_place(cx),
-            TabsPlace::Left | TabsPlace::Right
-        ) {
-            room -= kit::TABS_COLUMN;
-        }
+        let room = room(window, cx);
         // The search stands still above the features, which scroll when they do not fit.
         let mut features = div()
             .id("project-features")
@@ -231,7 +239,7 @@ impl Render for WorkspaceView {
             cx,
         );
         let panel = div()
-            .child(Self::identity(picture, name, note, is_path, cx))
+            .child(Self::identity(picture, name, note, cx))
             .child(
                 div()
                     .flex_none()
@@ -245,9 +253,13 @@ impl Render for WorkspaceView {
                     .area("project-panel-bar", features, theme::RESIZE_GRIP, cx),
             )
             .child(workspace_footer::foot(
-                run_state, &self.tabs, &self.foot, cx,
+                shown, run_state, &self.tabs, &self.foot, cx,
             ));
-        let content = self.content(window, cx);
+        let content = if workspaces.settings_open(shown) {
+            self.settings.clone().into_any_element()
+        } else {
+            self.content(window, cx).into_any_element()
+        };
         div()
             .debug_selector(|| "workspace".into())
             .size_full()
@@ -266,7 +278,7 @@ mod tests {
     };
 
     use crate::commands::{self, Run, SETTINGS_OPEN};
-    use crate::interface::{self, TabsPlace};
+    use crate::interface::{self, Side, TabsPlace};
     use crate::shell::Shell;
     use crate::shortcuts;
     use crate::style;
@@ -330,6 +342,26 @@ mod tests {
     }
 
     #[gpui::test]
+    fn the_line_under_a_name_is_of_one_small_size_for_the_system_and_for_a_folder(
+        cx: &mut TestAppContext,
+    ) {
+        let window = window(cx);
+        let system = bounds(window, "text:System project");
+        let name = bounds(window, "text:Home");
+
+        add(window, &["c:/work/cronus"]);
+        let path = bounds(window, "text:c:/work/cronus");
+        let project = bounds(window, "text:cronus");
+
+        // The same line height for both, and under the name's, which is larger.
+        assert_eq!(path.size.height, system.size.height);
+        assert!(path.size.height < name.size.height);
+        assert_eq!(name.size.height, project.size.height);
+        // A font of 10 units has a line of a little over that.
+        assert!(path.size.height <= px(theme::PROJECT_NOTE * 1.6));
+    }
+
+    #[gpui::test]
     fn the_panel_and_the_content_fill_the_workspace_at_every_place(cx: &mut TestAppContext) {
         let window = window(cx);
         let long = format!("c:/work/{}", "long-name-".repeat(20));
@@ -358,6 +390,44 @@ mod tests {
                 assert_eq!(head.size.height, px(57.0), "{place:?} {width}");
             }
         }
+    }
+
+    #[gpui::test]
+    fn the_panel_stands_at_the_side_that_was_chosen_and_the_panel_of_its_settings_at_the_left(
+        cx: &mut TestAppContext,
+    ) {
+        let window = window(cx);
+        add(window, &["c:/work/cronus"]);
+
+        window.update(|_, cx| interface::place_panel(cx, Side::Right));
+        window.run_until_parked();
+        let workspace = bounds(window, "workspace");
+        let panel = bounds(window, "project-panel");
+        let content = bounds(window, "project-content");
+        assert_eq!(panel.right(), workspace.right());
+        assert_eq!(content.left(), workspace.left());
+        assert_eq!(content.right(), panel.left());
+
+        // The panel of the settings stands at the left whatever the side of the panel of the
+        // project, and the page takes what is between them.
+        click(window, "project-settings");
+        let panel = bounds(window, "project-panel");
+        let mine = bounds(window, "project-settings-panel");
+        let page = bounds(window, "project-settings-page");
+        assert_eq!(panel.right(), workspace.right());
+        assert_eq!(mine.left(), workspace.left());
+        assert_eq!(page.left(), mine.right());
+        assert_eq!(page.right(), panel.left());
+
+        window.update(|_, cx| interface::place_panel(cx, Side::Left));
+        window.run_until_parked();
+        let panel = bounds(window, "project-panel");
+        let mine = bounds(window, "project-settings-panel");
+        let page = bounds(window, "project-settings-page");
+        assert_eq!(panel.left(), workspace.left());
+        assert_eq!(mine.left(), panel.right());
+        assert_eq!(page.left(), mine.right());
+        assert_eq!(page.right(), workspace.right());
     }
 
     /// Puts the pointer at `at` and lets the window draw what it shows there.
@@ -473,11 +543,11 @@ mod tests {
         // The three stops of the title strip and the tabs come first, then the search and the
         // features from the top.
         let window = window(cx);
-        tab_and_enter(window, 4);
+        tab_and_enter(window, 5);
         assert!(shown(window, "project-palette"));
 
         let window = self::window(cx);
-        tab_and_enter(window, 6);
+        tab_and_enter(window, 7);
         assert!(shown(window, "heading-feature-Chat"));
         assert!(!shown(window, "project-palette"));
     }
@@ -547,7 +617,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_player_says_what_each_workspace_was_asked_to_do(cx: &mut TestAppContext) {
+    fn one_button_runs_and_pauses_and_another_stops_for_good(cx: &mut TestAppContext) {
         use crate::workspaces::RunState;
 
         let (shell, window) = shell(cx);
@@ -557,16 +627,32 @@ mod tests {
         add(window, &["c:/work/cronus"]);
         assert_eq!(state(window), RunState::Stopped);
 
-        click(window, "run-play");
+        // With nothing to stop, the button that stops does nothing.
+        click(window, "run-stop");
+        assert_eq!(state(window), RunState::Stopped);
+
+        click(window, "run-toggle");
         assert_eq!(state(window), RunState::Running);
-        click(window, "run-pause");
+        click(window, "run-toggle");
         assert_eq!(state(window), RunState::Paused);
+        click(window, "run-toggle");
+        assert_eq!(state(window), RunState::Running);
+        // Stopping a paused one ends it too, and the next press runs it anew.
+        click(window, "run-toggle");
+        click(window, "run-stop");
+        assert_eq!(state(window), RunState::Stopped);
+        click(window, "run-toggle");
+        assert_eq!(state(window), RunState::Running);
+        click(window, "run-stop");
+        assert_eq!(state(window), RunState::Stopped);
 
         // Another workspace has its own state, and the first keeps what it was asked.
+        click(window, "run-toggle");
+        click(window, "run-toggle");
         let home = bounds(window, "tab-pinned").center();
         window.simulate_click(home, Modifiers::default());
         assert_eq!(state(window), RunState::Stopped);
-        click(window, "run-play");
+        click(window, "run-toggle");
         let tab = bounds(window, "tab-cronus").center();
         window.simulate_click(tab, Modifiers::default());
         assert_eq!(state(window), RunState::Paused);
@@ -575,36 +661,85 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_tab_shows_that_its_project_runs_or_is_paused_before_its_three_dots(
-        cx: &mut TestAppContext,
-    ) {
+    fn a_tab_shows_what_goes_on_in_its_project_in_place_of_its_picture(cx: &mut TestAppContext) {
         let window = window(cx);
         add(window, &["c:/work/cronus", "c:/work/site"]);
         let tab = bounds(window, "tab-site");
+        let name = bounds(window, "tab-name-1");
         assert!(!shown(window, "tab-sign-1") && !shown(window, "tab-sign-pinned"));
 
-        click(window, "run-play");
+        click(window, "run-toggle");
         let sign = bounds(window, "tab-sign-1");
-        let dots = bounds(window, "tab-menu-1");
-        assert!(sign.right() <= dots.left() && sign.left() > tab.left());
-        assert_eq!(sign.center().y, dots.center().y);
-        // The sign takes no room from the tab, and belongs to this project alone.
+        assert!(sign.right() <= bounds(window, "tab-name-1").left());
+        assert!(sign.left() > tab.left() && sign.right() <= tab.right());
+        // It stands where the picture stood: the name does not move and the tab does not change.
+        assert_eq!(bounds(window, "tab-name-1"), name);
         assert_eq!(bounds(window, "tab-site"), tab);
         assert!(!shown(window, "tab-sign-0") && !shown(window, "tab-sign-pinned"));
 
-        click(window, "run-pause");
+        // Paused, it is still there; stopped, the picture is back.
+        click(window, "run-toggle");
         assert!(shown(window, "tab-sign-1"));
         click(window, "run-stop");
         assert!(!shown(window, "tab-sign-1"));
+        assert_eq!(bounds(window, "tab-name-1"), name);
 
-        // The home workspace has its own tab, with no three dots, and its sign.
+        // The home tab does the same with its house, and its three dots stay where they were.
         let home = bounds(window, "tab-pinned").center();
         window.simulate_click(home, Modifiers::default());
-        click(window, "run-play");
+        let (tab, name, dots) = (
+            bounds(window, "tab-pinned"),
+            bounds(window, "tab-name-pinned"),
+            bounds(window, "tab-menu-pinned"),
+        );
+        click(window, "run-toggle");
         let sign = bounds(window, "tab-sign-pinned");
-        let home = bounds(window, "tab-pinned");
-        assert!(sign.right() <= home.right() && sign.left() > home.left());
+        assert!(sign.right() <= bounds(window, "tab-name-pinned").left());
+        assert!(sign.left() > tab.left() && sign.right() <= tab.right());
+        assert_eq!(bounds(window, "tab-name-pinned"), name);
+        assert_eq!(bounds(window, "tab-pinned"), tab);
+        assert_eq!(bounds(window, "tab-menu-pinned"), dots);
         assert!(!shown(window, "tab-sign-1"));
+        click(window, "run-stop");
+        assert!(!shown(window, "tab-sign-pinned"));
+        assert_eq!(bounds(window, "tab-name-pinned"), name);
+    }
+
+    #[gpui::test]
+    fn the_menu_of_a_tab_runs_pauses_and_stops_its_project_by_entries_with_symbols(
+        cx: &mut TestAppContext,
+    ) {
+        use crate::workspaces::RunState;
+
+        let (shell, window) = shell(cx);
+        let state = |window: &mut VisualTestContext| {
+            shell.read_with(window, |shell, cx| shell.run_state(cx))
+        };
+        add(window, &["c:/work/cronus", "c:/work/site"]);
+        // The menu is of the tab of the project that is not shown.
+        let first = bounds(window, "tab-cronus").center();
+        window.simulate_click(first, Modifiers::default());
+
+        // The entries the keys take: the settings, the folder, its path, run and the closing.
+        click(window, "tab-menu-1");
+        window.simulate_keystrokes("down down down down enter");
+        // Taking an entry closes the menu, and the state is that of the project of the tab.
+        assert!(!window.update(|_, cx| crate::kit::is_menu_open(cx)));
+        assert_eq!(state(window), RunState::Stopped);
+        assert!(shown(window, "tab-sign-1") && !shown(window, "tab-sign-0"));
+
+        // Running, it offers to pause and to stop, which it did not before.
+        click(window, "tab-menu-1");
+        window.simulate_keystrokes("down down down down down enter");
+        assert!(!shown(window, "tab-sign-1"));
+
+        // The home tab has its menu too, with the settings and the same two entries.
+        let home = bounds(window, "tab-pinned").center();
+        window.simulate_click(home, Modifiers::default());
+        click(window, "tab-menu-pinned");
+        window.simulate_keystrokes("down down enter");
+        assert_eq!(state(window), RunState::Running);
+        assert!(shown(window, "tab-sign-pinned"));
     }
 
     #[gpui::test]
@@ -612,12 +747,202 @@ mod tests {
         use crate::workspaces::RunState;
 
         let (shell, window) = shell(cx);
-        // Three stops, the search, four features, then settings, help, run, pause and stop.
+        let state = |window: &mut VisualTestContext| {
+            shell.read_with(window, |shell, cx| shell.run_state(cx))
+        };
+        // Four stops, the search, four features, then settings, help, run and stop; the last
+        // is passed over while there is nothing to stop.
         tab_and_enter(window, 12);
-        assert_eq!(
-            shell.read_with(window, |shell, cx| shell.run_state(cx)),
-            RunState::Paused
+        assert_eq!(state(window), RunState::Running);
+        tab_and_enter(window, 1);
+        assert_eq!(state(window), RunState::Stopped);
+    }
+
+    #[gpui::test]
+    fn the_settings_of_a_project_open_beside_its_panel_and_have_a_panel_of_their_own(
+        cx: &mut TestAppContext,
+    ) {
+        let window = window(cx);
+        add(window, &["c:/work/cronus"]);
+        assert!(!shown(window, "project-settings-panel"));
+
+        click(window, "project-settings");
+        let panel = bounds(window, "project-panel");
+        let mine = bounds(window, "project-settings-panel");
+        let page = bounds(window, "project-settings-page");
+        // The panel of the project stays; the settings fill the place for content, with a panel of
+        // their own of the same width, and take the place of the feature.
+        assert!(shown(window, "feature-Dashboard") && !shown(window, "project-content"));
+        assert_eq!(mine.left(), panel.right());
+        assert_eq!(mine.size.width, panel.size.width);
+        assert_eq!(page.left(), mine.right());
+        let workspace = bounds(window, "workspace");
+        assert_eq!(page.right(), workspace.right());
+        assert_eq!(mine.bottom(), workspace.bottom());
+        assert_eq!(mine.top(), panel.top());
+
+        // They are those of the project that was shown, and stay while another is.
+        let home = bounds(window, "tab-pinned").center();
+        window.simulate_click(home, Modifiers::default());
+        assert!(!shown(window, "project-settings-panel") && shown(window, "project-content"));
+        let tab = bounds(window, "tab-cronus").center();
+        window.simulate_click(tab, Modifiers::default());
+        assert!(shown(window, "project-settings-panel"));
+
+        // Back, and Escape, leave them.
+        click(window, "project-settings-back");
+        assert!(!shown(window, "project-settings-panel") && shown(window, "project-content"));
+        click(window, "project-settings");
+        window.simulate_keystrokes("escape");
+        assert!(!shown(window, "project-settings-panel") && shown(window, "project-content"));
+    }
+
+    #[gpui::test]
+    fn the_settings_of_a_project_have_a_search_of_their_own(cx: &mut TestAppContext) {
+        let window = window(cx);
+        add(window, &["c:/work/cronus"]);
+        click(window, "project-settings");
+
+        // Under the way back and over the sections, as wide as the panel less its padding.
+        let (back, panel) = (
+            bounds(window, "project-settings-back"),
+            bounds(window, "project-settings-panel"),
         );
+        let search = bounds(window, "project-settings-search");
+        assert!(search.top() >= back.bottom());
+        assert_eq!(search.left(), panel.left() + px(theme::SPACE_WIDE));
+        assert_eq!(search.size.height, px(theme::SIDE_ENTRY_HEIGHT));
+        assert!(bounds(window, "project-settings-section").top() >= search.bottom());
+        // The search of the project is there as well, for what the project holds.
+        assert!(shown(window, "project-search"));
+
+        click(window, "project-settings-search");
+        assert!(shown(window, "project-settings-palette") && !shown(window, "project-palette"));
+        assert!(shown(window, "found-section.general"));
+        window.simulate_input("zzz");
+        assert!(shown(window, "text:Nothing found"));
+
+        // Escape closes the palette and nothing else.
+        window.simulate_keystrokes("escape");
+        assert!(!shown(window, "project-settings-palette"));
+        assert!(shown(window, "project-settings-page"));
+
+        // Choosing the section leaves the settings open.
+        click(window, "project-settings-search");
+        window.simulate_keystrokes("enter");
+        assert!(!shown(window, "project-settings-palette"));
+        assert!(shown(window, "project-settings-page"));
+    }
+
+    #[gpui::test]
+    fn the_search_of_the_settings_of_a_project_opens_them_from_the_palette_of_commands(
+        cx: &mut TestAppContext,
+    ) {
+        let window = window(cx);
+        add(window, &["c:/work/cronus"]);
+        assert!(!shown(window, "project-settings-panel"));
+
+        window.simulate_keystrokes("ctrl-shift-p");
+        window.simulate_input("project settings");
+        assert!(shown(window, "found-project.search-settings"));
+        window.simulate_keystrokes("enter");
+
+        assert!(shown(window, "project-settings-palette"));
+        assert!(shown(window, "project-settings-panel"));
+    }
+
+    #[gpui::test]
+    fn the_settings_of_the_project_open_from_the_menu_of_its_tab_and_from_home(
+        cx: &mut TestAppContext,
+    ) {
+        let window = window(cx);
+        add(window, &["c:/work/cronus", "c:/work/site"]);
+
+        // The menu of the tab that is not shown shows it, with its settings.
+        let first = bounds(window, "tab-cronus").center();
+        window.simulate_click(first, Modifiers::default());
+        click(window, "tab-menu-1");
+        window.simulate_keystrokes("down enter");
+        assert!(shown(window, "project-settings-panel") && shown(window, "text:site"));
+
+        // The home workspace has them as well.
+        let home = bounds(window, "tab-pinned").center();
+        window.simulate_click(home, Modifiers::default());
+        assert!(!shown(window, "project-settings-panel"));
+        click(window, "project-settings");
+        assert!(shown(window, "project-settings-panel") && shown(window, "text:Home"));
+    }
+
+    #[gpui::test]
+    fn the_panel_inside_the_settings_of_a_project_has_a_width_of_its_own(cx: &mut TestAppContext) {
+        let window = window(cx);
+        add(window, &["c:/work/cronus"]);
+        click(window, "project-settings");
+
+        let widths = |window: &mut VisualTestContext| {
+            (
+                bounds(window, "project-panel").size.width,
+                bounds(window, "project-settings-panel").size.width,
+            )
+        };
+        let (outer, inner) = widths(window);
+        assert_eq!(outer, inner);
+
+        // The pointer takes the edge at the middle of its strip, and the width follows it step by
+        // step without the panel beside it moving, which would move the edge under the pointer.
+        let grip = theme::RESIZE_GRIP / 2.0;
+        let from = bounds(window, "project-settings-panel-edge").center();
+        window.simulate_mouse_down(from, MouseButton::Left, Modifiers::default());
+        // The first move starts the drag.
+        window.simulate_mouse_move(
+            point(from.x + px(10.0), from.y),
+            MouseButton::Left,
+            Modifiers::default(),
+        );
+        for by in [30.0, 60.0, 60.0, 100.0] {
+            let to = point(from.x + px(by), from.y);
+            window.simulate_mouse_move(to, MouseButton::Left, Modifiers::default());
+            assert_eq!(widths(window), (outer, inner + px(by - grip)), "{by}");
+        }
+        window.simulate_mouse_up(
+            point(from.x + px(100.0), from.y),
+            MouseButton::Left,
+            Modifiers::default(),
+        );
+        let (_, wide) = widths(window);
+
+        // The edge of the panel of the project moves that panel alone.
+        let from = bounds(window, "project-panel-edge").center();
+        let to = point(from.x + px(20.0), from.y);
+        window.simulate_mouse_down(from, MouseButton::Left, Modifiers::default());
+        window.simulate_mouse_move(
+            point(from.x + px(10.0), from.y),
+            MouseButton::Left,
+            Modifiers::default(),
+        );
+        window.simulate_mouse_move(to, MouseButton::Left, Modifiers::default());
+        window.simulate_mouse_up(to, MouseButton::Left, Modifiers::default());
+        assert_eq!(widths(window), (outer + px(20.0 - grip), wide));
+
+        // A double click on the edge takes the panel back to the width of the others.
+        let edge = bounds(window, "project-settings-panel-edge").center();
+        for click_count in [1, 2] {
+            window.simulate_event(gpui::MouseDownEvent {
+                position: edge,
+                modifiers: Modifiers::default(),
+                button: MouseButton::Left,
+                click_count,
+                first_mouse: false,
+            });
+            window.simulate_event(gpui::MouseUpEvent {
+                position: edge,
+                modifiers: Modifiers::default(),
+                button: MouseButton::Left,
+                click_count,
+            });
+        }
+        let (outer_now, inner_now) = widths(window);
+        assert_eq!(outer_now, inner_now);
     }
 
     #[gpui::test]
