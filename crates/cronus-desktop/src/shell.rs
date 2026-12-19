@@ -13,6 +13,7 @@ use crate::appearance;
 use crate::commands;
 use crate::fonts;
 use crate::interface::{self, TabsPlace};
+use crate::kept_projects;
 use crate::kit;
 use crate::language::{Text, text};
 use crate::main_menu::MainMenu;
@@ -23,7 +24,7 @@ use crate::settings_index::{GoTo, Target};
 use crate::settings_page::{CloseSettings, SettingsPage};
 use crate::shortcuts;
 use crate::status_bar::StatusBar;
-use crate::tab_strip::TabStrip;
+use crate::tab_strip::{self, TabStrip};
 use crate::theme;
 use crate::title_strip::TitleStrip;
 use crate::updates;
@@ -44,6 +45,8 @@ pub(crate) struct Shell {
     version: SharedString,
     version_panel: Entity<VersionPanel>,
     focus: FocusHandle,
+    /// The focus of the gear of the title strip.
+    settings_button: FocusHandle,
     menu: Entity<MainMenu>,
     tabs: Entity<TabStrip>,
     workspace: Entity<WorkspaceView>,
@@ -72,6 +75,7 @@ impl Shell {
             version_panel: cx.new(|cx| VersionPanel::new(version.clone(), cx)),
             version,
             focus,
+            settings_button: cx.focus_handle().tab_index(0).tab_stop(true),
             menu: cx.new(MainMenu::new),
             workspace: cx.new(|cx| WorkspaceView::new(tabs.clone(), cx)),
             tabs,
@@ -302,7 +306,10 @@ impl Render for Shell {
             content = content.child(palette.clone());
         }
         window
-            .child(TitleStrip::new(self.menu.clone()))
+            .child(TitleStrip::new(
+                self.menu.clone(),
+                self.settings_button.clone(),
+            ))
             .child(content)
             .child(StatusBar::new(
                 self.version.clone(),
@@ -369,6 +376,7 @@ pub(crate) fn open_main_window(cx: &mut App) -> Task<gpui::Result<WindowHandle<S
     commands::start(cx);
     shortcuts::bind(cx);
     settings::start(cx, settings::default_path());
+    tab_strip::keep_projects_in(cx, kept_projects::default_path());
     interface::start(cx, interface::default_path());
     updates::start(cx, Arc::new(updates::GitHub));
     let opening = cx.open_window(window_options(cx), |window, cx| {

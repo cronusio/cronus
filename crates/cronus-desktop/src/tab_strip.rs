@@ -7,9 +7,9 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use gpui::{
-    App, Bounds, ClipboardItem, Context, InteractiveElement as _, IntoElement, ParentElement as _,
-    Pixels, Render, ScrollHandle, SharedString, Styled as _, WeakEntity, Window, div, point,
-    prelude::FluentBuilder as _, px,
+    App, Bounds, ClipboardItem, Context, Global, InteractiveElement as _, IntoElement,
+    ParentElement as _, Pixels, Render, ScrollHandle, SharedString, Styled as _, WeakEntity,
+    Window, div, point, prelude::FluentBuilder as _, px,
 };
 
 use gpui_kit::component::IconName;
@@ -17,14 +17,30 @@ use gpui_kit::component::IconName;
 use crate::commands::{PROJECT_ADD, Run};
 use crate::icons::icon;
 use crate::interface::{self, TabsPlace};
+use crate::kept_projects::{self, Kept};
 use crate::kit::{self, Adds, Pinned, Pressed, Sign, TabAction, Tabs};
 use crate::language::{Text, text, title};
 use crate::scroll::Scrolling;
 use crate::theme;
 use crate::workspaces::{RunState, Workspace, Workspaces};
 
+/// The file the running application keeps its open projects in.
+struct ProjectsFile(PathBuf);
+
+impl Global for ProjectsFile {}
+
+/// Says where the open projects are kept, before the strip is made; without a place they are not.
+pub(crate) fn keep_projects_in(cx: &mut App, path: Option<PathBuf>) {
+    match path {
+        Some(path) => cx.set_global(ProjectsFile(path)),
+        None => tracing::warn!("no place for application data; open projects will not be kept"),
+    }
+}
+
 pub(crate) struct TabStrip {
     workspaces: Workspaces,
+    /// What the file holds of the open projects, as far as is known.
+    kept: Kept,
     /// The scrolling of the tabs in the bar, above or below.
     scrolling: ScrollHandle,
     /// The scrolling of the tabs at a side.
@@ -39,15 +55,54 @@ pub(crate) struct TabStrip {
 }
 
 impl TabStrip {
-    pub(crate) fn new(_: &mut Context<Self>) -> Self {
-        Self {
-            workspaces: Workspaces::default(),
+    /// The strip with the projects that were open when the application last ran, if they are kept.
+    pub(crate) fn new(cx: &mut Context<Self>) -> Self {
+        let kept = cx
+            .try_global::<ProjectsFile>()
+            .map(|file| kept_projects::load(&file.0))
+            .unwrap_or_default();
+        let strip = Self {
+            workspaces: Workspaces::restore(kept.open.clone(), kept.shown.as_deref()),
+            kept,
             scrolling: ScrollHandle::new(),
             column: Scrolling::default(),
             listed: Rc::default(),
             drawn: Cell::default(),
             closed: 0,
+        };
+        strip.look_for_folders(cx);
+        strip
+    }
+
+    /// Looks, away from the window, for the folders of the open projects, so that a slow disk does
+    /// not hold up the first picture; the tab of one that is not there is dimmed when it is known.
+    fn look_for_folders(&self, cx: &mut Context<Self>) {
+        let folders = self.workspaces.projects().to_vec();
+        if folders.is_empty() {
+            return;
         }
+        cx.spawn(async move |strip, cx| {
+            let missing = cx
+                .background_executor()
+                .spawn(async move {
+                    folders
+                        .into_iter()
+                        .filter(|folder| !folder.is_dir())
+                        .collect::<Vec<_>>()
+                })
+                .await;
+            if missing.is_empty() {
+                return;
+            }
+            // The window may be gone by now.
+            strip
+                .update(cx, |strip, cx| {
+                    strip.workspaces.set_missing(missing);
+                    cx.notify();
+                })
+                .ok();
+        })
+        .detach();
     }
 
     /// The open workspaces and the one that is shown.
@@ -92,6 +147,13 @@ impl TabStrip {
         });
     }
 
+    /// Puts the project at `from` where `to` stands among the tabs of the projects.
+    pub(crate) fn move_project(&mut self, from: usize, to: usize, cx: &mut Context<Self>) {
+        self.change(cx, |workspaces| {
+            workspaces.move_project(from, to);
+        });
+    }
+
     /// Closes an open menu of the strip. Says whether there was one.
     pub(crate) fn close_menu(&mut self, cx: &mut Context<Self>) -> bool {
         let is_open = kit::is_menu_open(cx);
@@ -105,7 +167,27 @@ impl TabStrip {
     fn change(&mut self, cx: &mut Context<Self>, change: impl FnOnce(&mut Workspaces)) {
         change(&mut self.workspaces);
         self.reveal();
+        self.keep_projects(cx);
         cx.notify();
+    }
+
+    /// Writes the open projects when they are not what the file holds. One that cannot be written
+    /// is tried again at the next change.
+    fn keep_projects(&mut self, cx: &App) {
+        let Some(ProjectsFile(path)) = cx.try_global::<ProjectsFile>() else {
+            return;
+        };
+        let now = Kept {
+            open: self.workspaces.projects().to_vec(),
+            shown: self.workspaces.shown_folder().map(PathBuf::from),
+        };
+        if now == self.kept {
+            return;
+        }
+        match kept_projects::save(path, &now) {
+            Ok(()) => self.kept = now,
+            Err(error) => tracing::warn!(%error, "the open projects could not be kept"),
+        }
     }
 
     /// Scrolls the tab of the shown project into sight.
@@ -209,6 +291,14 @@ fn sign_of(state: RunState, cx: &App) -> Option<Sign> {
     })
 }
 
+/// What the tab of a project whose folder is not there shows in place of its picture.
+fn missing_sign(cx: &App) -> Sign {
+    Sign {
+        symbol: "\u{e7ba}",
+        name: text(cx, Text::FolderNotFound).into(),
+    }
+}
+
 /// The window between the title strip and the status bar.
 fn content_area(window: &Window, cx: &App) -> Bounds<Pixels> {
     let whole = window.viewport_size();
@@ -235,9 +325,18 @@ impl Render for TabStrip {
             .map(|at| self.workspaces.name(at).into())
             .collect();
         let signs = (0..names.len())
-            .map(|at| sign_of(self.workspaces.run_state(Workspace::Project(at)), cx))
+            .map(|at| {
+                if self.workspaces.is_missing(at) {
+                    Some(missing_sign(cx))
+                } else {
+                    sign_of(self.workspaces.run_state(Workspace::Project(at)), cx)
+                }
+            })
             .collect();
-        let (taking, asked) = (cx.weak_entity(), cx.weak_entity());
+        let dimmed = (0..names.len())
+            .map(|at| self.workspaces.is_missing(at))
+            .collect();
+        let (taking, asked, moving) = (cx.weak_entity(), cx.weak_entity(), cx.weak_entity());
 
         let tabs = Tabs {
             id: self.closed,
@@ -255,6 +354,7 @@ impl Render for TabStrip {
             },
             names,
             signs,
+            dimmed,
             shown: match self.workspaces.shown() {
                 Workspace::Home => None,
                 Workspace::Project(at) => Some(at),
@@ -265,6 +365,11 @@ impl Render for TabStrip {
                     strip.update(cx, |strip, cx| {
                         strip.change(cx, |workspaces| workspaces.show(workspace));
                     });
+                }
+            }),
+            moved: Rc::new(move |from, to, _, cx| {
+                if let Some(strip) = moving.upgrade() {
+                    strip.update(cx, |strip, cx| strip.move_project(from, to, cx));
                 }
             }),
             menu_of: text(cx, Text::ProjectActions),
@@ -303,20 +408,23 @@ impl Render for TabStrip {
 
 #[cfg(test)]
 mod tests {
-    use std::path::PathBuf;
+    use std::fs;
+    use std::path::{Path, PathBuf};
+    use std::process;
     use std::time::Duration;
 
     use gpui::{
-        Bounds, KeyUpEvent, Keystroke, Modifiers, Pixels, ScrollDelta, ScrollEvent, TestAppContext,
-        VisualTestContext, point, px, size,
+        Bounds, Entity, Hsla, KeyUpEvent, Keystroke, Modifiers, MouseButton, Pixels, Point,
+        ScaledPixels, ScrollDelta, ScrollEvent, TestAppContext, VisualTestContext, point, px, size,
     };
 
-    use super::TabStrip;
+    use super::{TabStrip, keep_projects_in};
     use crate::commands::{self, PALETTE_OPEN, Run, SETTINGS_OPEN};
     use crate::interface::{self, TabsPlace};
+    use crate::kept_projects::{self, Kept};
     use crate::shell::Shell;
     use crate::theme;
-    use crate::workspaces::Workspace;
+    use crate::workspaces::{RunState, Workspace};
     use crate::{kit, shortcuts};
 
     fn window(cx: &mut TestAppContext) -> &mut VisualTestContext {
@@ -830,5 +938,599 @@ mod tests {
         }
         // The tab has words: no tip over it.
         assert!(!tipped(window, "tab-pinned"));
+    }
+
+    /// A place of one test for the file of the kept projects and for folders, removed when the
+    /// test ends.
+    struct Place(PathBuf);
+
+    impl Place {
+        fn new(name: &str) -> Self {
+            let path = std::env::temp_dir().join(format!("cronus-strip-{}-{name}", process::id()));
+            let _ = fs::remove_dir_all(&path);
+            fs::create_dir_all(&path).unwrap();
+            Self(path)
+        }
+
+        /// The file, in a folder that does not exist yet.
+        fn file(&self) -> PathBuf {
+            self.0.join("data").join("projects.json")
+        }
+
+        /// A folder that is there.
+        fn folder(&self, name: &str) -> PathBuf {
+            let path = self.0.join(name);
+            fs::create_dir_all(&path).unwrap();
+            path
+        }
+
+        /// A folder that is not there.
+        fn gone(&self, name: &str) -> PathBuf {
+            self.0.join(name)
+        }
+    }
+
+    impl Drop for Place {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    /// A strip that keeps its open projects in the file.
+    fn strip_keeping<'a>(
+        cx: &'a mut TestAppContext,
+        file: &Path,
+    ) -> (Entity<TabStrip>, &'a mut VisualTestContext) {
+        cx.update(|cx| {
+            kit::init(cx);
+            keep_projects_in(cx, Some(file.to_path_buf()));
+        });
+        cx.add_window_view(|_, cx| TabStrip::new(cx))
+    }
+
+    fn kept(open: &[&PathBuf], shown: Option<&PathBuf>) -> Kept {
+        Kept {
+            open: open.iter().map(|folder| (*folder).clone()).collect(),
+            shown: shown.cloned(),
+        }
+    }
+
+    fn shown_workspace(strip: &Entity<TabStrip>, window: &mut VisualTestContext) -> Workspace {
+        strip.read_with(window, |strip, _| strip.workspaces.shown())
+    }
+
+    #[gpui::test]
+    fn the_open_projects_are_written_when_they_change_and_not_when_other_things_do(
+        cx: &mut TestAppContext,
+    ) {
+        let place = Place::new("written");
+        let (file, one, two) = (place.file(), place.folder("one"), place.folder("two"));
+        let (strip, window) = strip_keeping(cx, &file);
+        // Nothing is written while there is nothing to keep.
+        assert!(!file.exists());
+
+        strip.update(window, |strip, cx| {
+            strip.open(vec![one.clone(), two.clone()], cx)
+        });
+        assert_eq!(kept_projects::load(&file), kept(&[&one, &two], Some(&two)));
+
+        // Which one is shown is kept, and the home workspace shown is kept as no folder.
+        click(window, "tab-one");
+        assert_eq!(kept_projects::load(&file), kept(&[&one, &two], Some(&one)));
+        click(window, "tab-pinned");
+        assert_eq!(kept_projects::load(&file), kept(&[&one, &two], None));
+
+        // What a project is doing is not among what is kept: the file is not written again.
+        let before = fs::read(&file).unwrap();
+        fs::remove_file(&file).unwrap();
+        strip.update(window, |strip, cx| {
+            strip.run_or_pause(Workspace::Project(0), cx)
+        });
+        assert!(!file.exists(), "the file was written for a run state");
+        fs::write(&file, before).unwrap();
+
+        strip.update(window, |strip, cx| {
+            strip.change(cx, |workspaces| workspaces.close(0))
+        });
+        assert_eq!(kept_projects::load(&file), kept(&[&two], None));
+    }
+
+    #[gpui::test]
+    fn the_projects_come_back_with_their_order_and_the_shown_one(cx: &mut TestAppContext) {
+        let place = Place::new("restored");
+        let file = place.file();
+        let [a, b, c] = ["a", "b", "c"].map(|name| place.folder(name));
+        {
+            let (strip, window) = strip_keeping(cx, &file);
+            strip.update(window, |strip, cx| {
+                strip.open(vec![a.clone(), b.clone(), c.clone()], cx)
+            });
+            click(window, "tab-b");
+        }
+
+        // The application starts again.
+        let (strip, window) = cx.add_window_view(|_, cx| TabStrip::new(cx));
+        window.run_until_parked();
+
+        let [first, second, third] =
+            ["tab-a", "tab-b", "tab-c"].map(|part| window.debug_bounds(part).expect(part));
+        assert!(first.right() <= second.left() && second.right() <= third.left());
+        assert_eq!(shown_workspace(&strip, window), Workspace::Project(1));
+        // All of them are there: no sign of a folder that was not found.
+        assert!(!shown(window, "tab-sign-0") && !shown(window, "tab-sign-1"));
+    }
+
+    #[gpui::test]
+    fn the_home_workspace_is_the_one_shown_again_when_it_was_shown(cx: &mut TestAppContext) {
+        let place = Place::new("home-shown");
+        let file = place.file();
+        let a = place.folder("a");
+        {
+            let (strip, window) = strip_keeping(cx, &file);
+            strip.update(window, |strip, cx| strip.open(vec![a.clone()], cx));
+            click(window, "tab-pinned");
+        }
+
+        let (strip, window) = cx.add_window_view(|_, cx| TabStrip::new(cx));
+
+        assert!(shown(window, "tab-a"));
+        assert_eq!(shown_workspace(&strip, window), Workspace::Home);
+    }
+
+    #[gpui::test]
+    fn a_file_that_is_damaged_gives_the_home_workspace_alone_and_is_written_over(
+        cx: &mut TestAppContext,
+    ) {
+        let place = Place::new("damaged");
+        let file = place.file();
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(&file, "{\"projects\": [\"c:/a\"").unwrap();
+        let a = place.folder("a");
+
+        let (strip, window) = strip_keeping(cx, &file);
+        assert!(!shown(window, "tab-menu-0"));
+        assert_eq!(shown_workspace(&strip, window), Workspace::Home);
+
+        strip.update(window, |strip, cx| strip.open(vec![a.clone()], cx));
+        assert_eq!(kept_projects::load(&file), kept(&[&a], Some(&a)));
+    }
+
+    #[gpui::test]
+    fn a_place_that_cannot_be_written_does_not_break_the_strip_and_is_tried_again(
+        cx: &mut TestAppContext,
+    ) {
+        let place = Place::new("unwritable");
+        // A file where the folder of the file should be.
+        let blocked = place.folder("blocked");
+        let in_the_way = blocked.join("data");
+        fs::write(&in_the_way, "not a folder").unwrap();
+        let (a, b) = (place.folder("a"), place.folder("b"));
+        let (strip, window) = strip_keeping(cx, &blocked.join("data").join("projects.json"));
+
+        strip.update(window, |strip, cx| strip.open(vec![a.clone()], cx));
+        assert!(shown(window, "tab-a"));
+        assert!(!blocked.join("data").join("projects.json").exists());
+
+        // The place is made right, and the next change writes everything that is open.
+        let right = place.file();
+        window.update(|_, cx| keep_projects_in(cx, Some(right.clone())));
+        strip.update(window, |strip, cx| strip.open(vec![b.clone()], cx));
+        assert_eq!(kept_projects::load(&right), kept(&[&a, &b], Some(&b)));
+    }
+
+    #[gpui::test]
+    fn a_folder_that_is_gone_keeps_its_tab_with_a_sign_and_can_be_closed(cx: &mut TestAppContext) {
+        let place = Place::new("gone");
+        let file = place.file();
+        let (here, gone, also) = (
+            place.folder("here"),
+            place.gone("gone"),
+            place.folder("also"),
+        );
+        kept_projects::save(&file, &kept(&[&here, &gone, &also], Some(&gone))).unwrap();
+
+        let (strip, window) = strip_keeping(cx, &file);
+        window.run_until_parked();
+
+        // All three tabs are there, and only the one of the folder that is gone has the sign.
+        assert!(
+            shown(window, "tab-here") && shown(window, "tab-gone") && shown(window, "tab-also")
+        );
+        assert!(shown(window, "tab-sign-1"));
+        assert!(!shown(window, "tab-sign-0") && !shown(window, "tab-sign-2"));
+        assert_eq!(shown_workspace(&strip, window), Workspace::Project(1));
+
+        // The others work as they do, and the one that is gone is shown too.
+        click(window, "tab-also");
+        assert_eq!(shown_workspace(&strip, window), Workspace::Project(2));
+        click(window, "tab-gone");
+        assert_eq!(shown_workspace(&strip, window), Workspace::Project(1));
+
+        // It is closed by its menu as the others are, and the sign goes with it.
+        click(window, "tab-menu-1");
+        window.simulate_keystrokes("down down down down down enter");
+        assert!(!shown(window, "tab-gone"));
+        assert!(!shown(window, "tab-sign-1") && !shown(window, "tab-sign-0"));
+        assert_eq!(kept_projects::load(&file).open, vec![here, also]);
+    }
+
+    #[gpui::test]
+    fn a_project_that_is_moved_keeps_its_place_in_the_file_and_stays_shown(
+        cx: &mut TestAppContext,
+    ) {
+        let place = Place::new("moved");
+        let file = place.file();
+        let [a, b, c] = ["a", "b", "c"].map(|name| place.folder(name));
+        let (strip, window) = strip_keeping(cx, &file);
+        strip.update(window, |strip, cx| {
+            strip.open(vec![a.clone(), b.clone(), c.clone()], cx)
+        });
+        click(window, "tab-a");
+
+        strip.update(window, |strip, cx| strip.move_project(0, 2, cx));
+
+        assert_eq!(kept_projects::load(&file), kept(&[&b, &c, &a], Some(&a)));
+        assert_eq!(shown_workspace(&strip, window), Workspace::Project(2));
+        let [first, second, third] =
+            ["tab-b", "tab-c", "tab-a"].map(|part| window.debug_bounds(part).expect(part));
+        assert!(first.right() <= second.left() && second.right() <= third.left());
+    }
+
+    /// A strip alone in its window, with the projects of these folders open.
+    fn bare<'a>(
+        cx: &'a mut TestAppContext,
+        folders: &[&str],
+    ) -> (Entity<TabStrip>, &'a mut VisualTestContext) {
+        cx.update(kit::init);
+        let (strip, window) = cx.add_window_view(|_, cx| TabStrip::new(cx));
+        let folders = folders.iter().map(PathBuf::from).collect();
+        strip.update(window, |strip, cx| strip.open(folders, cx));
+        (strip, window)
+    }
+
+    /// The names of the tabs of the projects, in their order.
+    fn order(strip: &Entity<TabStrip>, window: &mut VisualTestContext) -> Vec<String> {
+        strip.read_with(window, |strip, _| {
+            (0..strip.workspaces.projects().len())
+                .map(|at| strip.workspaces.name(at))
+                .collect()
+        })
+    }
+
+    /// Lets the window draw what the pointer has brought about.
+    fn settle(window: &mut VisualTestContext) {
+        window.update(|window, _| window.refresh());
+        window.run_until_parked();
+    }
+
+    /// Presses the pointer on the middle of the part and moves it a little with the button down, as
+    /// far as a tab is taken.
+    fn grab(window: &mut VisualTestContext, part: &'static str) {
+        let from = bounds(window, part).center();
+        window.simulate_mouse_move(from, None, Modifiers::default());
+        window.simulate_mouse_down(from, MouseButton::Left, Modifiers::default());
+        window.simulate_mouse_move(
+            from + point(px(6.0), px(6.0)),
+            MouseButton::Left,
+            Modifiers::default(),
+        );
+        settle(window);
+    }
+
+    /// Carries the pointer, with the button down, to a point.
+    fn carry(window: &mut VisualTestContext, to: Point<Pixels>) {
+        window.simulate_mouse_move(to, MouseButton::Left, Modifiers::default());
+        settle(window);
+    }
+
+    fn let_go(window: &mut VisualTestContext, at: Point<Pixels>) {
+        window.simulate_mouse_up(at, MouseButton::Left, Modifiers::default());
+        settle(window);
+    }
+
+    /// A point in the start half of the tab, or in its end half, at its middle across.
+    fn in_half(window: &mut VisualTestContext, tab: &'static str, after: bool) -> Point<Pixels> {
+        let (bounds, place) = (
+            bounds(window, tab),
+            window.update(|_, cx| interface::tabs_place(cx)),
+        );
+        let part = if after { 0.75 } else { 0.25 };
+        match place {
+            TabsPlace::Top | TabsPlace::Bottom => {
+                point(bounds.left() + bounds.size.width * part, bounds.center().y)
+            }
+            TabsPlace::Left | TabsPlace::Right => {
+                point(bounds.center().x, bounds.top() + bounds.size.height * part)
+            }
+        }
+    }
+
+    /// The places of the lines of the accent colour that are drawn, and whether a tab is carried.
+    fn lines(window: &mut VisualTestContext) -> Vec<Bounds<ScaledPixels>> {
+        let mut lines = window.update(|window, cx| {
+            let accent = Hsla::from(theme::palette(cx).accent);
+            window
+                .painted_quads()
+                .into_iter()
+                .filter(|quad| {
+                    let widths = quad.border_widths;
+                    let bordered = quad.border_color == accent
+                        && [widths.left, widths.top, widths.right, widths.bottom]
+                            .iter()
+                            .any(|width| width.as_f32() > 0.0);
+                    // Where no corner is rounded the border is drawn as strips of a filled quad.
+                    bordered || quad.background.as_solid() == Some(accent)
+                })
+                .map(|quad| quad.bounds)
+                .collect::<Vec<_>>()
+        });
+        // A quad is painted in pieces, one for each part of its clip.
+        lines.dedup();
+        lines
+    }
+
+    fn zone(window: &mut VisualTestContext, at: usize, after: bool) -> Bounds<ScaledPixels> {
+        let part: &'static str = Box::leak(
+            format!("tab-drop-{at}-{}", if after { "end" } else { "start" }).into_boxed_str(),
+        );
+        let scale = window.update(|window, _| window.scale_factor());
+        bounds(window, part).scale(scale)
+    }
+
+    fn is_carried(window: &mut VisualTestContext) -> bool {
+        window.update(|_, cx| cx.has_active_drag())
+    }
+
+    #[gpui::test]
+    fn a_tab_let_go_over_the_end_of_another_stands_after_it(cx: &mut TestAppContext) {
+        let (strip, window) = bare(cx, &["c:/a/one", "c:/a/two", "c:/a/three"]);
+
+        grab(window, "tab-one");
+        assert!(is_carried(window));
+        // Over the start of the second the carried tab would stay where it is.
+        let over = in_half(window, "tab-two", false);
+        carry(window, over);
+        assert!(lines(window).is_empty());
+        let over = in_half(window, "tab-two", true);
+        carry(window, over);
+        let at_the_end = zone(window, 1, true);
+        assert_eq!(lines(window), [at_the_end]);
+
+        let_go(window, over);
+
+        assert!(!is_carried(window));
+        assert_eq!(order(&strip, window), ["two", "one", "three"]);
+        assert!(lines(window).is_empty());
+        let [first, second, third] =
+            ["tab-two", "tab-one", "tab-three"].map(|part| bounds(window, part));
+        assert!(first.right() <= second.left() && second.right() <= third.left());
+    }
+
+    #[gpui::test]
+    fn a_tab_let_go_over_the_start_of_the_first_stands_first_after_the_home_tab(
+        cx: &mut TestAppContext,
+    ) {
+        let (strip, window) = bare(cx, &["c:/a/one", "c:/a/two", "c:/a/three"]);
+
+        grab(window, "tab-three");
+        let over = in_half(window, "tab-one", false);
+        carry(window, over);
+        let at_the_start = zone(window, 0, false);
+        assert_eq!(lines(window), [at_the_start]);
+        let_go(window, over);
+
+        assert_eq!(order(&strip, window), ["three", "one", "two"]);
+        let home = bounds(window, "tab-pinned");
+        let first = bounds(window, "tab-three");
+        assert!(home.right() <= first.left());
+    }
+
+    #[gpui::test]
+    fn where_letting_go_would_change_nothing_no_line_is_seen_and_nothing_moves(
+        cx: &mut TestAppContext,
+    ) {
+        let (strip, window) = bare(cx, &["c:/a/one", "c:/a/two", "c:/a/three"]);
+
+        // The second, over its own halves and over the halves next to them: each is the place it
+        // already has.
+        grab(window, "tab-two");
+        for (tab, after) in [
+            ("tab-two", false),
+            ("tab-two", true),
+            ("tab-one", true),
+            ("tab-three", false),
+        ] {
+            let over = in_half(window, tab, after);
+            carry(window, over);
+            assert!(lines(window).is_empty(), "{tab} {after}");
+        }
+        let over = in_half(window, "tab-three", false);
+        let_go(window, over);
+
+        assert_eq!(order(&strip, window), ["one", "two", "three"]);
+        assert!(!is_carried(window));
+    }
+
+    #[gpui::test]
+    fn letting_go_over_the_home_tab_a_button_or_nothing_changes_nothing(cx: &mut TestAppContext) {
+        let (strip, window) = bare(cx, &["c:/a/one", "c:/a/two", "c:/a/three"]);
+        let places = [
+            bounds(window, "tab-pinned").center(),
+            bounds(window, "tab-add").center(),
+            point(px(900.0), px(300.0)),
+        ];
+
+        for place in places {
+            grab(window, "tab-three");
+            let over = in_half(window, "tab-one", false);
+            carry(window, over);
+            assert_eq!(lines(window).len(), 1);
+            carry(window, place);
+            assert!(lines(window).is_empty(), "{place:?}");
+            let_go(window, place);
+
+            assert_eq!(order(&strip, window), ["one", "two", "three"], "{place:?}");
+            assert!(!is_carried(window), "{place:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn the_home_tab_cannot_be_taken(cx: &mut TestAppContext) {
+        let (strip, window) = bare(cx, &["c:/a/one", "c:/a/two"]);
+
+        grab(window, "tab-pinned");
+        assert!(!is_carried(window));
+        let over = in_half(window, "tab-two", true);
+        carry(window, over);
+        let_go(window, over);
+
+        assert_eq!(order(&strip, window), ["one", "two"]);
+        assert!(!is_carried(window));
+    }
+
+    #[gpui::test]
+    fn the_shown_workspace_stays_shown_and_its_project_goes_with_its_tab(cx: &mut TestAppContext) {
+        let (strip, window) = bare(cx, &["c:/a/one", "c:/a/two", "c:/a/three"]);
+        click(window, "tab-two");
+        strip.update(window, |strip, cx| {
+            strip.run_or_pause(Workspace::Project(0), cx);
+            strip.set_settings_open(Workspace::Project(0), true, cx);
+        });
+        click(window, "tab-two");
+        let shown = |strip: &Entity<TabStrip>, window: &mut VisualTestContext| {
+            strip.read_with(window, |strip, _| {
+                strip.workspaces.shown_folder().map(PathBuf::from)
+            })
+        };
+        assert_eq!(
+            shown(&strip, window),
+            Some(PathBuf::from("c:/a/two")),
+            "set up"
+        );
+
+        // The shown one is not the carried one, which was before it and goes after it.
+        grab(window, "tab-one");
+        let over = in_half(window, "tab-three", true);
+        carry(window, over);
+        let_go(window, over);
+
+        assert_eq!(order(&strip, window), ["two", "three", "one"]);
+        assert_eq!(shown(&strip, window), Some(PathBuf::from("c:/a/two")));
+        strip.read_with(window, |strip, _| {
+            let moved = strip.workspaces.projects().len() - 1;
+            assert_eq!(
+                strip.workspaces.run_state(Workspace::Project(moved)),
+                RunState::Running
+            );
+            assert!(strip.workspaces.settings_open(Workspace::Project(moved)));
+            assert_eq!(
+                strip.workspaces.run_state(Workspace::Project(0)),
+                RunState::Stopped
+            );
+        });
+
+        // The shown one is the carried one.
+        grab(window, "tab-two");
+        let over = in_half(window, "tab-one", true);
+        carry(window, over);
+        let_go(window, over);
+        assert_eq!(order(&strip, window), ["three", "one", "two"]);
+        assert_eq!(shown(&strip, window), Some(PathBuf::from("c:/a/two")));
+        assert_eq!(shown_workspace(&strip, window), Workspace::Project(2));
+    }
+
+    #[gpui::test]
+    fn at_each_place_of_the_strip_the_line_lies_along_the_end_the_pointer_is_nearer(
+        cx: &mut TestAppContext,
+    ) {
+        let (strip, window) = bare(cx, &["c:/a/one", "c:/a/two", "c:/a/three"]);
+        let tabs = ["tab-one", "tab-two", "tab-three"];
+        // The tab carried, the tab it is carried over and the half of that one; each would change
+        // the order.
+        let carries = [
+            ("tab-one", 1, true),
+            ("tab-one", 2, false),
+            ("tab-one", 2, true),
+            ("tab-three", 0, false),
+            ("tab-three", 1, false),
+        ];
+
+        for side in TabsPlace::ALL {
+            place(window, side);
+            for (carried, at, after) in carries {
+                grab(window, carried);
+                let to = in_half(window, tabs[at], after);
+                carry(window, to);
+
+                let line = zone(window, at, after);
+                let context = format!("{side:?} {carried} over {at} {after}");
+                assert_eq!(lines(window), [line], "{context}");
+                // The line lies along the outer side of its half of the tab.
+                let scale = window.update(|window, _| window.scale_factor());
+                let tab = bounds(window, tabs[at]).scale(scale);
+                if !after {
+                    assert_eq!(line.origin, tab.origin, "{context}");
+                } else if matches!(side, TabsPlace::Top | TabsPlace::Bottom) {
+                    assert_eq!(line.right(), tab.right(), "{context}");
+                } else {
+                    assert_eq!(line.bottom(), tab.bottom(), "{context}");
+                }
+
+                // Let go over nothing: the order is as it was.
+                let away = point(px(900.0), px(300.0));
+                carry(window, away);
+                let_go(window, away);
+                assert_eq!(order(&strip, window), ["one", "two", "three"], "{context}");
+            }
+
+            // And let go over a place, and back again.
+            grab(window, "tab-three");
+            let over = in_half(window, "tab-one", false);
+            carry(window, over);
+            let_go(window, over);
+            assert_eq!(order(&strip, window), ["three", "one", "two"], "{side:?}");
+            grab(window, "tab-three");
+            let over = in_half(window, "tab-two", true);
+            carry(window, over);
+            let_go(window, over);
+            assert_eq!(order(&strip, window), ["one", "two", "three"], "{side:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn a_press_that_hardly_moves_shows_the_workspace_and_carries_nothing(cx: &mut TestAppContext) {
+        let (strip, window) = bare(cx, &["c:/a/one", "c:/a/two"]);
+
+        let on = bounds(window, "tab-one").center();
+        window.simulate_mouse_move(on, None, Modifiers::default());
+        window.simulate_mouse_down(on, MouseButton::Left, Modifiers::default());
+        window.simulate_mouse_move(
+            on + point(px(1.0), px(0.0)),
+            MouseButton::Left,
+            Modifiers::default(),
+        );
+        assert!(!is_carried(window));
+        window.simulate_mouse_up(on, MouseButton::Left, Modifiers::default());
+
+        assert_eq!(shown_workspace(&strip, window), Workspace::Project(0));
+        assert_eq!(order(&strip, window), ["one", "two"]);
+    }
+
+    #[gpui::test]
+    fn a_tab_that_was_carried_is_kept_in_its_new_place(cx: &mut TestAppContext) {
+        let place = Place::new("carried");
+        let file = place.file();
+        let [a, b, c] = ["a", "b", "c"].map(|name| place.folder(name));
+        let (strip, window) = strip_keeping(cx, &file);
+        strip.update(window, |strip, cx| {
+            strip.open(vec![a.clone(), b.clone(), c.clone()], cx)
+        });
+
+        grab(window, "tab-a");
+        let over = in_half(window, "tab-c", true);
+        carry(window, over);
+        let_go(window, over);
+
+        assert_eq!(kept_projects::load(&file), kept(&[&b, &c, &a], Some(&c)));
     }
 }

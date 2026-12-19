@@ -12,25 +12,32 @@ devtools = ["dep:gpui-devtools"]
 
 [dependencies]
 cronus-commands.workspace = true
-gpui.workspace = true
-gpui-devtools = { workspace = true, optional = true }
-gpui-kit.workspace = true
-gpui_platform.workspace = true
-ron.workspace = true
-semver.workspace = true
-serde.workspace = true
-serde_json.workspace = true
-sys-locale.workspace = true
-tracing.workspace = true
-tracing-subscriber.workspace = true
-ureq.workspace = true
+gpui = "0.3.0"
+gpui-devtools = { version = "0.8.0", optional = true }
+gpui-kit = { version = "1.0.0", default-features = false, features = [
+    "gpui-pre",
+    "component",
+    "assets",
+] }
+gpui_platform = "0.3.0"
+ron = "0.12.3"
+semver = "1.0.28"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sys-locale = "0.3.2"
+tracing = "0.1.45"
+tracing-subscriber = "0.3.24"
+# The TLS of Windows and its certificate store: nothing to compile from C and nothing to keep fresh.
+ureq = { version = "3.6.0", default-features = false, features = [
+    "native-tls-no-default",
+] }
 
 [build-dependencies]
-embed-resource.workspace = true
-ron.workspace = true
+embed-resource = "3.0.12"
+ron = "0.12.3"
 
 [dev-dependencies]
-gpui = { workspace = true, features = ["test-support"] }
+gpui = { version = "0.3.0", features = ["test-support"] }
 
 [lints]
 workspace = true

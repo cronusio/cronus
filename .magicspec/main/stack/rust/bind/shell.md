@@ -8,7 +8,7 @@ Package `cronus-desktop` in `crates/cronus-desktop`, a program of the same name.
 
 ### shell.b1 — Workspace and package manifests
 
-`Cargo.toml` at the root holds the workspace, the one version and the lints:
+`Cargo.toml` at the root holds the workspace, the one version, the path of the crate of commands and the lints:
 
 ```toml
 [workspace]
@@ -23,10 +23,7 @@ repository = "https://github.com/cronusio/cronus"
 publish = false
 
 [workspace.dependencies]
-gpui = "0.3.0"
-gpui_platform = "0.3.0"
-tracing = "0.1.45"
-tracing-subscriber = "0.3.24"
+cronus-commands = { path = "crates/cronus-commands" }
 
 [workspace.lints.clippy]
 unwrap_used = "deny"
@@ -34,12 +31,13 @@ expect_used = "deny"
 panic = "deny"
 ```
 
-`crates/cronus-desktop/Cargo.toml` inherits the version, edition, licence, repository, `publish` and lints from the workspace and takes the four dependencies from it; its `dev-dependencies` add `gpui` with the feature `test-support`. `clippy.toml` at the root sets `allow-unwrap-in-tests`, `allow-expect-in-tests` and `allow-panic-in-tests` to `true`. `Cargo.lock` is tracked.
+`crates/cronus-desktop/Cargo.toml` inherits the version, edition, licence, repository, `publish` and lints from the workspace and takes the crate of commands from it. Every other library of the program, the build dependencies and the development ones included, is named in it with its version; `gpui-devtools` is optional, behind the feature `devtools`, and the development dependencies add `gpui` with the feature `test-support`. `clippy.toml` at the root sets `allow-unwrap-in-tests`, `allow-expect-in-tests` and `allow-panic-in-tests` to `true`. `Cargo.lock` is tracked.
 
 - Defines: —
 - Visibility: internal
 - Realizes: —
-- Accept: `cargo build` succeeds from a clean checkout and `cargo tree -d` shows no second version of `gpui` or `gpui_platform`
+- Accept: `cargo build` succeeds from a clean checkout and `cargo tree -d` shows no second version of `gpui` or `gpui_platform`; the locked versions are those that were locked before the libraries moved
+- Rev: 2 — C64
 
 ### shell.b2 — Logging
 
@@ -82,13 +80,13 @@ The shell gives `env!("CARGO_PKG_VERSION")` to the version panel and to the bar,
 
 ### shell.b6 — Title strip
 
-`TitleStrip` is a `RenderOnce` element as high as `theme::title_strip_height` says, with no background or line of its own. Its empty part is marked `window_control_area(WindowControlArea::Drag)`; the three buttons at the right are marked `WindowControlArea::Min`, `Max` and `Close`, so that Windows itself hit-tests them, snap layouts and the double click included. Their glyphs are the caption glyphs of the Windows icon font `Segoe Fluent Icons`, with `Segoe MDL2 Assets` where it is absent; the middle one shows restore while the window is maximised. Each has an accessible name and the role of a button.
+`TitleStrip` is a `RenderOnce` element as high as `theme::title_strip_height` says, with no background or line of its own. Its empty part is marked `window_control_area(WindowControlArea::Drag)`; the three buttons at the right are marked `WindowControlArea::Min`, `Max` and `Close`, so that Windows itself hit-tests them, snap layouts and the double click included. Their glyphs are the caption glyphs of the Windows icon font `Segoe Fluent Icons`, with `Segoe MDL2 Assets` where it is absent; the middle one shows restore while the window is maximised. Each has an accessible name and the role of a button. Before them stands the button of the settings: a square as wide as the strip is high, with the gear symbol `\u{e713}` of the same icon font, which dispatches the command `settings.open` as the entry of the menu does. It is a stop of the Tab key after the main menu, has the id `settings-button`, the role of a button, and its name and its tip are the title of that command in the language in use. It is not marked as a part that drags or acts for the window.
 
 - Defines: TitleStrip
 - Visibility: interface
 - Realizes: shell.8, shell.9
-- Accept: a `#[gpui::test]` finds the strip 32 pixels high with the logo and the three buttons at its left in squares of that side and three buttons 46 wide at its right end; the running window answers `WM_NCHITTEST` over each button and over the empty part with the matching system code
-- Rev: 3 — C21
+- Accept: a `#[gpui::test]` finds the strip 32 pixels high with the logo and the three buttons at its left in squares of that side and three buttons 46 wide at its right end, and the gear 32 wide, as high as the strip, left of them; pressing the gear by the pointer and by Enter on its focus opens the settings, and a second press changes nothing; the running window answers `WM_NCHITTEST` over each button and over the empty part with the matching system code, and over the gear with the client code
+- Rev: 4 — C63
 
 ### shell.b7 — Main menu
 

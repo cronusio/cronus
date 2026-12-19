@@ -540,14 +540,14 @@ mod tests {
 
     #[gpui::test]
     fn the_keyboard_reaches_the_search_and_then_the_features(cx: &mut TestAppContext) {
-        // The three stops of the title strip and the tabs come first, then the search and the
-        // features from the top.
+        // The four stops of the title strip, the gear among them, and the tabs come first, then
+        // the search and the features from the top.
         let window = window(cx);
-        tab_and_enter(window, 5);
+        tab_and_enter(window, 6);
         assert!(shown(window, "project-palette"));
 
         let window = self::window(cx);
-        tab_and_enter(window, 7);
+        tab_and_enter(window, 8);
         assert!(shown(window, "heading-feature-Chat"));
         assert!(!shown(window, "project-palette"));
     }
@@ -750,9 +750,9 @@ mod tests {
         let state = |window: &mut VisualTestContext| {
             shell.read_with(window, |shell, cx| shell.run_state(cx))
         };
-        // Four stops, the search, four features, then settings, help, run and stop; the last
+        // Five stops, the search, four features, then settings, help, run and stop; the last
         // is passed over while there is nothing to stop.
-        tab_and_enter(window, 12);
+        tab_and_enter(window, 13);
         assert_eq!(state(window), RunState::Running);
         tab_and_enter(window, 1);
         assert_eq!(state(window), RunState::Stopped);

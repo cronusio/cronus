@@ -511,6 +511,35 @@
 - Revises: workspaces — the settings of a project; palette — opening and closing
 - Closes: —
 
+## M54 — A gear on the title strip
+
+- Priority: must
+- Works after it: a gear button stands at the right end of the title strip before minimise, and pressing it opens the settings of the application
+- Observed by: the check of shell passes; then the program is started and pictures show the strip with the gear and the settings it opened
+- Needs: M1
+- Observed after: M53
+- Revises: shell — the title strip
+- Closes: —
+
+## M55 — The libraries of the desktop program in its own manifest
+
+- Priority: must
+- Works after it: the manifest at the root holds the workspace alone, and the manifest of the desktop program names the libraries it uses
+- Observed by: the check of shell passes; then the program is built and started and shows what it showed, and the locked versions are the same
+- Needs: M1
+- Observed after: M54
+- Revises: shell — the manifests
+- Closes: —
+
+## M56 — Moving a tab
+
+- Priority: must
+- Works after it: the person drags a tab of a project over another and the order of the tabs changes, with the home tab staying first, and the order is there after a restart
+- Observed by: the check of workspaces on moving a tab passes; then the program is started and pictures show a tab being carried and the order after it
+- Needs: M23
+- Extends: workspaces — moving a tab
+- Closes: —
+
 ## Backlog
 
 - The features behind the entries of the side panel: Dashboard, Chat, which holds the sessions, Kanban and Schedule, as plugins that come with Cronus. Plugins are installed, removed, switched off and updated on a page of the global settings; the settings of a project can only switch them off and update them. The model of a plugin is not thought out yet; the way the harness the person named does it is looked at then — must — after the look of the panel is approved
@@ -518,7 +547,8 @@
 - Sub-levels under a feature in the side panel, such as the sessions under Chat, one system for all such cases — must — decided with the user when Chat is built
 - A sign on a tab for a project that waits for the person, and signs that tell the truth about work that really runs — must — waits for work that Cronus can run; the signs of running and paused are drawn already and follow the buttons of the foot
 - Back and forward through the visited tabs (shell.11) — must — waits for the reaction of the user to the strip
-- Moving a tab by dragging it, adding a project by dropping its folder on the strip, closing a tab by the middle button, the menu of a tab by the right button — should — wait for the same
+- Adding a project by dropping its folder on the strip, closing a tab by the middle button, the menu of a tab by the right button — should — wait for the same
+- Moving the entries of the side panel by dragging them, with the entries that come with Cronus pinned each to its own place, which the person cannot move away — must — asked for by the user on 2026-12-19; follows the moving of tabs, and waits for its reaction
 - Adding, listing and closing projects from the command line — must — waits for the command-line program and for M23, which keeps the projects where both can read them
 - Theme, colour scheme and language as commands with a value to choose — must — waits for the palette, the first place where a value is chosen
 - The command-line program that reads the same list — must — waits for commands with values, the first that do something without the window

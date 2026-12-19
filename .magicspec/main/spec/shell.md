@@ -64,10 +64,10 @@ Every control of the title strip and the version in the status bar has a name th
 
 ### shell.9 — Title strip
 
-A strip runs along the whole top edge of the window in the ground colour, with no line under it in the main view (design.5). At its left end, in this order: the logo, the button of the main menu, back and forward. At its right end: minimise, maximise or restore, and close. The three act as the buttons of the operating system do, the arrangements it offers on its own maximise button included. Dragging an empty part of the strip moves the window; a double click on it maximises or restores. A button under the pointer is marked, close in the danger colour. The logo is the mark of the previous generation, a light letter C on a dark square.
+A strip runs along the whole top edge of the window in the ground colour, with no line under it in the main view (design.5). At its left end, in this order: the logo, the button of the main menu, back and forward. At its right end: the button of the settings, drawn as a gear, then minimise, maximise or restore, and close. Pressing the gear opens the settings of the application as the entry `Settings` of the main menu does (shell.10), and with them open it changes nothing. The three window buttons act as the buttons of the operating system do, the arrangements it offers on its own maximise button included. Dragging an empty part of the strip moves the window; a double click on it maximises or restores. A button under the pointer is marked, close in the danger colour. The logo is the mark of the previous generation, a light letter C on a dark square.
 
-- Accept: each of the three buttons does what its name says; dragging an empty part moves the window and a double click there maximises it and restores it; a press on a control of the strip does not move the window
-- Rev: 3 — C15
+- Accept: each of the three buttons does what its name says; pressing the gear opens the settings and pressing it again with them open changes nothing; dragging an empty part moves the window and a double click there maximises it and restores it; a press on a control of the strip does not move the window
+- Rev: 4 — C63
 - Assumption: the old mark serves until a new one is made — if wrong: only the picture of the logo changes
 
 ### shell.10 — Main menu

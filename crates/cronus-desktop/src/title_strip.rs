@@ -4,13 +4,15 @@
 //! the window, so they behave as the system's own do, snapping included.
 
 use gpui::{
-    App, Entity, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
-    Role, StatefulInteractiveElement as _, Styled as _, Window, WindowControlArea, div, px,
+    App, Entity, FocusHandle, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
+    RenderOnce, Role, StatefulInteractiveElement as _, Styled as _, Window, WindowControlArea, div,
+    px,
 };
 
+use crate::commands::{Run, SETTINGS_OPEN};
 use crate::icons::icon;
 use crate::kit::tip;
-use crate::language::{Text, text};
+use crate::language::{Text, text, title};
 use crate::main_menu::MainMenu;
 use crate::theme;
 
@@ -141,15 +143,46 @@ fn history_button(
         .child(icon(glyph, theme::STRIP_GLYPH, cx))
 }
 
+/// The button of the settings, a gear: pressing it asks for the command that opens them, as the
+/// entry of the main menu does.
+fn settings_button(focus: &FocusHandle, cx: &App) -> impl IntoElement {
+    let palette = theme::palette(cx);
+    let hover = palette.hover;
+    let name = title(cx, SETTINGS_OPEN.title);
+
+    div()
+        .id("settings-button")
+        .debug_selector(|| "settings-button".into())
+        .track_focus(focus)
+        .role(Role::Button)
+        .aria_label(name)
+        .tooltip(tip(name, None))
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .w(px(theme::title_strip_height(cx)))
+        .h_full()
+        .text_color(palette.text_primary)
+        .hover(move |style| style.bg(hover))
+        .focus_visible(move |style| style.bg(hover))
+        .on_click(|_, window, cx| {
+            window.dispatch_action(Box::new(Run::new(SETTINGS_OPEN.name)), cx);
+        })
+        .child(icon("\u{e713}", theme::STRIP_GLYPH, cx))
+}
+
 /// The strip along the top edge of the window, the same in every state of it.
 #[derive(IntoElement)]
 pub(crate) struct TitleStrip {
     menu: Entity<MainMenu>,
+    settings: FocusHandle,
 }
 
 impl TitleStrip {
-    pub(crate) fn new(menu: Entity<MainMenu>) -> Self {
-        Self { menu }
+    /// `settings` is the focus of the button of the settings, which the window keeps.
+    pub(crate) fn new(menu: Entity<MainMenu>, settings: FocusHandle) -> Self {
+        Self { menu, settings }
     }
 }
 
@@ -178,6 +211,7 @@ impl RenderOnce for TitleStrip {
                     .h_full()
                     .window_control_area(WindowControlArea::Drag),
             )
+            .child(settings_button(&self.settings, cx))
             .child(WindowButton::Minimize.element(cx))
             .child(middle.element(cx))
             .child(WindowButton::Close.element(cx))
@@ -186,15 +220,31 @@ impl RenderOnce for TitleStrip {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{Bounds, TestAppContext, point, px, size};
+    use gpui::{
+        Bounds, KeyUpEvent, Keystroke, Modifiers, TestAppContext, VisualTestContext, point, px,
+        size,
+    };
 
+    use crate::commands;
     use crate::shell::Shell;
+
+    fn window(cx: &mut TestAppContext) -> &mut VisualTestContext {
+        cx.update(|cx| {
+            crate::kit::init(cx);
+            commands::start(cx);
+        });
+        let (_, window) = cx.add_window_view(|window, cx| Shell::new("0.1.0", window, cx));
+        window.simulate_resize(size(px(640.0), px(400.0)));
+        window
+    }
+
+    fn shown(window: &mut VisualTestContext, part: &'static str) -> bool {
+        window.debug_bounds(part).is_some()
+    }
 
     #[gpui::test]
     fn the_strip_holds_its_parts_in_order_and_the_rest_drags(cx: &mut TestAppContext) {
-        cx.update(crate::kit::init);
-        let (_, window) = cx.add_window_view(|window, cx| Shell::new("0.1.0", window, cx));
-        window.simulate_resize(size(px(640.0), px(400.0)));
+        let window = window(cx);
 
         let at = |left: f32, width: f32| {
             Some(Bounds::new(
@@ -209,9 +259,45 @@ mod tests {
         assert_eq!(window.debug_bounds("menu-button"), at(32.0, 32.0));
         assert_eq!(window.debug_bounds("Back"), at(64.0, 32.0));
         assert_eq!(window.debug_bounds("Forward"), at(96.0, 32.0));
-        assert_eq!(window.debug_bounds("title-drag"), at(128.0, 374.0));
+        assert_eq!(window.debug_bounds("title-drag"), at(128.0, 342.0));
+        // The gear stands before the three buttons of the window and is as square as the places
+        // at the left.
+        assert_eq!(window.debug_bounds("settings-button"), at(470.0, 32.0));
         assert_eq!(window.debug_bounds("Minimize"), at(502.0, 46.0));
         assert_eq!(window.debug_bounds("Maximize"), at(548.0, 46.0));
         assert_eq!(window.debug_bounds("Close"), at(594.0, 46.0));
+    }
+
+    #[gpui::test]
+    fn the_gear_opens_the_settings_and_pressing_it_again_changes_nothing(cx: &mut TestAppContext) {
+        let window = window(cx);
+        assert!(!shown(window, "settings-page"));
+
+        let gear = window.debug_bounds("settings-button").unwrap().center();
+        window.simulate_click(gear, Modifiers::default());
+        assert!(shown(window, "settings-page"));
+
+        window.simulate_click(gear, Modifiers::default());
+        assert!(shown(window, "settings-page"));
+        // The strip stays in sight over the settings, the gear with it.
+        assert!(shown(window, "settings-button"));
+    }
+
+    #[gpui::test]
+    fn the_gear_is_reached_by_the_tab_key_after_the_menu_and_opens_the_settings(
+        cx: &mut TestAppContext,
+    ) {
+        let window = window(cx);
+
+        // The first stop is the button of the menu, the second the gear.
+        window.simulate_keystrokes("tab tab");
+        window.simulate_keystrokes("enter");
+        // A focused button is pressed when the key comes back up.
+        window.simulate_event(KeyUpEvent {
+            keystroke: Keystroke::parse("enter").unwrap(),
+        });
+
+        assert!(shown(window, "settings-page"));
+        assert!(!shown(window, "menu-panel"));
     }
 }

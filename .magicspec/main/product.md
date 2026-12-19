@@ -26,6 +26,7 @@ This version holds the first visible part of the base: the main window with its 
 - P23 In (should): give a project a picture of one's own → workspaces (rev 1, C32)
 - P24 In (should): see the mark of Cronus on its button in the taskbar, in the list of windows and on its file → shell (rev 1, C42)
 - P25 In (must): see which project one is in, in a side panel that later leads to its features, search in it and see what it will lead to; the home workspace is a project of the system and has the same panel → workspaces (rev 3, C47)
+- P26 In (must): put the tabs of the projects in the order one likes by dragging them, the home tab staying first → workspaces (rev 1, C65)
 
 ## Glossary
 

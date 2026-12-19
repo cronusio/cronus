@@ -125,3 +125,13 @@ The picture is read and made small once, when it is chosen, and the copy is stor
 - Realizes: workspaces.16, palette.1
 - Accept: `#[gpui::test]`s open the settings from the foot, from the menu of a tab that is not shown and from the home workspace, measure the two panels and the page, close them by the button and by Escape, and drag the edge of each panel stepwise to see that the other stays, put the panel of the project at each side and find the panel of the settings at the left, open the search by its button and by the command, and find the section in it; unit tests find the section by its name in either language; pictures of the real window show the page at both sides
 - Rev: 3 — C62
+
+### workspaces.b17 — Moving a tab
+
+`Workspaces::move_project(from, to)` takes the project at `from` out of the list and puts it at `to`, with its slot, and the shown workspace follows the project it was; an index that is not there, or the same two, change nothing. `TabStrip::move_project` makes the move through its one funnel for changes, so the kept projects are written. `kit::Tabs` takes `moved`, called with the two places. In `kit/tabs.rs` each tab of a project is a source with `on_drag` of a `DraggedTab` that holds its place, drawn while carried by the view `DragGhost`, centred across the pointer and set off the strip towards the content; and holds two zones laid over its halves, one at each end, that take `on_drop` and show the line through `drag_over`: a border of the accent colour along their outer side, with the roundings of the tab at its corners, and none where the place the zone stands for is the carried tab's own or the one just after it. The place a zone stands for is the place of its tab, or the one after it; the place a project takes is that place less one when it lies after the carried one. The pinned tab has neither.
+
+- Defines: DraggedTab, DragGhost
+- Visibility: internal
+- Realizes: workspaces.17
+- Accept: `#[gpui::test]`s carry a tab with the pointer stepwise over the halves of another and find the line, let go and read the order and the shown workspace, let go over the home tab, a button and nothing, carry at each place of the strip and press a tab without a move; unit tests move projects in the list and find the slots, the marks of folders not found and the shown workspace with them; a picture of the real window shows a tab being carried
+- Rev: 1 — C65

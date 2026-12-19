@@ -58,11 +58,54 @@ pub(crate) struct Workspaces {
     slots: Vec<Slot>,
     home: Slot,
     shown: Workspace,
+    /// The folders of open projects that were looked for and not found.
+    missing: Vec<PathBuf>,
 }
 
 impl Workspaces {
+    /// The workspaces that were kept: the folders in their order, and the one of them that was
+    /// shown, or the home workspace when none is or it is no longer among them.
+    pub(crate) fn restore(folders: Vec<PathBuf>, shown: Option<&Path>) -> Self {
+        let mut workspaces = Self::default();
+        for folder in folders {
+            workspaces.open(folder);
+        }
+        let at = shown.and_then(|shown| {
+            workspaces
+                .projects
+                .iter()
+                .position(|folder| folder == shown)
+        });
+        workspaces.shown = at.map_or(Workspace::Home, Workspace::Project);
+        workspaces
+    }
+
     pub(crate) fn projects(&self) -> &[PathBuf] {
         &self.projects
+    }
+
+    /// The folder of the shown project; the home workspace has none.
+    pub(crate) fn shown_folder(&self) -> Option<&Path> {
+        match self.shown {
+            Workspace::Home => None,
+            Workspace::Project(at) => self.projects.get(at).map(PathBuf::as_path),
+        }
+    }
+
+    /// Says which of the folders of the open projects are not there. Those that are not open are
+    /// of no interest, and what was said before is replaced.
+    pub(crate) fn set_missing(&mut self, folders: Vec<PathBuf>) {
+        self.missing = folders
+            .into_iter()
+            .filter(|folder| self.projects.contains(folder))
+            .collect();
+    }
+
+    /// Whether the folder of the project at `at` was looked for and not found.
+    pub(crate) fn is_missing(&self, at: usize) -> bool {
+        self.projects
+            .get(at)
+            .is_some_and(|folder| self.missing.contains(folder))
     }
 
     pub(crate) fn shown(&self) -> Workspace {
@@ -137,8 +180,9 @@ impl Workspaces {
         if at >= self.projects.len() {
             return;
         }
-        self.projects.remove(at);
+        let closed = self.projects.remove(at);
         self.slots.remove(at);
+        self.missing.retain(|folder| *folder != closed);
         if let Workspace::Project(shown) = self.shown {
             let left = if shown > at { shown - 1 } else { shown };
             self.shown = match self.projects.len().checked_sub(1) {
@@ -146,6 +190,32 @@ impl Workspaces {
                 None => Workspace::Home,
             };
         }
+    }
+
+    /// Puts the project at `from` where `to` stands among the others, the ones between moving over
+    /// by one. What the project is doing and which of its pages are open go with it, and the shown
+    /// workspace stays the one it was. A place that is not there, or the same place, changes
+    /// nothing. Says whether the order changed.
+    pub(crate) fn move_project(&mut self, from: usize, to: usize) -> bool {
+        if from == to || from >= self.projects.len() || to >= self.projects.len() {
+            return false;
+        }
+        let project = self.projects.remove(from);
+        self.projects.insert(to, project);
+        let slot = self.slots.remove(from);
+        self.slots.insert(to, slot);
+        if let Workspace::Project(shown) = self.shown {
+            self.shown = Workspace::Project(if shown == from {
+                to
+            } else if from < shown && shown <= to {
+                shown - 1
+            } else if to <= shown && shown < from {
+                shown + 1
+            } else {
+                shown
+            });
+        }
+        true
     }
 
     /// What the project at `at` is called: the name of its folder and, when another open project
@@ -178,7 +248,7 @@ fn folder_name(folder: &Path) -> String {
 
 #[cfg(test)]
 mod tests {
-    use std::path::PathBuf;
+    use std::path::{Path, PathBuf};
 
     use super::{RunState, Workspace, Workspaces};
 
@@ -318,6 +388,149 @@ mod tests {
         // A folder opened again starts with them shut.
         workspaces.open(PathBuf::from("c:/a"));
         assert!(!workspaces.settings_open(Workspace::Project(1)));
+    }
+
+    fn folders(names: &[&str]) -> Vec<PathBuf> {
+        names.iter().map(PathBuf::from).collect()
+    }
+
+    #[test]
+    fn what_was_kept_comes_back_in_its_order_with_the_shown_one_shown() {
+        let workspaces = Workspaces::restore(
+            folders(&["c:/a", "c:/b", "c:/a", "c:/c"]),
+            Some(Path::new("c:/b")),
+        );
+
+        // A folder named twice is one project.
+        assert_eq!(workspaces.projects(), folders(&["c:/a", "c:/b", "c:/c"]));
+        assert_eq!(workspaces.shown(), Workspace::Project(1));
+        assert_eq!(workspaces.shown_folder(), Some(Path::new("c:/b")));
+    }
+
+    #[test]
+    fn the_home_workspace_is_shown_when_no_shown_folder_was_kept_or_it_is_not_there() {
+        let nothing = Workspaces::restore(folders(&["c:/a", "c:/b"]), None);
+        let gone = Workspaces::restore(folders(&["c:/a", "c:/b"]), Some(Path::new("c:/z")));
+        let empty = Workspaces::restore(Vec::new(), Some(Path::new("c:/a")));
+
+        for workspaces in [nothing, gone, empty] {
+            assert_eq!(workspaces.shown(), Workspace::Home);
+            assert_eq!(workspaces.shown_folder(), None);
+        }
+    }
+
+    #[test]
+    fn a_project_that_was_not_found_is_told_apart_and_goes_with_its_tab() {
+        let mut workspaces = open(&["c:/a", "c:/b", "c:/c"]);
+        // A folder that is not open is of no interest.
+        workspaces.set_missing(folders(&["c:/b", "c:/z"]));
+
+        assert!(!workspaces.is_missing(0));
+        assert!(workspaces.is_missing(1));
+        assert!(!workspaces.is_missing(2));
+        assert!(!workspaces.is_missing(9));
+
+        // A tab before it goes, and the mark stays with the folder, not with the place.
+        workspaces.close(0);
+        assert!(workspaces.is_missing(0));
+        assert!(!workspaces.is_missing(1));
+
+        // Closed, the folder is no longer looked for; opened again it is not marked until it is
+        // looked for again.
+        workspaces.close(0);
+        workspaces.open(PathBuf::from("c:/b"));
+        assert!(!workspaces.is_missing(1));
+
+        // What was said before is replaced.
+        workspaces.set_missing(folders(&["c:/c"]));
+        workspaces.set_missing(Vec::new());
+        assert!(!workspaces.is_missing(0));
+    }
+
+    fn order(workspaces: &Workspaces) -> Vec<String> {
+        (0..workspaces.projects().len())
+            .map(|at| workspaces.name(at))
+            .collect()
+    }
+
+    #[test]
+    fn a_project_is_put_in_another_place_and_the_ones_between_move_over() {
+        let mut workspaces = open(&["c:/a", "c:/b", "c:/c", "c:/d"]);
+
+        assert!(workspaces.move_project(0, 2));
+        assert_eq!(order(&workspaces), ["b", "c", "a", "d"]);
+        assert!(workspaces.move_project(3, 0));
+        assert_eq!(order(&workspaces), ["d", "b", "c", "a"]);
+        // A step to the neighbour is a swap.
+        assert!(workspaces.move_project(1, 2));
+        assert_eq!(order(&workspaces), ["d", "c", "b", "a"]);
+    }
+
+    #[test]
+    fn a_place_that_is_not_there_or_is_the_same_changes_nothing() {
+        let mut workspaces = open(&["c:/a", "c:/b", "c:/c"]);
+        workspaces.show(Workspace::Project(1));
+
+        for (from, to) in [(1, 1), (0, 3), (3, 0), (9, 9), (0, usize::MAX)] {
+            assert!(!workspaces.move_project(from, to), "{from} to {to}");
+        }
+
+        assert_eq!(order(&workspaces), ["a", "b", "c"]);
+        assert_eq!(workspaces.shown(), Workspace::Project(1));
+        assert!(!Workspaces::default().move_project(0, 0));
+    }
+
+    #[test]
+    fn the_shown_workspace_stays_the_same_whichever_tab_is_moved() {
+        let moved = |shown: Workspace, from: usize, to: usize| {
+            let mut workspaces = open(&["c:/a", "c:/b", "c:/c", "c:/d"]);
+            workspaces.show(shown);
+            let before = workspaces.shown_folder().map(PathBuf::from);
+            workspaces.move_project(from, to);
+            (
+                before,
+                workspaces.shown_folder().map(PathBuf::from),
+                workspaces.shown(),
+            )
+        };
+
+        // Every shown project against every move: it is still the one that was shown.
+        for shown in 0..4 {
+            for from in 0..4 {
+                for to in 0..4 {
+                    let (before, after, _) = moved(Workspace::Project(shown), from, to);
+                    assert_eq!(before, after, "shown {shown}, {from} to {to}");
+                }
+            }
+        }
+        // The home workspace stays shown and is not one of the places.
+        let (before, after, shown) = moved(Workspace::Home, 0, 3);
+        assert_eq!((before, after, shown), (None, None, Workspace::Home));
+    }
+
+    #[test]
+    fn what_a_project_is_doing_and_has_open_goes_with_it() {
+        let mut workspaces = open(&["c:/a", "c:/b", "c:/c"]);
+        workspaces.set_run_state(Workspace::Project(0), RunState::Running);
+        workspaces.set_run_state(Workspace::Project(1), RunState::Paused);
+        workspaces.set_settings_open(Workspace::Project(0), true);
+        workspaces.set_missing(folders(&["c:/a"]));
+        workspaces.set_run_state(Workspace::Home, RunState::Running);
+
+        workspaces.move_project(0, 2);
+
+        assert_eq!(order(&workspaces), ["b", "c", "a"]);
+        let states = [0, 1, 2].map(|at| workspaces.run_state(Workspace::Project(at)));
+        assert_eq!(
+            states,
+            [RunState::Paused, RunState::Stopped, RunState::Running]
+        );
+        assert!(workspaces.settings_open(Workspace::Project(2)));
+        assert!(!workspaces.settings_open(Workspace::Project(0)));
+        // The mark of a folder that is not found is the folder's, not the place's.
+        assert!(workspaces.is_missing(2));
+        assert!(!workspaces.is_missing(0) && !workspaces.is_missing(1));
+        assert_eq!(workspaces.run_state(Workspace::Home), RunState::Running);
     }
 
     #[test]

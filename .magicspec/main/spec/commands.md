@@ -36,7 +36,6 @@ A command declares the farthest that it changes: `nothing`, it only tells; `view
 
 - Accept: `settings.open`, `settings.search`, `project.search`, `palette.open` and `window.toggle-full-screen` are declared `view`, `project.add` `kept` and `app.exit` `final`, all seven reach the `device`
 - Rev: 5 — C39
-- Was (rev 4): there were five commands
 
 ### commands.5 — Joining the list
 

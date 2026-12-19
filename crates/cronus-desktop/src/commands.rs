@@ -85,7 +85,7 @@ pub(crate) const PROJECT_ADD: Declaration = Declaration {
         russian: "Добавить проект...",
     },
     words: &["open", "folder", "new", "открыть", "папка", "новый"],
-    change: Change::View,
+    change: Change::Kept,
     reach: Reach::Device,
     keys: Some("ctrl-o"),
 };
@@ -239,7 +239,7 @@ mod tests {
             ("settings.open", Change::View, "Ctrl+,"),
             ("settings.search", Change::View, "Ctrl+F"),
             ("project.search", Change::View, "Ctrl+Shift+J"),
-            ("project.add", Change::View, "Ctrl+O"),
+            ("project.add", Change::Kept, "Ctrl+O"),
             ("app.exit", Change::Final, "Ctrl+Q"),
             ("palette.open", Change::View, "Ctrl+Shift+P"),
             ("window.toggle-full-screen", Change::View, "F11"),

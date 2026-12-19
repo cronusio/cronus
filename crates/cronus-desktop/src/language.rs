@@ -290,6 +290,7 @@ texts! {
     AllProjects => "All projects", "Все проекты";
     ThemesAbout => "Each theme has a dark and a light variant.", "У каждой темы есть тёмный и светлый вариант.";
     ShowInFolder => "Show in folder", "Показать в папке";
+    FolderNotFound => "Folder not found", "Папка не найдена";
     Language => "Language", "Язык";
     InterfaceLanguage => "Interface language", "Язык интерфейса";
     SystemFollows => "System follows the language of Windows.", "«Системный» — как в Windows.";

@@ -9,6 +9,7 @@ mod features;
 mod fonts;
 mod icons;
 mod interface;
+mod kept_projects;
 mod kit;
 mod language;
 mod logging;

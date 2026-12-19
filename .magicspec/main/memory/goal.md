@@ -2,11 +2,11 @@
 
 <!-- Written by update-state only; this section is absent when no goal is recorded. -->
 
-- **Goal:** M1 is done
-- **Target phase:** 1
-- **Without progress:** 3
+- **Goal:** A tab of a project is moved among the tabs of the projects by dragging it; the home tab stays first and cannot be moved
+- **Target phase:** 56
+- **Without progress:** 0
 - **Tasks done:** 4
-- **Iterations:** 4
-- **Phases done:** 0
-- **Started:** 2026-12-16T15:36:44+02:00
-- [open] M1 is done — memory/state.md holds its Done line for M1
+- **Iterations:** 3
+- **Phases done:** 2
+- **Started:** 2026-12-19T14:35:00+02:00
+- [met] M56 is done — memory/state.md holds its Done line for M56

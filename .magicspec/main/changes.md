@@ -334,7 +334,7 @@
 
 - Source: follows from the request of C29: the tabs are the projects the person works on
 - Kind: addition
-- Status: placed
+- Status: built
 - Affects: P22, workspaces.9, workspaces.b6, commands.4
 - Changes: P22 — new; workspaces.9 and workspaces.b6 — new, what is kept and what a missing folder does; commands.4 — `project.add` changes something that stays
 - Built by: M23
@@ -719,3 +719,41 @@
 - Why: the page is the twin of the settings of the application, which have a search; the person inside it looks for a setting and not for what the project holds
 - Layer: neutral
 - Assumption: no combination of keys yet, for `Ctrl+F` answers for the settings of the application wherever the window is — if wrong: the nearest settings page takes it when the keys can depend on what the window shows
+
+## C63 — A gear on the title strip opens the settings
+
+- Source: request of the user, 2026-12-19: a gear button at the right end of the title strip, before minimise, maximise and close, for quick access to the settings of the application; the gear is the one the application already draws
+- Kind: revision
+- Status: built
+- Affects: shell.9, shell.b6
+- Changes: shell.9 — the gear stands at the right end before the three buttons and opens the settings; shell.b6 — the same, with its place among the stops of the Tab key
+- Built by: M54
+- Evidence: a test finds the gear between the empty part of the strip and minimise, as high as the strip and as wide as the strip is high, and opens the settings by pressing it with the pointer and with the keyboard; a picture of the real window shows the strip with the gear and the settings it opened
+- Why: the settings of the application are one press away from every state of the window, with no menu between
+- Layer: neutral
+
+## C64 — The libraries of the desktop program stand in its own manifest
+
+- Source: request of the user, 2026-12-19: the dependencies needed to make the desktop version move from the manifest at the root into the manifest of the desktop crate, which is more logical
+- Kind: revision
+- Status: built
+- Affects: shell.b1
+- Changes: shell.b1 — the root holds the workspace, the one version, the lints and the path of the crate of commands; every other library is named, with its version, in the manifest of the desktop crate
+- Built by: M55
+- Evidence: `cargo build` from a clean checkout and `cargo tree -d` show what they showed before, and the locked versions did not change
+- Why: the desktop program is the only one that uses them; a crate that serves programs without a window takes what it needs itself, and the root stays short
+- Layer: neutral
+- Assumption: a library that a second crate comes to need returns to the table of the workspace then, so that its version stays in one place — if wrong: each crate names its own
+
+## C65 — A tab of a project is moved by dragging it
+
+- Source: request of the user, 2026-12-19: drag the tabs to change their order on the strip of the tabs of the projects, the home tab staying where it is
+- Kind: addition
+- Status: built
+- Affects: P26, workspaces.17, workspaces.b17
+- Changes: P26 — new; workspaces.17 — new; workspaces.b17 — new
+- Built by: M56
+- Evidence: tests carry a tab over the halves of another stepwise at each place of the strip and read the order, the line and the shown workspace; the home tab is not taken and nothing is put before it; a press that does not move still shows the workspace; a picture of the real window shows a tab being carried
+- Why: the order in which projects were opened is seldom the order in which the person wants them; the person puts the ones they work on side by side
+- Layer: neutral
+- Assumption: the row does not scroll by itself while a tab is carried, and the keyboard has no way to move a tab yet — if wrong: both are added
