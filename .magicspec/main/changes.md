@@ -345,11 +345,12 @@
 
 - Source: request of the user, 2026-12-17: the picture of a project is the default one, or the person gives it a picture or an icon
 - Kind: addition
-- Status: placed
-- Affects: P23, workspaces.10, workspaces.b7
-- Changes: P23 — new; workspaces.10 and workspaces.b7 — new, choosing a picture, keeping a copy of it and taking it back
+- Status: built
+- Affects: P23, workspaces.9, workspaces.10, workspaces.b6, workspaces.b7
+- Changes: P23 — new; workspaces.10 and workspaces.b7 — new, choosing a picture, keeping a copy of it and taking it back; workspaces.9 and workspaces.b6 — what is kept holds the pictures of the projects
 - Built by: M24
-- Evidence: workspaces.3 gives every project the first letter of its name
+- Evidence: tests give a picture by the menu of a tab with the dialog answered, find it on that tab and in the head of the panel of that project and no other, read the small copy and its proportions, replace it, take it back and find the copy gone, refuse a text file named as a picture and a picture over the limits with a message and nothing changed, find it after a restart and after a closed project is opened again, and find the sign of a running project in its place; unit tests over temporary folders read each format, refuse what is not a picture and keep the pairs of folders and names in the file, leaving out a name that leads out of the folder of the copies; each test fails when its part is taken out; pictures of the real window show a picture on the tab and in the head of the panel and the menu with both entries, and the picture taken back; the dialog of the system opens from the entry, and the answering of it was not driven by a script
+- Assumption: the picture is shown on the tab and in the head of the panel, and the list of all the tabs shows names only — if wrong: it joins the list
 - Why: a picture is found faster than a name
 
 ## C33 — The tabs are those of the component library, with a menu
@@ -757,3 +758,29 @@
 - Why: the order in which projects were opened is seldom the order in which the person wants them; the person puts the ones they work on side by side
 - Layer: neutral
 - Assumption: the row does not scroll by itself while a tab is carried, and the keyboard has no way to move a tab yet — if wrong: both are added
+
+## C66 — A button stays shaded while what it opened is open, and the gears close what they opened
+
+- Source: request of the user, 2026-12-19: the gear that opens the settings, of the application and of a project, stays in the active state while they are open (grey as under the pointer) and when it is pressed again the settings close; the same for the version in the status bar and for the three dots of the main menu, which stay grey while their menu is open
+- Kind: revision
+- Status: built
+- Affects: design.11, shell.9, shell.10, shell.12, workspaces.14, workspaces.16, shell.b6, shell.b7, shell.b9, workspaces.b10
+- Changes: design.11 — a button that opens something keeps the shade of the pointer while it is open; shell.9 — the gear is shaded while the settings are open and a second press closes them, where it changed nothing; shell.10 — the button is shaded while the list is open; shell.12 — the version is shaded while the panel is open; workspaces.14 — the gear of the project is shaded while the settings of the project are open; workspaces.16 — a second press on the gear of the foot closes them; shell.b6, shell.b7, shell.b9, workspaces.b10 — the same in the binding
+- Built by: M57
+- Evidence: tests move the pointer away after each opening and find the shade on the button while what it opened is open and not before or after it; the gears open on a press, close on the next and open again; each test fails when the shade is taken off its button; pictures of the real window show each of the four buttons at rest, open and closed again
+- Why: a button that stays marked while its menu, panel or page is open tells where the person is and what a next press does
+- Layer: neutral
+- Assumption: the shade is the one of the pointer (8 %), as the person asked, while the dots of a tab and the list of the tabs, buttons of the library, keep the shade of the chosen (12 %) that the library gives them — if wrong: the chosen shade for all
+
+## C67 — The picture of a project is given in the settings of the project, not in the menu of its tab
+
+- Source: request of the user, 2026-12-20: the pictures of projects work, but the menu of a project is not the place for them; the picture, like the name of the project on its tab, belongs in the settings of the project; and, where there is no other way, a picture may be drawn from the folder or the git repository of the project
+- Kind: revision
+- Status: built
+- Affects: workspaces.10, workspaces.16, workspaces.b7, workspaces.b12
+- Changes: workspaces.10 — the picture is chosen and taken back on the page `General` of the settings of the project, and the menu of a tab has no entry for it; workspaces.16 — that page holds the card of the picture for a project; workspaces.b7 and workspaces.b12 — the same in the binding
+- Built by: M58
+- Evidence: tests find no entry for a picture in the menu of a tab; press `Choose picture...` on the page with the dialog answered and find the picture on the tab, in the head of the panel and on the card, press `Remove picture`, which stands only while there is a picture, and find the folder, the letters and the copy gone; the home workspace offers no picture; each test fails when the button does nothing or `Remove picture` stands without a picture; pictures of the real window show the menu without the entries, the page with the card and the page after the picture is taken back; the dialog of the system opens from the button, and the answering of it was not driven by a script
+- Why: the menu of a tab is for what is done with a tab; what the project looks like is a setting of the project
+- Layer: neutral
+- Assumption: the rest of the request, the name of the project on its tab alone and a picture taken from the folder or from the git repository, is done in later steps, each shown first — if wrong: the order changes

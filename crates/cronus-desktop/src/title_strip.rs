@@ -6,7 +6,7 @@
 use gpui::{
     App, Entity, FocusHandle, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
     RenderOnce, Role, StatefulInteractiveElement as _, Styled as _, Window, WindowControlArea, div,
-    px,
+    prelude::FluentBuilder as _, px,
 };
 
 use crate::commands::{Run, SETTINGS_OPEN};
@@ -14,6 +14,7 @@ use crate::icons::icon;
 use crate::kit::tip;
 use crate::language::{Text, text, title};
 use crate::main_menu::MainMenu;
+use crate::settings_page::CloseSettings;
 use crate::theme;
 
 #[derive(Clone, Copy)]
@@ -144,8 +145,9 @@ fn history_button(
 }
 
 /// The button of the settings, a gear: pressing it asks for the command that opens them, as the
-/// entry of the main menu does.
-fn settings_button(focus: &FocusHandle, cx: &App) -> impl IntoElement {
+/// entry of the main menu does, and with them open it is shaded as under the pointer and pressing
+/// it takes them away.
+fn settings_button(focus: &FocusHandle, open: bool, cx: &App) -> impl IntoElement {
     let palette = theme::palette(cx);
     let hover = palette.hover;
     let name = title(cx, SETTINGS_OPEN.title);
@@ -164,10 +166,16 @@ fn settings_button(focus: &FocusHandle, cx: &App) -> impl IntoElement {
         .w(px(theme::title_strip_height(cx)))
         .h_full()
         .text_color(palette.text_primary)
+        .aria_expanded(open)
+        .when(open, |button| button.bg(hover))
         .hover(move |style| style.bg(hover))
         .focus_visible(move |style| style.bg(hover))
-        .on_click(|_, window, cx| {
-            window.dispatch_action(Box::new(Run::new(SETTINGS_OPEN.name)), cx);
+        .on_click(move |_, window, cx| {
+            if open {
+                window.dispatch_action(Box::new(CloseSettings), cx);
+            } else {
+                window.dispatch_action(Box::new(Run::new(SETTINGS_OPEN.name)), cx);
+            }
         })
         .child(icon("\u{e713}", theme::STRIP_GLYPH, cx))
 }
@@ -177,12 +185,18 @@ fn settings_button(focus: &FocusHandle, cx: &App) -> impl IntoElement {
 pub(crate) struct TitleStrip {
     menu: Entity<MainMenu>,
     settings: FocusHandle,
+    settings_open: bool,
 }
 
 impl TitleStrip {
-    /// `settings` is the focus of the button of the settings, which the window keeps.
-    pub(crate) fn new(menu: Entity<MainMenu>, settings: FocusHandle) -> Self {
-        Self { menu, settings }
+    /// `settings` is the focus of the button of the settings, which the window keeps, and
+    /// `settings_open` whether the settings of the application are open.
+    pub(crate) fn new(menu: Entity<MainMenu>, settings: FocusHandle, settings_open: bool) -> Self {
+        Self {
+            menu,
+            settings,
+            settings_open,
+        }
     }
 }
 
@@ -211,7 +225,7 @@ impl RenderOnce for TitleStrip {
                     .h_full()
                     .window_control_area(WindowControlArea::Drag),
             )
-            .child(settings_button(&self.settings, cx))
+            .child(settings_button(&self.settings, self.settings_open, cx))
             .child(WindowButton::Minimize.element(cx))
             .child(middle.element(cx))
             .child(WindowButton::Close.element(cx))
@@ -226,7 +240,9 @@ mod tests {
     };
 
     use crate::commands;
+    use crate::shading::{is_filled, point_at};
     use crate::shell::Shell;
+    use crate::theme;
 
     fn window(cx: &mut TestAppContext) -> &mut VisualTestContext {
         cx.update(|cx| {
@@ -269,18 +285,45 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_gear_opens_the_settings_and_pressing_it_again_changes_nothing(cx: &mut TestAppContext) {
+    fn the_gear_opens_the_settings_and_pressing_it_again_closes_them(cx: &mut TestAppContext) {
         let window = window(cx);
         assert!(!shown(window, "settings-page"));
 
         let gear = window.debug_bounds("settings-button").unwrap().center();
         window.simulate_click(gear, Modifiers::default());
         assert!(shown(window, "settings-page"));
-
-        window.simulate_click(gear, Modifiers::default());
-        assert!(shown(window, "settings-page"));
         // The strip stays in sight over the settings, the gear with it.
         assert!(shown(window, "settings-button"));
+
+        window.simulate_click(gear, Modifiers::default());
+        assert!(!shown(window, "settings-page"));
+        assert!(shown(window, "settings-button"));
+
+        // And it opens them once more.
+        window.simulate_click(gear, Modifiers::default());
+        assert!(shown(window, "settings-page"));
+    }
+
+    #[gpui::test]
+    fn the_gear_stays_shaded_while_the_settings_are_open(cx: &mut TestAppContext) {
+        let window = window(cx);
+        let hover = window.update(|_, cx| theme::palette(cx).hover);
+        let away = point(px(300.0), px(200.0));
+
+        point_at(window, away);
+        assert!(!is_filled(window, "settings-button", hover));
+
+        let gear = window.debug_bounds("settings-button").unwrap().center();
+        window.simulate_click(gear, Modifiers::default());
+        point_at(window, away);
+        assert!(shown(window, "settings-page"));
+        assert!(is_filled(window, "settings-button", hover));
+
+        // Leaving the settings by any way takes the shade away.
+        window.simulate_keystrokes("escape");
+        point_at(window, away);
+        assert!(!shown(window, "settings-page"));
+        assert!(!is_filled(window, "settings-button", hover));
     }
 
     #[gpui::test]

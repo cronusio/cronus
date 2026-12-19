@@ -501,7 +501,7 @@ impl SettingsPage {
 }
 
 /// A block of a page under its heading.
-fn card(heading: Text, cx: &App) -> Div {
+pub(crate) fn card(heading: Text, cx: &App) -> Div {
     let palette = theme::palette(cx);
 
     div()
@@ -521,7 +521,7 @@ fn card(heading: Text, cx: &App) -> Div {
 }
 
 /// A line under a heading or a label that says more about it.
-fn note(words: Text, cx: &App) -> Div {
+pub(crate) fn note(words: Text, cx: &App) -> Div {
     shown(text(cx, words))
         .text_size(px(theme::text_small(cx)))
         .text_color(theme::palette(cx).text_secondary)

@@ -110,10 +110,10 @@ What lies on something else is told from it by a step of its colour from the gro
 | selected with the keyboard | 16 % | the same while it has the keyboard |
 | line | 9 % | the edge of an area or a control, and a separator |
 
-An entry of a list and a button of the title strip have no shade at rest. What is chosen is always stronger than what the pointer is on.
+An entry of a list and a button of the title strip have no shade at rest. What is chosen is always stronger than what the pointer is on. A button that opens a menu, a panel or a page keeps the shade of the pointer for as long as what it opened is open, though the pointer is elsewhere; the buttons of the library that do the same, the dots of a tab and the list of the tabs, keep the chosen one.
 
-- Accept: a test finds ground, card and popup, and over each of them the four shades in the order of the table, each farther from the ground than the one before, in both variants of every theme; pictures of the real window show a field and a button a step away from the card they stand on
-- Rev: 1 — C26
+- Accept: a test finds ground, card and popup, and over each of them the four shades in the order of the table, each farther from the ground than the one before, in both variants of every theme; pictures of the real window show a field and a button a step away from the card they stand on; the buttons of the main menu, of the settings, of the version and of the settings of a project are shaded with the pointer elsewhere while what they opened is open, and not after it is closed
+- Rev: 2 — C66
 
 ### design.12 — A name that does not fit
 

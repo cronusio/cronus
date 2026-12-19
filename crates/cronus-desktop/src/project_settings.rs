@@ -1,20 +1,25 @@
 //! The settings of a project: a page like the settings of the application, but set in the place
 //! for content beside the side panel of the project, with a panel of its own for its sections.
 
+use std::path::PathBuf;
+
 use gpui::{
-    Context, Entity, FocusHandle, FontWeight, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, Role, StatefulInteractiveElement as _, Styled as _, Window, div,
-    px,
+    App, Context, Div, ElementId, Entity, FocusHandle, FontWeight, InteractiveElement as _,
+    IntoElement, ParentElement as _, Render, Role, Stateful, StatefulInteractiveElement as _,
+    Styled as _, Window, div, px,
 };
 
 use crate::commands::PROJECT_SEARCH_SETTINGS;
 use crate::icons::icon;
+use crate::kit;
 use crate::language::{Text, fitting, shown, text};
 use crate::scroll::Scrolling;
+use crate::settings_page::{card, note};
 use crate::side_panel::{self, SidePanel, glyph};
 use crate::tab_strip::TabStrip;
 use crate::theme;
 use crate::workspace_view;
+use crate::workspaces::Workspace;
 
 pub(crate) struct ProjectSettings {
     /// Knows which workspace is shown and whether its settings are open.
@@ -24,17 +29,51 @@ pub(crate) struct ProjectSettings {
     search: FocusHandle,
     /// The stop of the keyboard for the one section there is.
     section: FocusHandle,
+    /// The buttons that give the project a picture and take it back.
+    choose: FocusHandle,
+    remove: FocusHandle,
     list: Scrolling,
+}
+
+/// A button of the page: the shade of a control and a line, a stop of the keyboard.
+fn page_button(id: &'static str, label: Text, focus: &FocusHandle, cx: &App) -> Stateful<Div> {
+    let palette = theme::palette(cx);
+    let hover = palette.hover;
+    let name = text(cx, label);
+
+    div()
+        .id(ElementId::from(id))
+        .debug_selector(move || id.into())
+        .track_focus(focus)
+        .role(Role::Button)
+        .aria_label(name)
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .h(px(theme::MENU_ENTRY_HEIGHT))
+        .px(px(theme::SPACE_WIDE))
+        .rounded(px(theme::control_radius(cx)))
+        .bg(palette.control)
+        .border(px(theme::LINE_THICKNESS))
+        .border_color(palette.line)
+        .hover(move |style| style.bg(hover))
+        .focus_visible(move |style| style.border_color(palette.text_secondary))
+        .child(shown(name))
 }
 
 impl ProjectSettings {
     pub(crate) fn new(tabs: Entity<TabStrip>, cx: &mut Context<Self>) -> Self {
+        // The picture is shown here as it is given and taken back.
+        cx.observe(&tabs, |_, _, cx| cx.notify()).detach();
         Self {
             tabs,
             side: SidePanel::nested("project-settings-panel"),
             back: cx.focus_handle().tab_index(4).tab_stop(true),
             search: cx.focus_handle().tab_index(4).tab_stop(true),
             section: cx.focus_handle().tab_index(5).tab_stop(true),
+            choose: cx.focus_handle().tab_index(6).tab_stop(true),
+            remove: cx.focus_handle().tab_index(6).tab_stop(true),
             list: Scrolling::default(),
         }
     }
@@ -92,7 +131,104 @@ impl ProjectSettings {
             .child(fitting(name))
     }
 
-    /// The page of the section: nothing is set in a project yet.
+    /// The folder and the name of the shown project, if the shown workspace is one.
+    fn project(&self, cx: &Context<Self>) -> Option<(PathBuf, String)> {
+        let workspaces = self.tabs.read(cx).workspaces();
+        let Workspace::Project(at) = workspaces.shown() else {
+            return None;
+        };
+        Some((workspaces.projects().get(at)?.clone(), workspaces.name(at)))
+    }
+
+    /// The card of the picture of a project: how it looks now, and the buttons that change it.
+    /// Without a place to keep the copies there is nothing to offer.
+    fn picture_card(
+        &self,
+        folder: PathBuf,
+        name: &str,
+        cx: &Context<Self>,
+    ) -> Option<impl IntoElement + use<>> {
+        TabStrip::pictures_folder(cx)?;
+        let given = self
+            .tabs
+            .read(cx)
+            .picture_of(self.tabs.read(cx).workspaces().shown(), cx);
+        let size = theme::PROJECT_PICTURE * 2.0;
+        let name = gpui::SharedString::from(name.to_owned());
+        let preview = match &given {
+            Some(file) => {
+                let (name, radius) = (name.clone(), theme::control_radius(cx));
+                kit::given_picture(file.clone(), size, radius, move || {
+                    gpui::IntoElement::into_any_element(kit::project_picture_rounded(
+                        &name, size, radius,
+                    ))
+                })
+                .into_any_element()
+            }
+            None => kit::project_picture(&name, size, cx).into_any_element(),
+        };
+
+        let choose = page_button(
+            "project-picture-choose",
+            Text::ChoosePicture,
+            &self.choose,
+            cx,
+        )
+        .on_click({
+            let folder = folder.clone();
+            cx.listener(move |view, _, window, cx| {
+                let folder = folder.clone();
+                view.tabs
+                    .update(cx, |tabs, cx| tabs.choose_picture(folder, window, cx));
+            })
+        });
+        let remove = given.is_some().then(|| {
+            page_button(
+                "project-picture-remove",
+                Text::RemovePicture,
+                &self.remove,
+                cx,
+            )
+            .on_click(cx.listener(move |view, _, _, cx| {
+                let folder = folder.clone();
+                view.tabs
+                    .update(cx, |tabs, cx| tabs.set_picture(folder, None, cx));
+            }))
+        });
+
+        Some(
+            card(Text::ProjectPicture, cx).child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(theme::CARD_PADDING))
+                    .child(
+                        div()
+                            .debug_selector(|| "project-settings-picture".into())
+                            .flex_none()
+                            .child(preview),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .flex_1()
+                            .min_w_0()
+                            .gap(px(theme::SPACE_WIDE))
+                            .child(note(Text::ProjectPictureNote, cx))
+                            .child(
+                                div()
+                                    .flex()
+                                    .gap(px(theme::SPACE_WIDE))
+                                    .child(choose)
+                                    .children(remove),
+                            ),
+                    ),
+            ),
+        )
+    }
+
+    /// The page of the section: the picture of the project; the home workspace has none.
     fn page(&self, window: &Window, cx: &Context<Self>) -> impl IntoElement + use<> {
         let side = if window.viewport_size().width < px(theme::NARROW_WINDOW) {
             theme::PAGE_PADDING_NARROW
@@ -119,11 +255,16 @@ impl ProjectSettings {
                     .font_weight(FontWeight::SEMIBOLD)
                     .child(shown(heading)),
             )
-            .child(
-                shown(text(cx, Text::NotBuilt))
+            .child(match self.project(cx) {
+                Some((folder, name)) => self
+                    .picture_card(folder, &name, cx)
+                    .map_or_else(|| div().into_any_element(), IntoElement::into_any_element),
+                // The home workspace is a project of the system: it has nothing to set yet.
+                None => shown(text(cx, Text::NotBuilt))
                     .text_size(px(theme::text_large(cx)))
-                    .text_color(theme::palette(cx).text_secondary),
-            )
+                    .text_color(theme::palette(cx).text_secondary)
+                    .into_any_element(),
+            })
     }
 }
 

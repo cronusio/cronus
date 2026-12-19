@@ -540,6 +540,26 @@
 - Extends: workspaces — moving a tab
 - Closes: —
 
+## M57 — A button stays shaded while what it opened is open
+
+- Priority: must
+- Works after it: the gear of the title strip, the gear of a project, the version in the status bar and the three dots of the main menu stay shaded while what they opened is open, and a second press on either gear closes the settings
+- Observed by: the check of shell and workspaces passes; then the program is started and pictures show the four buttons at rest, open and closed again
+- Needs: M54, M56
+- Observed after: M56
+- Revises: design — depth; shell — the title strip, the main menu, the version panel; workspaces — the foot of the side panel, the settings of a project
+- Closes: —
+
+## M58 — The picture of a project is given in its settings
+
+- Priority: should
+- Works after it: the person gives a project a picture and takes it back on the page `General` of the settings of the project, and the menu of a tab has no entry for it
+- Observed by: the checks of workspaces on the picture and on the settings of a project pass; then the program is started and pictures show the menu of a tab, the page with the card and the page after the picture is taken back
+- Needs: M24, M57
+- Observed after: M57
+- Revises: workspaces — a picture of one's own, the settings of a project
+- Closes: —
+
 ## Backlog
 
 - The features behind the entries of the side panel: Dashboard, Chat, which holds the sessions, Kanban and Schedule, as plugins that come with Cronus. Plugins are installed, removed, switched off and updated on a page of the global settings; the settings of a project can only switch them off and update them. The model of a plugin is not thought out yet; the way the harness the person named does it is looked at then — must — after the look of the panel is approved

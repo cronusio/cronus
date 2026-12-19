@@ -27,6 +27,7 @@ fn symbol_button(
     name: Text,
     focus: &FocusHandle,
     pressed: Option<Pressed>,
+    active: bool,
     cx: &App,
 ) -> Stateful<Div> {
     let palette = theme::palette(cx);
@@ -46,6 +47,10 @@ fn symbol_button(
         .size(px(theme::FOOT_BUTTON))
         .rounded(px(theme::control_radius(cx)))
         .text_color(palette.text_secondary)
+        // What it opened is open: shaded and lettered as under the pointer.
+        .when(active, |button| {
+            button.bg(hover).text_color(palette.text_primary)
+        })
         .hover(move |style| style.bg(hover).text_color(palette.text_primary))
         .focus_visible(move |style| style.bg(hover))
         .tooltip(tip(name, None))
@@ -65,6 +70,7 @@ pub(crate) fn foot(
     cx: &App,
 ) -> impl IntoElement + use<> {
     let palette = theme::palette(cx);
+    let settings_open = tabs.read(cx).workspaces().settings_open(workspace);
     let [settings, help, toggle, stop] = focus else {
         return div();
     };
@@ -89,9 +95,12 @@ pub(crate) fn foot(
             "\u{e713}",
             Text::ProjectSettings,
             settings,
+            // With them open the same button takes them away.
             Some(on_tabs(|tabs, workspace, cx| {
-                tabs.set_settings_open(workspace, true, cx);
+                let open = tabs.workspaces().settings_open(workspace);
+                tabs.set_settings_open(workspace, !open, cx);
             })),
+            settings_open,
             cx,
         ))
         .child(symbol_button(
@@ -100,6 +109,7 @@ pub(crate) fn foot(
             Text::Help,
             help,
             None,
+            false,
             cx,
         ))
         .child(div().flex_1())

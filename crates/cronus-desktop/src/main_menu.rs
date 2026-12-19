@@ -7,7 +7,8 @@ use std::rc::Rc;
 
 use gpui::{
     App, Context, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _, Render,
-    Role, StatefulInteractiveElement as _, Styled as _, Window, anchored, deferred, div, point, px,
+    Role, StatefulInteractiveElement as _, Styled as _, Window, anchored, deferred, div, point,
+    prelude::FluentBuilder as _, px,
 };
 
 use crate::commands::{
@@ -232,6 +233,8 @@ impl Render for MainMenu {
                     .w(px(theme::title_strip_height(cx)))
                     .h_full()
                     .text_color(palette.text_primary)
+                    // Shaded as under the pointer while its list is open.
+                    .when(self.menu.is_some(), |button| button.bg(hover))
                     .hover(move |style| style.bg(hover))
                     .focus_visible(move |style| style.bg(hover))
                     .on_click(cx.listener(|menu, _, window, cx| menu.open(window, cx)))
@@ -250,6 +253,7 @@ pub(crate) mod tests {
     use super::{Entry, SECTIONS};
     use crate::commands;
     use crate::language::{self, LanguageChoice};
+    use crate::shading::{is_filled, point_at};
     use crate::shell::Shell;
     use crate::theme;
 
@@ -306,6 +310,26 @@ pub(crate) mod tests {
 
         assert!(!shown(window, "menu-panel"));
         assert!(shown(window, "settings-page"));
+    }
+
+    #[gpui::test]
+    fn the_button_stays_shaded_while_the_menu_is_open(cx: &mut TestAppContext) {
+        let window = window(cx);
+        let hover = window.update(|_, cx| theme::palette(cx).hover);
+        let away = point(px(300.0), px(200.0));
+
+        point_at(window, away);
+        assert!(!is_filled(window, "menu-button", hover));
+
+        click(window, "menu-button");
+        point_at(window, away);
+        assert!(shown(window, "menu-panel"));
+        assert!(is_filled(window, "menu-button", hover));
+
+        window.simulate_keystrokes("escape");
+        point_at(window, away);
+        assert!(!shown(window, "menu-panel"));
+        assert!(!is_filled(window, "menu-button", hover));
     }
 
     #[gpui::test]

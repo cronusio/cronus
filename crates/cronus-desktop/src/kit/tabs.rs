@@ -4,6 +4,7 @@
 //! their sides and a bar that always draws a line under itself.
 
 use std::cell::Cell;
+use std::path::PathBuf;
 use std::rc::Rc;
 
 use gpui::{
@@ -17,7 +18,7 @@ use gpui_kit::component::button::{Button, ButtonRounded, ButtonVariants as _};
 use gpui_kit::component::menu::PopupMenuItem;
 use gpui_kit::component::{Icon, IconName, Selectable, Sizable as _};
 
-use super::{Tipped, dropdown, running, tip};
+use super::{Tipped, dropdown, given_picture, running, tip};
 use crate::icons;
 use crate::interface::TabsPlace;
 use crate::scroll::Scrolling;
@@ -104,6 +105,9 @@ pub(crate) struct Tabs {
     pub(crate) names: Vec<SharedString>,
     /// The sign of each tab of the names, if it has one.
     pub(crate) signs: Vec<Option<Sign>>,
+    /// The picture file a person gave each tab of the names, if it has one. A sign takes its place
+    /// while it shows.
+    pub(crate) pictures: Vec<Option<PathBuf>>,
     /// Whether each tab of the names is dimmed.
     pub(crate) dimmed: Vec<bool>,
     /// The shown tab; `None` is the pinned one.
@@ -194,8 +198,16 @@ impl Tabs {
         signs.resize_with(self.names.len(), || None);
         let mut dimmed = self.dimmed;
         dimmed.resize(self.names.len(), false);
-        let tabs = self.names.iter().zip(signs).zip(dimmed).enumerate().map(
-            |(at, ((name, sign), dimmed))| {
+        let mut pictures = self.pictures;
+        pictures.resize(self.names.len(), None);
+        let tabs = self
+            .names
+            .iter()
+            .zip(signs)
+            .zip(dimmed)
+            .zip(pictures)
+            .enumerate()
+            .map(|(at, (((name, sign), dimmed), picture))| {
                 let shown = self.shown == Some(at);
                 let taken = Rc::clone(&self.taken);
                 let menu = format!("{} {name}", self.menu_of);
@@ -225,12 +237,22 @@ impl Tabs {
                         },
                     )
                     .accessibility_label(name.clone())
-                    .child(div().flex_none().child(match sign {
-                        Some(sign) => {
-                            sign_of(format!("tab-sign-{at}").into(), sign, cx).into_any_element()
-                        }
-                        None => Icon::new(IconName::Folder).small().into_any_element(),
-                    }))
+                    .child(
+                        div().flex_none().child(match (sign, picture) {
+                            (Some(sign), _) => sign_of(format!("tab-sign-{at}").into(), sign, cx)
+                                .into_any_element(),
+                            // Inside a control, so rounded less than it.
+                            (None, Some(file)) => given_picture(
+                                file,
+                                theme::SIDE_GLYPH,
+                                theme::detail_radius(cx),
+                                || Icon::new(IconName::Folder).small().into_any_element(),
+                            )
+                            .debug_selector(move || format!("tab-picture-{at}"))
+                            .into_any_element(),
+                            (None, None) => Icon::new(IconName::Folder).small().into_any_element(),
+                        }),
+                    )
                     .child(
                         named(name.clone(), text).debug_selector(move || format!("tab-name-{at}")),
                     )
@@ -244,8 +266,7 @@ impl Tabs {
                     .on_click(move |_, window, cx| taken(Some(at), window, cx))
                     // After the rest, so that they lie over it.
                     .children(zones)
-            },
-        );
+            });
         let list = div()
             .id("tab-scroll")
             .debug_selector(|| "tab-scroll".into())

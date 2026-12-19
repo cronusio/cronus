@@ -10,6 +10,8 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value, json};
 
+use crate::project_pictures;
+
 /// The version of the form of the file.
 const FORM_VERSION: u64 = 1;
 
@@ -20,6 +22,9 @@ pub(crate) struct Kept {
     pub(crate) open: Vec<PathBuf>,
     /// The folder of the shown project; none is the home workspace.
     pub(crate) shown: Option<PathBuf>,
+    /// The picture each project was given, by its folder: the name of the copy Cronus keeps.
+    /// Projects that are closed keep theirs, for when they are opened again.
+    pub(crate) pictures: Vec<(PathBuf, String)>,
 }
 
 /// Where the file lives, or nothing when the system names no place for application data.
@@ -52,7 +57,35 @@ pub(crate) fn load(path: &Path) -> Kept {
     Kept {
         open,
         shown: stored.get("shown").and_then(decode),
+        pictures: pictures(stored.get("pictures")),
     }
+}
+
+/// The pictures of the file: each a folder and the name of a copy. An entry that is not both, or
+/// whose name leads out of the place of the copies, is left out.
+fn pictures(entry: Option<&Value>) -> Vec<(PathBuf, String)> {
+    let Some(entry) = entry else {
+        return Vec::new();
+    };
+    let Value::Array(entries) = entry else {
+        tracing::warn!("the kept pictures are not a list; there are none");
+        return Vec::new();
+    };
+    entries
+        .iter()
+        .filter_map(|entry| {
+            let picture = entry.get("folder").and_then(decode).zip(
+                entry
+                    .get("file")
+                    .and_then(Value::as_str)
+                    .filter(|name| project_pictures::is_name(name)),
+            );
+            if picture.is_none() {
+                tracing::warn!("an entry of the kept pictures is not usable; it is left out");
+            }
+            picture.map(|(folder, name)| (folder, name.to_owned()))
+        })
+        .collect()
 }
 
 /// A path of the file, or nothing when the entry is not one.
@@ -141,6 +174,19 @@ pub(crate) fn save(path: &Path, kept: &Kept) -> io::Result<()> {
         Some(folder) => stored.insert("shown".into(), encode(folder)),
         None => stored.remove("shown"),
     };
+    if kept.pictures.is_empty() {
+        stored.remove("pictures");
+    } else {
+        stored.insert(
+            "pictures".into(),
+            Value::Array(
+                kept.pictures
+                    .iter()
+                    .map(|(folder, name)| json!({ "folder": encode(folder), "file": name }))
+                    .collect(),
+            ),
+        );
+    }
 
     if let Some(folder) = path.parent() {
         fs::create_dir_all(folder)?;
@@ -195,6 +241,7 @@ mod tests {
         Kept {
             open: open.iter().map(PathBuf::from).collect(),
             shown: shown.map(PathBuf::from),
+            pictures: Vec::new(),
         }
     }
 
@@ -238,7 +285,8 @@ mod tests {
         assert!(odd.to_str().is_none());
         let now = Kept {
             open: vec![odd.clone(), PathBuf::from("c:/plain")],
-            shown: Some(odd),
+            shown: Some(odd.clone()),
+            pictures: vec![(odd, "1-0.png".to_owned())],
         };
 
         save(&file, &now).unwrap();
@@ -276,6 +324,53 @@ mod tests {
         assert_eq!(load(&file), kept(&["c:/a", "c:/b"], None));
         let file = folder.holding(r#"{"projects": "c:/a"}"#);
         assert_eq!(load(&file), Kept::default());
+    }
+
+    #[test]
+    fn the_pictures_are_kept_with_their_folders_also_of_closed_projects() {
+        let folder = Folder::new("pictures");
+        let file = folder.file();
+        let now = Kept {
+            pictures: vec![
+                (PathBuf::from("c:/work/api"), "a-1.png".to_owned()),
+                (PathBuf::from("d:/closed"), "b-2.png".to_owned()),
+            ],
+            ..kept(&["c:/work/api"], None)
+        };
+
+        save(&file, &now).unwrap();
+        assert_eq!(load(&file), now);
+
+        // With none left the key goes.
+        save(&file, &kept(&["c:/work/api"], None)).unwrap();
+        assert!(!fs::read_to_string(&file).unwrap().contains("pictures"));
+    }
+
+    #[test]
+    fn a_picture_that_leads_out_of_its_place_or_is_not_whole_is_left_out() {
+        let folder = Folder::new("bad-pictures");
+        let file = folder.holding(
+            r#"{"pictures": [
+                {"folder": "c:/a", "file": "good.png"},
+                {"folder": "c:/b", "file": "../../secret.png"},
+                {"folder": "c:/c", "file": "sub/other.png"},
+                {"folder": "c:/d", "file": ""},
+                {"folder": "c:/e"},
+                {"file": "lost.png"},
+                7,
+                {"folder": "c:/f", "file": "also-good.png"}
+            ]}"#,
+        );
+
+        assert_eq!(
+            load(&file).pictures,
+            vec![
+                (PathBuf::from("c:/a"), "good.png".to_owned()),
+                (PathBuf::from("c:/f"), "also-good.png".to_owned()),
+            ]
+        );
+        let file = folder.holding(r#"{"pictures": "good.png"}"#);
+        assert!(load(&file).pictures.is_empty());
     }
 
     #[test]

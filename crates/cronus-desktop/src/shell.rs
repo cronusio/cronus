@@ -309,6 +309,7 @@ impl Render for Shell {
             .child(TitleStrip::new(
                 self.menu.clone(),
                 self.settings_button.clone(),
+                self.settings.is_some(),
             ))
             .child(content)
             .child(StatusBar::new(

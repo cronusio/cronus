@@ -80,23 +80,23 @@ The shell gives `env!("CARGO_PKG_VERSION")` to the version panel and to the bar,
 
 ### shell.b6 — Title strip
 
-`TitleStrip` is a `RenderOnce` element as high as `theme::title_strip_height` says, with no background or line of its own. Its empty part is marked `window_control_area(WindowControlArea::Drag)`; the three buttons at the right are marked `WindowControlArea::Min`, `Max` and `Close`, so that Windows itself hit-tests them, snap layouts and the double click included. Their glyphs are the caption glyphs of the Windows icon font `Segoe Fluent Icons`, with `Segoe MDL2 Assets` where it is absent; the middle one shows restore while the window is maximised. Each has an accessible name and the role of a button. Before them stands the button of the settings: a square as wide as the strip is high, with the gear symbol `\u{e713}` of the same icon font, which dispatches the command `settings.open` as the entry of the menu does. It is a stop of the Tab key after the main menu, has the id `settings-button`, the role of a button, and its name and its tip are the title of that command in the language in use. It is not marked as a part that drags or acts for the window.
+`TitleStrip` is a `RenderOnce` element as high as `theme::title_strip_height` says, with no background or line of its own. Its empty part is marked `window_control_area(WindowControlArea::Drag)`; the three buttons at the right are marked `WindowControlArea::Min`, `Max` and `Close`, so that Windows itself hit-tests them, snap layouts and the double click included. Their glyphs are the caption glyphs of the Windows icon font `Segoe Fluent Icons`, with `Segoe MDL2 Assets` where it is absent; the middle one shows restore while the window is maximised. Each has an accessible name and the role of a button. Before them stands the button of the settings: a square as wide as the strip is high, with the gear symbol `\u{e713}` of the same icon font, which dispatches the command `settings.open` as the entry of the menu does, or `CloseSettings` while `Shell` holds the settings open, and is then shaded with `palette.hover` and marked expanded; `TitleStrip` is given whether they are open. It is a stop of the Tab key after the main menu, has the id `settings-button`, the role of a button, and its name and its tip are the title of that command in the language in use. It is not marked as a part that drags or acts for the window.
 
 - Defines: TitleStrip
 - Visibility: interface
 - Realizes: shell.8, shell.9
-- Accept: a `#[gpui::test]` finds the strip 32 pixels high with the logo and the three buttons at its left in squares of that side and three buttons 46 wide at its right end, and the gear 32 wide, as high as the strip, left of them; pressing the gear by the pointer and by Enter on its focus opens the settings, and a second press changes nothing; the running window answers `WM_NCHITTEST` over each button and over the empty part with the matching system code, and over the gear with the client code
-- Rev: 4 — C63
+- Accept: a `#[gpui::test]` finds the strip 32 pixels high with the logo and the three buttons at its left in squares of that side and three buttons 46 wide at its right end, and the gear 32 wide, as high as the strip, left of them; pressing the gear by the pointer and by Enter on its focus opens the settings, and a second press closes them; with the pointer elsewhere the gear is shaded while they are open and not after; the running window answers `WM_NCHITTEST` over each button and over the empty part with the matching system code, and over the gear with the client code
+- Rev: 5 — C66
 
 ### shell.b7 — Main menu
 
-The button is a view of `main_menu.rs`; groups and entries are constant tables there. An entry is the name of a command, whose title and keys the menu reads from the registry, a placeholder with a text and the keys it will have, or a separator; a command that is not registered is left out and logged. An open menu is a `kit::Menu` made of them, laid over a layer that covers the window below the title strip's button, so that a press elsewhere closes the menu and does nothing more. The lists, the keys that move in them and close them, and the return of the focus to the button are those of `kit::Menu`. A command gives the focus to the button and dispatches `Run` with its name, which `Shell` handles (shell.b13); a placeholder dispatches nothing. The other keys stay in the open menu, and the settings opened by their keys close it.
+The button is a view of `main_menu.rs`; groups and entries are constant tables there. An entry is the name of a command, whose title and keys the menu reads from the registry, a placeholder with a text and the keys it will have, or a separator; a command that is not registered is left out and logged. An open menu is a `kit::Menu` made of them, laid over a layer that covers the window below the title strip's button, so that a press elsewhere closes the menu and does nothing more. The lists, the keys that move in them and close them, and the return of the focus to the button are those of `kit::Menu`. A command gives the focus to the button and dispatches `Run` with its name, which `Shell` handles (shell.b13); a placeholder dispatches nothing. The other keys stay in the open menu, and the settings opened by their keys close it. The button is given the shade `palette.hover` while the menu is open.
 
 - Defines: MainMenu
 - Visibility: interface
 - Realizes: shell.10
-- Accept: a `#[gpui::test]` opens the menu, reaches `Settings` by pointer and by keys, chooses a placeholder, fills the screen, closes the menu in each way and finds the entries of every list between the strips in the smallest window; a unit test finds every command of the tables in the registry
-- Rev: 6 — C27
+- Accept: a `#[gpui::test]` opens the menu, reaches `Settings` by pointer and by keys, chooses a placeholder, fills the screen, closes the menu in each way and finds the entries of every list between the strips in the smallest window; a unit test finds every command of the tables in the registry; with the pointer elsewhere the button is shaded while the menu is open and not after
+- Rev: 7 — C66
 
 ### shell.b8 — Back and forward
 
@@ -110,13 +110,13 @@ Two buttons of the title strip, built in the disabled state: dimmed, with no han
 
 ### shell.b9 — Version panel
 
-A view of `version_panel.rs` opened from the status item. The item fills the height of the bar, reaches its right edge and pads its text itself by `theme::even_padding`, so that its shade has no gap and stands evenly round the text. The check is a trait that returns the newest release, so that a test replaces it; the real one asks the releases of the repository over HTTPS with no other data than the request needs. The HTTP client is chosen, and listed with the libraries, when this unit is built.
+A view of `version_panel.rs` opened from the status item. The item fills the height of the bar, reaches its right edge and pads its text itself by `theme::even_padding`, so that its shade has no gap and stands evenly round the text; the item is given the shade `palette.hover` while the panel is open. The check is a trait that returns the newest release, so that a test replaces it; the real one asks the releases of the repository over HTTPS with no other data than the request needs. The HTTP client is chosen, and listed with the libraries, when this unit is built.
 
 - Defines: VersionPanel
 - Visibility: interface
 - Realizes: shell.6, shell.7, shell.12
-- Accept: with the replaced source each state of the panel is reached; without a press on the button the source is never called; a `#[gpui::test]` finds the item at the right edge of the bar, as high as the bar, its text 9 units inside it
-- Rev: 3 — C21
+- Accept: with the replaced source each state of the panel is reached; without a press on the button the source is never called; a `#[gpui::test]` finds the item at the right edge of the bar, as high as the bar, its text 9 units inside it, and shaded with the pointer elsewhere while the panel is open and not after
+- Rev: 4 — C66
 
 ### shell.b10 — Logo
 

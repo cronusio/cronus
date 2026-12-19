@@ -8,8 +8,8 @@ use std::rc::Rc;
 
 use gpui::{
     App, Bounds, ClipboardItem, Context, Global, InteractiveElement as _, IntoElement,
-    ParentElement as _, Pixels, Render, ScrollHandle, SharedString, Styled as _, WeakEntity,
-    Window, div, point, prelude::FluentBuilder as _, px,
+    ParentElement as _, PathPromptOptions, Pixels, PromptButton, PromptLevel, Render, ScrollHandle,
+    SharedString, Styled as _, WeakEntity, Window, div, point, prelude::FluentBuilder as _, px,
 };
 
 use gpui_kit::component::IconName;
@@ -20,6 +20,7 @@ use crate::interface::{self, TabsPlace};
 use crate::kept_projects::{self, Kept};
 use crate::kit::{self, Adds, Pinned, Pressed, Sign, TabAction, Tabs};
 use crate::language::{Text, text, title};
+use crate::project_pictures::{self, Error as PictureError};
 use crate::scroll::Scrolling;
 use crate::theme;
 use crate::workspaces::{RunState, Workspace, Workspaces};
@@ -41,6 +42,8 @@ pub(crate) struct TabStrip {
     workspaces: Workspaces,
     /// What the file holds of the open projects, as far as is known.
     kept: Kept,
+    /// The picture each project was given, by its folder: the name of the copy that is kept.
+    pictures: Vec<(PathBuf, String)>,
     /// The scrolling of the tabs in the bar, above or below.
     scrolling: ScrollHandle,
     /// The scrolling of the tabs at a side.
@@ -63,6 +66,7 @@ impl TabStrip {
             .unwrap_or_default();
         let strip = Self {
             workspaces: Workspaces::restore(kept.open.clone(), kept.shown.as_deref()),
+            pictures: kept.pictures.clone(),
             kept,
             scrolling: ScrollHandle::new(),
             column: Scrolling::default(),
@@ -180,6 +184,7 @@ impl TabStrip {
         let now = Kept {
             open: self.workspaces.projects().to_vec(),
             shown: self.workspaces.shown_folder().map(PathBuf::from),
+            pictures: self.pictures.clone(),
         };
         if now == self.kept {
             return;
@@ -188,6 +193,126 @@ impl TabStrip {
             Ok(()) => self.kept = now,
             Err(error) => tracing::warn!(%error, "the open projects could not be kept"),
         }
+    }
+
+    /// Where the copies of the pictures are kept: beside the file of the projects. Without it
+    /// nothing is kept, and the pictures are not offered.
+    pub(crate) fn pictures_folder(cx: &App) -> Option<PathBuf> {
+        let ProjectsFile(file) = cx.try_global::<ProjectsFile>()?;
+        Some(project_pictures::folder_beside(file))
+    }
+
+    /// The file of the picture a person gave the workspace, if it has one. The home workspace has
+    /// none.
+    pub(crate) fn picture_of(&self, workspace: Workspace, cx: &App) -> Option<PathBuf> {
+        let Workspace::Project(at) = workspace else {
+            return None;
+        };
+        let folder = self.workspaces.projects().get(at)?;
+        let (_, name) = self.pictures.iter().find(|(kept, _)| kept == folder)?;
+        Some(Self::pictures_folder(cx)?.join(name))
+    }
+
+    /// Asks which picture the project of `folder` is given.
+    pub(crate) fn choose_picture(
+        &mut self,
+        folder: PathBuf,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let asked = cx.prompt_for_paths(PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: false,
+            prompt: Some(text(cx, Text::ChoosePicturePrompt).into()),
+        });
+        cx.spawn_in(window, async move |strip, cx| {
+            let source = match asked.await {
+                Ok(Ok(Some(files))) => files.into_iter().next(),
+                // The person left the dialog, or it went with the window.
+                Ok(Ok(None)) | Err(_) => None,
+                Ok(Err(error)) => {
+                    tracing::warn!(%error, "a picture could not be asked for");
+                    None
+                }
+            };
+            if let Some(source) = source {
+                strip
+                    .update_in(cx, |strip, window, cx| {
+                        strip.give_picture(folder, source, window, cx);
+                    })
+                    .ok();
+            }
+        })
+        .detach();
+    }
+
+    /// Reads the picture of `source` away from the window and gives it to the project of `folder`.
+    /// A file that cannot be read changes nothing, and the person is told.
+    pub(crate) fn give_picture(
+        &mut self,
+        folder: PathBuf,
+        source: PathBuf,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(copies) = Self::pictures_folder(cx) else {
+            return;
+        };
+        let made = cx
+            .background_executor()
+            .spawn(async move { project_pictures::keep(&source, &copies) });
+        cx.spawn_in(window, async move |strip, cx| {
+            let made = made.await;
+            strip
+                .update_in(cx, |strip, window, cx| match made {
+                    Ok(name) => strip.set_picture(folder, Some(name), cx),
+                    Err(error) => {
+                        tracing::warn!(%error, "a picture was not taken");
+                        let (title, detail) = match error {
+                            PictureError::Unreadable => {
+                                (Text::PictureNotRead, Text::PictureNotReadDetail)
+                            }
+                            PictureError::Store(_) => {
+                                (Text::PictureNotKept, Text::PictureNotKeptDetail)
+                            }
+                        };
+                        // The answer says nothing: the button only closes the message.
+                        drop(window.prompt(
+                            PromptLevel::Warning,
+                            text(cx, title),
+                            Some(text(cx, detail)),
+                            &[PromptButton::ok(text(cx, Text::Understood))],
+                            cx,
+                        ));
+                    }
+                })
+                .ok();
+        })
+        .detach();
+    }
+
+    /// Puts the copy `name` as the picture of the project of `folder`, or takes the picture back,
+    /// and takes the copy it had out of the folder of the copies.
+    pub(crate) fn set_picture(
+        &mut self,
+        folder: PathBuf,
+        name: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
+        let old = self
+            .pictures
+            .iter()
+            .position(|(kept, _)| *kept == folder)
+            .map(|at| self.pictures.remove(at).1);
+        if let Some(name) = name {
+            self.pictures.push((folder, name));
+        }
+        if let (Some(old), Some(copies)) = (old, Self::pictures_folder(cx)) {
+            project_pictures::forget(&copies, &old);
+        }
+        self.keep_projects(cx);
+        cx.notify();
     }
 
     /// Scrolls the tab of the shown project into sight.
@@ -336,6 +461,9 @@ impl Render for TabStrip {
         let dimmed = (0..names.len())
             .map(|at| self.workspaces.is_missing(at))
             .collect();
+        let pictures = (0..names.len())
+            .map(|at| self.picture_of(Workspace::Project(at), cx))
+            .collect();
         let (taking, asked, moving) = (cx.weak_entity(), cx.weak_entity(), cx.weak_entity());
 
         let tabs = Tabs {
@@ -354,6 +482,7 @@ impl Render for TabStrip {
             },
             names,
             signs,
+            pictures,
             dimmed,
             shown: match self.workspaces.shown() {
                 Workspace::Home => None,
@@ -422,6 +551,8 @@ mod tests {
     use crate::commands::{self, PALETTE_OPEN, Run, SETTINGS_OPEN};
     use crate::interface::{self, TabsPlace};
     use crate::kept_projects::{self, Kept};
+    use crate::project_pictures;
+    use crate::shading::{is_filled, point_at};
     use crate::shell::Shell;
     use crate::theme;
     use crate::workspaces::{RunState, Workspace};
@@ -568,6 +699,35 @@ mod tests {
         window.simulate_keystrokes("down down down down down enter");
         assert!(!shown(window, "tab-two"));
         assert!(shown(window, "tab-three") && shown(window, "tab-pinned"));
+    }
+
+    #[gpui::test]
+    fn the_dots_of_a_tab_and_the_list_stay_shaded_while_their_menu_is_open(
+        cx: &mut TestAppContext,
+    ) {
+        let window = window(cx);
+        window.simulate_resize(size(px(640.0), px(400.0)));
+        add(window, &MANY);
+        // The library button of these two shades itself with the chosen shade while its menu is open.
+        let shade = window.update(|_, cx| Hsla {
+            a: 0.12,
+            ..Hsla::from(theme::palette(cx).text_primary)
+        });
+        let away = point(px(300.0), px(300.0));
+
+        for opener in ["tab-menu-13", "tab-list"] {
+            point_at(window, away);
+            assert!(!is_filled(window, opener, shade), "{opener}");
+
+            click(window, opener);
+            assert!(window.update(|_, cx| kit::is_menu_open(cx)), "{opener}");
+            point_at(window, away);
+            assert!(is_filled(window, opener, shade), "{opener}");
+
+            window.simulate_keystrokes("escape");
+            point_at(window, away);
+            assert!(!is_filled(window, opener, shade), "{opener}");
+        }
     }
 
     #[gpui::test]
@@ -992,6 +1152,7 @@ mod tests {
         Kept {
             open: open.iter().map(|folder| (*folder).clone()).collect(),
             shown: shown.cloned(),
+            pictures: Vec::new(),
         }
     }
 
@@ -1532,5 +1693,289 @@ mod tests {
         let_go(window, over);
 
         assert_eq!(kept_projects::load(&file), kept(&[&b, &c, &a], Some(&c)));
+    }
+
+    /// A picture of this size in a file of the place.
+    fn picture_file(place: &Place, name: &str, width: u32, height: u32) -> PathBuf {
+        let file = place.0.join(name);
+        image::RgbaImage::from_pixel(width, height, image::Rgba([40, 120, 200, 255]))
+            .save(&file)
+            .unwrap();
+        file
+    }
+
+    fn copies(file: &Path) -> Vec<PathBuf> {
+        fs::read_dir(project_pictures::folder_beside(file))
+            .map(|entries| {
+                entries
+                    .map(|entry| entry.unwrap().path())
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default()
+    }
+
+    /// Gives the project of `folder` the picture of `source`, as the settings of the project do
+    /// once the dialog is answered, and waits for it to be read.
+    fn give(
+        strip: &Entity<TabStrip>,
+        window: &mut VisualTestContext,
+        folder: &Path,
+        source: PathBuf,
+    ) {
+        let folder = folder.to_path_buf();
+        strip.update_in(window, |strip, window, cx| {
+            strip.give_picture(folder, source, window, cx)
+        });
+        window.run_until_parked();
+    }
+
+    /// The whole window of the application started from what the file keeps, with the settings of
+    /// the first project open and its tab shown.
+    fn shell_keeping<'a>(cx: &'a mut TestAppContext, file: &Path) -> &'a mut VisualTestContext {
+        cx.update(|cx| {
+            kit::init(cx);
+            commands::start(cx);
+            keep_projects_in(cx, Some(file.to_path_buf()));
+        });
+        let (_, window) = cx.add_window_view(|window, cx| Shell::new("0.1.0", window, cx));
+        window.simulate_resize(size(px(1280.0), px(800.0)));
+        window.run_until_parked();
+        window
+    }
+
+    /// Presses the button of the settings of the project, which asks for a file, and answers the
+    /// dialog with these.
+    fn choose_in_settings(window: &mut VisualTestContext, files: Vec<PathBuf>) {
+        click(window, "project-picture-choose");
+        window.simulate_path_prompt_response(|options| {
+            assert!(options.files && !options.directories && !options.multiple);
+            Some(files)
+        });
+        window.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn the_menu_of_a_tab_does_not_offer_pictures(cx: &mut TestAppContext) {
+        let place = Place::new("picture-menu");
+        let (file, one) = (place.file(), place.folder("one"));
+        let (strip, window) = strip_keeping(cx, &file);
+        strip.update(window, |strip, cx| strip.open(vec![one.clone()], cx));
+
+        // The settings, the folder and its path, the run, and the closing: five entries that can
+        // be taken, and the last of them closes the project.
+        click(window, "tab-menu-0");
+        window.simulate_keystrokes("down down down down down enter");
+
+        assert!(!shown(window, "tab-one"));
+    }
+
+    #[gpui::test]
+    fn a_picture_is_chosen_in_the_settings_shown_on_the_tab_and_the_head_and_taken_back(
+        cx: &mut TestAppContext,
+    ) {
+        let place = Place::new("picture");
+        let (file, one, two) = (place.file(), place.folder("one"), place.folder("two"));
+        let source = picture_file(&place, "mine.png", 400, 100);
+        {
+            let (strip, window) = strip_keeping(cx, &file);
+            strip.update(window, |strip, cx| {
+                strip.open(vec![one.clone(), two.clone()], cx)
+            });
+        }
+        let window = shell_keeping(cx, &file);
+        click(window, "tab-one");
+        click(window, "project-settings");
+        assert!(shown(window, "project-picture-choose"));
+        assert!(!shown(window, "project-picture-remove"));
+        assert!(!shown(window, "tab-picture-0"));
+
+        choose_in_settings(window, vec![source.clone()]);
+
+        // On the tab of that project and no other, in its head and in the page, and kept as a
+        // small copy of its own.
+        assert!(shown(window, "tab-picture-0") && !shown(window, "tab-picture-1"));
+        assert!(shown(window, "project-picture") && shown(window, "project-settings-picture"));
+        assert!(shown(window, "project-picture-remove"));
+        let kept_copies = copies(&file);
+        assert_eq!(kept_copies.len(), 1);
+        assert_eq!(image::image_dimensions(&kept_copies[0]).unwrap(), (128, 32));
+        assert_eq!(
+            kept_projects::load(&file).pictures,
+            vec![(
+                one.clone(),
+                kept_copies[0]
+                    .file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .into_owned()
+            )]
+        );
+        // The file the person chose is theirs: it may go, and the picture stays.
+        fs::remove_file(&source).unwrap();
+        window.run_until_parked();
+        assert!(shown(window, "tab-picture-0"));
+
+        // A new choice takes the place of the old one and its copy goes.
+        let other = picture_file(&place, "other.png", 50, 50);
+        choose_in_settings(window, vec![other]);
+        let now = copies(&file);
+        assert_eq!(now.len(), 1);
+        assert_ne!(now, kept_copies);
+
+        // Taken back, the folder and the letters are there again and nothing is left.
+        click(window, "project-picture-remove");
+        assert!(!shown(window, "tab-picture-0") && !shown(window, "project-picture"));
+        // The page shows the letters again.
+        assert!(shown(window, "project-settings-picture"));
+        assert!(!shown(window, "project-picture-remove"));
+        assert!(copies(&file).is_empty());
+        assert!(kept_projects::load(&file).pictures.is_empty());
+    }
+
+    #[gpui::test]
+    fn the_settings_of_the_home_workspace_offer_no_picture(cx: &mut TestAppContext) {
+        let place = Place::new("picture-home");
+        let (file, one) = (place.file(), place.folder("one"));
+        {
+            let (strip, window) = strip_keeping(cx, &file);
+            strip.update(window, |strip, cx| strip.open(vec![one.clone()], cx));
+        }
+        let window = shell_keeping(cx, &file);
+
+        click(window, "tab-one");
+        click(window, "project-settings");
+        assert!(shown(window, "project-picture-choose"));
+        click(window, "tab-pinned");
+        click(window, "project-settings");
+        assert!(shown(window, "project-settings-page"));
+        assert!(!shown(window, "project-picture-choose"));
+    }
+
+    #[gpui::test]
+    fn a_file_that_is_not_a_picture_changes_nothing_and_the_person_is_told(
+        cx: &mut TestAppContext,
+    ) {
+        let place = Place::new("picture-bad");
+        let (file, one) = (place.file(), place.folder("one"));
+        let text = place.0.join("notes.png");
+        fs::write(&text, "this is text, not a picture").unwrap();
+        {
+            let (strip, window) = strip_keeping(cx, &file);
+            strip.update(window, |strip, cx| strip.open(vec![one.clone()], cx));
+        }
+        let before = fs::read(&file).unwrap();
+        let window = shell_keeping(cx, &file);
+        click(window, "tab-one");
+        click(window, "project-settings");
+
+        choose_in_settings(window, vec![text]);
+
+        assert!(window.has_pending_prompt());
+        assert!(!shown(window, "tab-picture-0") && !shown(window, "project-picture-remove"));
+        assert!(copies(&file).is_empty());
+        assert_eq!(fs::read(&file).unwrap(), before);
+        window.simulate_prompt_answer("OK");
+
+        // Leaving the dialog changes nothing and says nothing.
+        click(window, "project-picture-choose");
+        window.simulate_path_prompt_response(|_| None);
+        window.run_until_parked();
+        assert!(!window.has_pending_prompt());
+        assert!(!shown(window, "tab-picture-0"));
+    }
+
+    #[gpui::test]
+    fn the_picture_is_there_after_a_restart_and_when_the_project_is_opened_again(
+        cx: &mut TestAppContext,
+    ) {
+        let place = Place::new("picture-restart");
+        let (file, one) = (place.file(), place.folder("one"));
+        let source = picture_file(&place, "mine.png", 64, 64);
+        {
+            let (strip, window) = strip_keeping(cx, &file);
+            strip.update(window, |strip, cx| strip.open(vec![one.clone()], cx));
+            give(&strip, window, &one, source);
+            assert!(shown(window, "tab-picture-0"));
+
+            // Closed, the project keeps its picture for the time it is opened again.
+            strip.update(window, |strip, cx| {
+                strip.change(cx, |workspaces| workspaces.close(0))
+            });
+            assert!(!shown(window, "tab-picture-0"));
+            strip.update(window, |strip, cx| strip.open(vec![one.clone()], cx));
+            assert!(shown(window, "tab-picture-0"));
+        }
+
+        // The application starts again.
+        let (_, window) = cx.add_window_view(|_, cx| TabStrip::new(cx));
+        window.run_until_parked();
+        assert!(shown(window, "tab-picture-0"));
+    }
+
+    #[gpui::test]
+    fn the_sign_of_a_running_project_takes_the_place_of_its_picture(cx: &mut TestAppContext) {
+        let place = Place::new("picture-sign");
+        let (file, one) = (place.file(), place.folder("one"));
+        let source = picture_file(&place, "mine.png", 64, 64);
+        let (strip, window) = strip_keeping(cx, &file);
+        strip.update(window, |strip, cx| strip.open(vec![one.clone()], cx));
+        give(&strip, window, &one, source);
+
+        strip.update(window, |strip, cx| {
+            strip.run_or_pause(Workspace::Project(0), cx)
+        });
+        assert!(shown(window, "tab-sign-0") && !shown(window, "tab-picture-0"));
+
+        strip.update(window, |strip, cx| strip.stop(Workspace::Project(0), cx));
+        assert!(shown(window, "tab-picture-0") && !shown(window, "tab-sign-0"));
+    }
+
+    #[gpui::test]
+    fn the_tab_of_a_picture_keeps_its_width_and_its_name_in_place(cx: &mut TestAppContext) {
+        let place = Place::new("picture-width");
+        let (file, one) = (place.file(), place.folder("one"));
+        let source = picture_file(&place, "mine.png", 300, 20);
+        let (strip, window) = strip_keeping(cx, &file);
+        strip.update(window, |strip, cx| strip.open(vec![one.clone()], cx));
+        let (tab, name) = (
+            window.debug_bounds("tab-one").unwrap(),
+            window.debug_bounds("tab-name-0").unwrap(),
+        );
+
+        give(&strip, window, &one, source);
+
+        assert_eq!(window.debug_bounds("tab-one").unwrap(), tab);
+        assert_eq!(window.debug_bounds("tab-name-0").unwrap(), name);
+        // As large as the symbol of the folder it replaces, whatever its proportions.
+        let picture = window.debug_bounds("tab-picture-0").unwrap();
+        assert_eq!(picture.size.width, px(theme::SIDE_GLYPH));
+        assert_eq!(picture.size.height, px(theme::SIDE_GLYPH));
+    }
+
+    #[gpui::test]
+    fn the_head_of_the_side_panel_shows_the_picture_of_its_project_only(cx: &mut TestAppContext) {
+        let place = Place::new("picture-head");
+        let (file, one, two) = (place.file(), place.folder("one"), place.folder("two"));
+        let source = picture_file(&place, "mine.png", 90, 30);
+        {
+            let (strip, window) = strip_keeping(cx, &file);
+            strip.update(window, |strip, cx| {
+                strip.open(vec![one.clone(), two.clone()], cx)
+            });
+            give(&strip, window, &one, source);
+        }
+
+        // The window of the whole application, started anew from what is kept.
+        let window = shell_keeping(cx, &file);
+        // The shown project is the second one, which has none.
+        assert!(!shown(window, "project-picture"));
+        click(window, "tab-one");
+        let head = window.debug_bounds("project-picture").unwrap();
+        assert_eq!(head.size.width, px(theme::PROJECT_PICTURE));
+        assert_eq!(head.size.height, px(theme::PROJECT_PICTURE));
+        click(window, "tab-two");
+        assert!(!shown(window, "project-picture"));
+        click(window, "tab-pinned");
+        assert!(!shown(window, "project-picture"));
     }
 }

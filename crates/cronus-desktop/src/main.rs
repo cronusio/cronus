@@ -17,6 +17,7 @@ mod main_menu;
 mod palette;
 mod palettes;
 mod player;
+mod project_pictures;
 mod project_settings;
 mod project_settings_index;
 mod scroll;
@@ -24,6 +25,8 @@ mod settings;
 mod settings_index;
 mod settings_page;
 mod settings_sections;
+#[cfg(test)]
+mod shading;
 mod shell;
 mod shortcuts;
 mod side_panel;

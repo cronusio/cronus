@@ -3,7 +3,8 @@
 use gpui::{
     AppContext as _, Context, FocusHandle, FontWeight, InteractiveElement as _, IntoElement,
     KeyDownEvent, MouseButton, ParentElement as _, Render, Role, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Window, anchored, deferred, div, point, px,
+    StatefulInteractiveElement as _, Styled as _, Window, anchored, deferred, div, point,
+    prelude::FluentBuilder as _, px,
 };
 
 use crate::kit;
@@ -269,6 +270,8 @@ impl Render for VersionPanel {
                         theme::status_bar_height(cx),
                         theme::text_status(cx),
                     )))
+                    // Shaded as under the pointer while its panel is open.
+                    .when(self.open, |item| item.bg(hover))
                     .hover(move |style| style.bg(hover))
                     .focus_visible(move |style| style.bg(hover))
                     .on_click(cx.listener(|panel, _, window, cx| panel.open(window, cx)))
@@ -290,12 +293,14 @@ mod tests {
     use std::sync::atomic::Ordering;
 
     use gpui::{
-        AppContext as _, KeyUpEvent, Keystroke, Modifiers, TestAppContext, VisualTestContext, px,
-        size,
+        AppContext as _, KeyUpEvent, Keystroke, Modifiers, TestAppContext, VisualTestContext,
+        point, px, size,
     };
 
     use super::{State, VersionPanel};
+    use crate::shading::{is_filled, point_at};
     use crate::shell::Shell;
+    use crate::theme;
     use crate::updates;
     use crate::updates::tests::Answer;
 
@@ -416,6 +421,26 @@ mod tests {
         click(window, "version-item");
         assert!(!shown(window, "version-panel"));
         assert_eq!(asked(&answer), 0);
+    }
+
+    #[gpui::test]
+    fn the_version_stays_shaded_while_its_panel_is_open(cx: &mut TestAppContext) {
+        let (_, window) = window(cx, Answer::none());
+        let hover = window.update(|_, cx| theme::palette(cx).hover);
+        let away = point(px(300.0), px(200.0));
+
+        point_at(window, away);
+        assert!(!is_filled(window, "version-item", hover));
+
+        click(window, "version-item");
+        point_at(window, away);
+        assert!(shown(window, "version-panel"));
+        assert!(is_filled(window, "version-item", hover));
+
+        window.simulate_keystrokes("escape");
+        point_at(window, away);
+        assert!(!shown(window, "version-panel"));
+        assert!(!is_filled(window, "version-item", hover));
     }
 
     #[gpui::test]

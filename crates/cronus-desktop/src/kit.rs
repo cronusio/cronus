@@ -16,7 +16,7 @@ mod tip;
 pub(crate) use finder::{Finder, FinderRow, FinderTexts};
 pub(crate) use keycaps::Keycaps;
 pub(crate) use menu::{Group, Menu, Row};
-pub(crate) use picture::{home_picture, project_picture};
+pub(crate) use picture::{given_picture, home_picture, project_picture, project_picture_rounded};
 pub(crate) use running::running;
 pub(crate) use select::{Choice, Select};
 pub(crate) use tabs::{

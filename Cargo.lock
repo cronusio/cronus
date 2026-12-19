@@ -1251,6 +1251,7 @@ dependencies = [
  "gpui-devtools",
  "gpui-kit",
  "gpui_platform",
+ "image",
  "ron",
  "semver",
  "serde",

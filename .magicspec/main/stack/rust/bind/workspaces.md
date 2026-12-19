@@ -58,23 +58,23 @@ Modules `crate::workspaces` (what is open and shown, callable without GPUI) and 
 
 ### workspaces.b6 — Keeping the projects
 
-The paths of `Workspaces` and the shown one are written without GPUI to a file of their own beside the choices of the settings, with the version of its form, through a temporary file and a rename, after every change; a path is stored so that one that is not valid Unicode is not changed. At the start a task away from the window looks whether each folder is there, so that a slow disk does not hold up the first picture.
+The paths of `Workspaces` and the shown one are written without GPUI to a file of their own beside the choices of the settings, with the version of its form, through a temporary file and a rename, after every change; a path is stored so that one that is not valid Unicode is not changed. At the start a task away from the window looks whether each folder is there, so that a slow disk does not hold up the first picture. The pairs of folders and picture names of workspaces.b7 are written in the same file.
 
 - Defines: —
 - Visibility: internal
 - Realizes: workspaces.9, commands.4
-- Accept: unit tests over a temporary directory: a round trip, a missing file, a damaged file, a missing folder; a `#[gpui::test]` starts with kept projects
-- Rev: 1 — C31
+- Accept: unit tests over a temporary directory: a round trip, a missing file, a damaged file, a missing folder, the pictures with their folders and the entries that are left out; a `#[gpui::test]` starts with kept projects
+- Rev: 2 — C32
 
 ### workspaces.b7 — Pictures of projects
 
-The picture is read and made small once, when it is chosen, and the copy is stored beside the file of workspaces.b6 under a name of its own; the strip draws the copy with the image element of GPUI. Reading happens away from the window and is limited in size, because the file comes from anywhere.
+`project_pictures` has no GPUI in it. It reads the file with the `image` crate, with the formats PNG, JPEG, GIF, WebP and BMP, under limits on the size of the file, the sides and the memory, shrinks a picture over 128 pixels on a side with its proportions and writes it as a PNG under a name of its own, beside the file of workspaces.b6, through a draft and a rename. `kept_projects` holds the pairs of a folder and the name of its copy under `pictures`, and leaves out a name that is not one plain file name. `TabStrip` asks the dialog for one file (`choose_picture`), reads it away from the window (`give_picture`), sets or takes back the pair (`set_picture`), which removes the copy it replaces, tells the person in a message of the window (`Window::prompt`) when the file is refused, and gives the file of a workspace to the views (`picture_of`); its menu has no entry for it. The two buttons are on the card of `ProjectSettings` (workspaces.b12), which is there only where the place of the copies is known. `kit::given_picture` draws the copy with the image element, whole in a box of the size of the glyph on the tab, rounded as a detail, and of the size of the picture in the head of the panel, rounded as a control, with the folder or the letters where the file cannot be read.
 
-- Defines: —
+- Defines: project_pictures, given_picture
 - Visibility: internal
 - Realizes: workspaces.10
-- Accept: unit tests over a temporary directory: a picture, a file that is none, one over the limit; a `#[gpui::test]` finds the picture and then the folder on the tab
-- Rev: 1 — C32
+- Accept: unit tests over a temporary directory: each format, a text file named as a picture, a picture under another extension, an empty file, a folder, the limits at and over their edge, the proportions, copies apart, the pairs in the file and a name that leads out; `#[gpui::test]`s find no entry for a picture in the menu of a tab, give a picture from the page with the dialog answered, find it on the tab, in the head and on the card, take it back, refuse a text file, restart, close and open again, and show the sign over it
+- Rev: 2 — C67
 
 ### workspaces.b8 — The shown workspace
 
@@ -98,13 +98,13 @@ The picture is read and made small once, when it is chosen, and the copy is stor
 
 ### workspaces.b10 — The foot of the panel
 
-`workspace_footer::foot` draws the foot under the scrolling entries of `WorkspaceView`: a row with a line above, the buttons of the symbol font with a tip (`kit::tip`) at its start, the help one a circle with a question mark in it (`e9ce`) of the same line as the gear and the group of `player::player` at its end. `workspaces::RunState` (`Running`, `Paused`, `Stopped`, the last by default) knows what each button leads to (`after_run_or_pause`, `after_stop`, `can_stop`) and is kept for each project and for the home workspace inside `Workspaces`, which gives and sets it and drops it with its project; `TabStrip::run_or_pause` and `TabStrip::stop` change it for the workspace they are given and notify the views. The sizes of the buttons are in the table of the layout. The view keeps a focus handle for each button, as stops of the Tab key after those of the entries; the one of the button that stops takes its place in the order only while there is something to stop.
+`workspace_footer::foot` draws the foot under the scrolling entries of `WorkspaceView`: a row with a line above, the buttons of the symbol font with a tip (`kit::tip`) at its start, the gear is shaded with `palette.hover` and lettered in the primary colour while `Workspaces::settings_open` says so for the workspace, and its press then closes them through `TabStrip::set_settings_open`, the help one a circle with a question mark in it (`e9ce`) of the same line as the gear and the group of `player::player` at its end. `workspaces::RunState` (`Running`, `Paused`, `Stopped`, the last by default) knows what each button leads to (`after_run_or_pause`, `after_stop`, `can_stop`) and is kept for each project and for the home workspace inside `Workspaces`, which gives and sets it and drops it with its project; `TabStrip::run_or_pause` and `TabStrip::stop` change it for the workspace they are given and notify the views. The sizes of the buttons are in the table of the layout. The view keeps a focus handle for each button, as stops of the Tab key after those of the entries; the one of the button that stops takes its place in the order only while there is something to stop.
 
 - Defines: RunState, foot
 - Visibility: internal
 - Realizes: workspaces.14
-- Accept: `#[gpui::test]`s measure the foot at the four places and two sizes of the window, press the buttons through every change of state in two workspaces and reach them with the keyboard; unit tests give the changes of state and keep and drop the states with the projects; pictures of the real window show the foot in both variants
-- Rev: 3 — C55
+- Accept: `#[gpui::test]`s measure the foot at the four places and two sizes of the window, press the buttons through every change of state in two workspaces and reach them with the keyboard; unit tests give the changes of state and keep and drop the states with the projects; pictures of the real window show the foot in both variants; a `#[gpui::test]` finds the gear shaded with the pointer elsewhere while the settings of the project are open, and a second press closes them
+- Rev: 4 — C66
 
 ### workspaces.b11 — The sign on a tab
 
@@ -118,13 +118,13 @@ The picture is read and made small once, when it is chosen, and the copy is stor
 
 ### workspaces.b12 — The settings of a project
 
-`project_settings::ProjectSettings` is a view that `WorkspaceView` draws in place of the content while `Workspaces::settings_open` says so for the shown workspace. It draws a `SidePanel` of its own, `project-settings-panel`, with `Back to project` and one entry, over a `Scrolling` list, beside a page with a heading and `This section is not built yet.`; the room it gives the panel is what the window leaves beside the panel of the project (`workspace_view::room_beside_panel`). `SidePanel` tells its edge by name, so that a drag moves only the panel whose edge was taken, and `SidePanel::nested` keeps a width of its own for the panel, which starts as the shared width and is not written to the settings, and stands at the side of the interface file, as the panels of the settings do, whatever side the panel of the project was put at. Under the way back stands `side_panel::search_button` with the command `project.search-settings`, which `Shell::search_project_settings` carries out by opening the settings of the shown workspace and the palette with `Scope::ProjectSettings`; `project_settings_index` lists the sections for it, and `GoToProjectSection` closes the palette and leaves the settings open. `TabStrip::set_settings_open` shows the workspace and opens or closes its settings; the shell takes Escape to close them when the settings of the application are not open.
+`project_settings::ProjectSettings` is a view that `WorkspaceView` draws in place of the content while `Workspaces::settings_open` says so for the shown workspace. It draws a `SidePanel` of its own, `project-settings-panel`, with `Back to project` and one entry, over a `Scrolling` list, beside a page with a heading and, for a project, the card of its picture, built with `settings_page::card` and `note`, with the picture as it is now, the note and the buttons `Choose picture...` and, while there is a picture, `Remove picture` (`page_button`, a control with a stop of the Tab key each), and, for the home workspace, `This section is not built yet.`; the room it gives the panel is what the window leaves beside the panel of the project (`workspace_view::room_beside_panel`). `SidePanel` tells its edge by name, so that a drag moves only the panel whose edge was taken, and `SidePanel::nested` keeps a width of its own for the panel, which starts as the shared width and is not written to the settings, and stands at the side of the interface file, as the panels of the settings do, whatever side the panel of the project was put at. Under the way back stands `side_panel::search_button` with the command `project.search-settings`, which `Shell::search_project_settings` carries out by opening the settings of the shown workspace and the palette with `Scope::ProjectSettings`; `project_settings_index` lists the sections for it, and `GoToProjectSection` closes the palette and leaves the settings open. `TabStrip::set_settings_open` shows the workspace and opens or closes its settings; the shell takes Escape to close them when the settings of the application are not open.
 
 - Defines: ProjectSettings
 - Visibility: internal
 - Realizes: workspaces.16, palette.1
-- Accept: `#[gpui::test]`s open the settings from the foot, from the menu of a tab that is not shown and from the home workspace, measure the two panels and the page, close them by the button and by Escape, and drag the edge of each panel stepwise to see that the other stays, put the panel of the project at each side and find the panel of the settings at the left, open the search by its button and by the command, and find the section in it; unit tests find the section by its name in either language; pictures of the real window show the page at both sides
-- Rev: 3 — C62
+- Accept: `#[gpui::test]`s open the settings from the foot, from the menu of a tab that is not shown and from the home workspace, measure the two panels and the page, close them by the button and by Escape, and drag the edge of each panel stepwise to see that the other stays, put the panel of the project at each side and find the panel of the settings at the left, open the search by its button and by the command, and find the section in it; unit tests find the section by its name in either language; pictures of the real window show the page at both sides; `#[gpui::test]`s press the buttons of the card, with the dialog answered, and find that `Remove picture` stands only while there is a picture and that the home workspace has no card
+- Rev: 4 — C67
 
 ### workspaces.b17 — Moving a tab
 

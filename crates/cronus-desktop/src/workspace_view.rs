@@ -208,11 +208,26 @@ impl Render for WorkspaceView {
                     .get(at)
                     .map(|folder| folder.display().to_string())
                     .unwrap_or_default();
-                (
-                    kit::project_picture(&name, theme::PROJECT_PICTURE, cx).into_any_element(),
-                    name,
-                    SharedString::from(folder),
-                )
+                let picture = match self.tabs.read(cx).picture_of(workspaces.shown(), cx) {
+                    Some(file) => kit::given_picture(
+                        file,
+                        theme::PROJECT_PICTURE,
+                        theme::control_radius(cx),
+                        {
+                            let (name, radius) = (name.clone(), theme::control_radius(cx));
+                            move || {
+                                kit::project_picture_rounded(&name, theme::PROJECT_PICTURE, radius)
+                                    .into_any_element()
+                            }
+                        },
+                    )
+                    .debug_selector(|| "project-picture".into())
+                    .into_any_element(),
+                    None => {
+                        kit::project_picture(&name, theme::PROJECT_PICTURE, cx).into_any_element()
+                    }
+                };
+                (picture, name, SharedString::from(folder))
             }
         };
 
@@ -279,6 +294,7 @@ mod tests {
 
     use crate::commands::{self, Run, SETTINGS_OPEN};
     use crate::interface::{self, Side, TabsPlace};
+    use crate::shading::is_filled;
     use crate::shell::Shell;
     use crate::shortcuts;
     use crate::style;
@@ -435,6 +451,33 @@ mod tests {
         window.simulate_mouse_move(at, None, Modifiers::default());
         window.update(|window, _| window.refresh());
         window.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn the_gear_of_a_project_is_shaded_while_its_settings_are_open_and_closes_them(
+        cx: &mut TestAppContext,
+    ) {
+        let window = window(cx);
+        add(window, &["c:/work/cronus"]);
+        let hover = window.update(|_, cx| theme::palette(cx).hover);
+        let away = gpui::point(px(640.0), px(400.0));
+
+        point_at(window, away);
+        assert!(!is_filled(window, "project-settings", hover));
+
+        click(window, "project-settings");
+        point_at(window, away);
+        assert!(shown(window, "project-settings-page"));
+        assert!(is_filled(window, "project-settings", hover));
+
+        // Pressing it again takes them away, and with them the shade.
+        click(window, "project-settings");
+        point_at(window, away);
+        assert!(!shown(window, "project-settings-page"));
+        assert!(!is_filled(window, "project-settings", hover));
+
+        // The help button next to it is never shaded this way.
+        assert!(!is_filled(window, "project-help", hover));
     }
 
     #[gpui::test]
