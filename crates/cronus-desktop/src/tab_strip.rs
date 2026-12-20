@@ -3,7 +3,7 @@
 //! component library.
 
 use std::cell::Cell;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use gpui::{
@@ -65,7 +65,11 @@ impl TabStrip {
             .map(|file| kept_projects::load(&file.0))
             .unwrap_or_default();
         let strip = Self {
-            workspaces: Workspaces::restore(kept.open.clone(), kept.shown.as_deref()),
+            workspaces: Workspaces::restore(
+                kept.open.clone(),
+                kept.shown.as_deref(),
+                kept.titles.clone(),
+            ),
             pictures: kept.pictures.clone(),
             kept,
             scrolling: ScrollHandle::new(),
@@ -158,6 +162,15 @@ impl TabStrip {
         });
     }
 
+    /// Gives the project of `folder` a name for its tab and the head of its panel, or takes the
+    /// name back when the words are blank or are the name of the folder. The folder is not touched.
+    pub(crate) fn set_title(&mut self, folder: &Path, title: &str, cx: &mut Context<Self>) {
+        if self.workspaces.set_title(folder, title) {
+            self.keep_projects(cx);
+            cx.notify();
+        }
+    }
+
     /// Closes an open menu of the strip. Says whether there was one.
     pub(crate) fn close_menu(&mut self, cx: &mut Context<Self>) -> bool {
         let is_open = kit::is_menu_open(cx);
@@ -185,6 +198,7 @@ impl TabStrip {
             open: self.workspaces.projects().to_vec(),
             shown: self.workspaces.shown_folder().map(PathBuf::from),
             pictures: self.pictures.clone(),
+            titles: self.workspaces.titles().to_vec(),
         };
         if now == self.kept {
             return;
@@ -1153,6 +1167,7 @@ mod tests {
             open: open.iter().map(|folder| (*folder).clone()).collect(),
             shown: shown.cloned(),
             pictures: Vec::new(),
+            titles: Vec::new(),
         }
     }
 
@@ -1849,6 +1864,170 @@ mod tests {
         click(window, "project-settings");
         assert!(shown(window, "project-settings-page"));
         assert!(!shown(window, "project-picture-choose"));
+    }
+
+    /// Writes `words` into the field of the name of the project in its settings, in place of what
+    /// stands there.
+    fn write_name(window: &mut VisualTestContext, words: &str) {
+        click(window, "project-name-field");
+        window.simulate_keystrokes("ctrl-a");
+        window.simulate_input(words);
+    }
+
+    #[gpui::test]
+    fn the_name_on_the_tab_is_given_in_the_settings_and_the_folder_keeps_its_own(
+        cx: &mut TestAppContext,
+    ) {
+        let place = Place::new("name");
+        let (file, one, two) = (place.file(), place.folder("one"), place.folder("two"));
+        {
+            let (strip, window) = strip_keeping(cx, &file);
+            strip.update(window, |strip, cx| {
+                strip.open(vec![one.clone(), two.clone()], cx)
+            });
+        }
+        let window = shell_keeping(cx, &file);
+        click(window, "tab-one");
+        click(window, "project-settings");
+        assert!(shown(window, "project-name-field"));
+        assert!(!shown(window, "project-name-reset"));
+
+        write_name(window, "Shop backend");
+        window.simulate_keystrokes("enter");
+
+        // On the tab and in the head of the panel, and nowhere else: the folder is as it was.
+        assert!(shown(window, "tab-Shop backend") && !shown(window, "tab-one"));
+        assert!(shown(window, "tab-two"));
+        assert!(shown(window, "project-name-reset"));
+        assert!(one.is_dir());
+        assert_eq!(
+            kept_projects::load(&file).titles,
+            vec![(one.clone(), "Shop backend".to_owned())]
+        );
+        assert_eq!(kept_projects::load(&file).open, vec![one.clone(), two]);
+
+        // Taken back, the name of the folder is there and nothing is left.
+        click(window, "project-name-reset");
+        window.run_until_parked();
+        assert!(shown(window, "tab-one") && !shown(window, "tab-Shop backend"));
+        assert!(!shown(window, "project-name-reset"));
+        assert!(kept_projects::load(&file).titles.is_empty());
+    }
+
+    #[gpui::test]
+    fn the_name_is_taken_when_the_person_leaves_the_field_and_blank_words_take_it_back(
+        cx: &mut TestAppContext,
+    ) {
+        let place = Place::new("name-leave");
+        let (file, one) = (place.file(), place.folder("one"));
+        {
+            let (strip, window) = strip_keeping(cx, &file);
+            strip.update(window, |strip, cx| strip.open(vec![one.clone()], cx));
+        }
+        let window = shell_keeping(cx, &file);
+        // Only an active window tells a field that it was left.
+        window.update(|window, _| window.activate_window());
+        click(window, "tab-one");
+        click(window, "project-settings");
+
+        // Not yet taken while it is being typed.
+        write_name(window, "Site");
+        assert!(shown(window, "tab-one"));
+        // Leaving the field for another part of the page takes it.
+        click(window, "project-settings-section");
+        assert!(shown(window, "tab-Site"));
+
+        write_name(window, "   ");
+        window.simulate_keystrokes("enter");
+        assert!(shown(window, "tab-one") && !shown(window, "tab-Site"));
+        assert!(kept_projects::load(&file).titles.is_empty());
+
+        // The name of the folder, written out, is no name of its own.
+        write_name(window, "one");
+        window.simulate_keystrokes("enter");
+        assert!(kept_projects::load(&file).titles.is_empty());
+    }
+
+    #[gpui::test]
+    fn the_field_follows_the_project_that_is_shown(cx: &mut TestAppContext) {
+        let place = Place::new("name-follow");
+        let (file, one, two) = (place.file(), place.folder("one"), place.folder("two"));
+        {
+            let (strip, window) = strip_keeping(cx, &file);
+            strip.update(window, |strip, cx| {
+                strip.open(vec![one.clone(), two.clone()], cx)
+            });
+        }
+        let window = shell_keeping(cx, &file);
+        click(window, "tab-one");
+        click(window, "project-settings");
+        write_name(window, "Alpha");
+        window.simulate_keystrokes("enter");
+
+        click(window, "tab-two");
+        click(window, "project-settings");
+        write_name(window, "Beta");
+        window.simulate_keystrokes("enter");
+
+        // Each name went to its own project.
+        assert!(shown(window, "tab-Alpha") && shown(window, "tab-Beta"));
+        // Back on the first, the field holds its name, so leaving it unchanged changes nothing.
+        click(window, "tab-Alpha");
+        click(window, "project-name-field");
+        window.simulate_keystrokes("enter");
+        assert!(shown(window, "tab-Alpha") && shown(window, "tab-Beta"));
+        assert_eq!(
+            kept_projects::load(&file).titles,
+            vec![(one, "Alpha".to_owned()), (two, "Beta".to_owned())]
+        );
+    }
+
+    #[gpui::test]
+    fn the_given_name_is_there_after_a_restart_and_when_the_project_is_opened_again(
+        cx: &mut TestAppContext,
+    ) {
+        let place = Place::new("name-restart");
+        let (file, one) = (place.file(), place.folder("one"));
+        {
+            let (strip, window) = strip_keeping(cx, &file);
+            strip.update(window, |strip, cx| strip.open(vec![one.clone()], cx));
+            strip.update(window, |strip, cx| {
+                strip.set_title(&one, "Alpha", cx);
+                strip.change(cx, |workspaces| workspaces.close(0));
+            });
+        }
+        // Closed, the name waits in the file.
+        assert_eq!(
+            kept_projects::load(&file).titles,
+            vec![(one.clone(), "Alpha".to_owned())]
+        );
+        {
+            let (strip, window) = strip_keeping(cx, &file);
+            strip.update(window, |strip, cx| strip.open(vec![one.clone()], cx));
+            assert_eq!(
+                strip.read_with(window, |strip, _| strip.workspaces.name(0)),
+                "Alpha"
+            );
+        }
+        let window = shell_keeping(cx, &file);
+        assert!(shown(window, "tab-Alpha"));
+    }
+
+    #[gpui::test]
+    fn the_settings_of_the_home_workspace_offer_no_name(cx: &mut TestAppContext) {
+        let place = Place::new("name-home");
+        let (file, one) = (place.file(), place.folder("one"));
+        {
+            let (strip, window) = strip_keeping(cx, &file);
+            strip.update(window, |strip, cx| strip.open(vec![one.clone()], cx));
+        }
+        let window = shell_keeping(cx, &file);
+
+        click(window, "tab-pinned");
+        click(window, "project-settings");
+
+        assert!(shown(window, "project-settings-page"));
+        assert!(!shown(window, "project-name-field"));
     }
 
     #[gpui::test]

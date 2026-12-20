@@ -205,6 +205,10 @@ texts! {
     AddProjects => "Add", "Добавить";
     ProjectPicture => "Picture", "Картинка";
     ProjectPictureNote => "Shown on the tab of the project and in the head of its side panel. Cronus keeps a small copy of its own; the folder of the project is not touched.", "Показывается на табе проекта и в шапке его боковой панели. Cronus хранит свою небольшую копию; папка проекта не затрагивается.";
+    ProjectName => "Name on the tab", "Название на табе";
+    ProjectNameNote => "Shown on the tab of the project and in the head of its side panel, and only there. The project and its folder keep their names.", "Показывается на табе проекта и в шапке его боковой панели, и только там. Проект и его папка сохраняют свои имена.";
+    ProjectNameField => "Name of the project on its tab", "Название проекта на табе";
+    ResetName => "Use the name of the folder", "Вернуть имя папки";
     ChoosePicture => "Choose picture...", "Выбрать картинку...";
     ChoosePicturePrompt => "Choose", "Выбрать";
     RemovePicture => "Remove picture", "Убрать картинку";

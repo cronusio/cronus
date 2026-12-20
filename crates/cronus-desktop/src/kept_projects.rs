@@ -25,6 +25,9 @@ pub(crate) struct Kept {
     /// The picture each project was given, by its folder: the name of the copy Cronus keeps.
     /// Projects that are closed keep theirs, for when they are opened again.
     pub(crate) pictures: Vec<(PathBuf, String)>,
+    /// The name each project was given for its tab, by its folder. Projects that are closed keep
+    /// theirs, for when they are opened again.
+    pub(crate) titles: Vec<(PathBuf, String)>,
 }
 
 /// Where the file lives, or nothing when the system names no place for application data.
@@ -58,7 +61,35 @@ pub(crate) fn load(path: &Path) -> Kept {
         open,
         shown: stored.get("shown").and_then(decode),
         pictures: pictures(stored.get("pictures")),
+        titles: titles(stored.get("titles")),
     }
+}
+
+/// The names of the file: each a folder and the words it was given. An entry that is not both, or
+/// whose words are blank, is left out.
+fn titles(entry: Option<&Value>) -> Vec<(PathBuf, String)> {
+    let Some(entry) = entry else {
+        return Vec::new();
+    };
+    let Value::Array(entries) = entry else {
+        tracing::warn!("the kept names are not a list; there are none");
+        return Vec::new();
+    };
+    entries
+        .iter()
+        .filter_map(|entry| {
+            let title = entry.get("folder").and_then(decode).zip(
+                entry
+                    .get("title")
+                    .and_then(Value::as_str)
+                    .filter(|title| !title.trim().is_empty()),
+            );
+            if title.is_none() {
+                tracing::warn!("an entry of the kept names is not usable; it is left out");
+            }
+            title.map(|(folder, title)| (folder, title.to_owned()))
+        })
+        .collect()
 }
 
 /// The pictures of the file: each a folder and the name of a copy. An entry that is not both, or
@@ -187,6 +218,19 @@ pub(crate) fn save(path: &Path, kept: &Kept) -> io::Result<()> {
             ),
         );
     }
+    if kept.titles.is_empty() {
+        stored.remove("titles");
+    } else {
+        stored.insert(
+            "titles".into(),
+            Value::Array(
+                kept.titles
+                    .iter()
+                    .map(|(folder, title)| json!({ "folder": encode(folder), "title": title }))
+                    .collect(),
+            ),
+        );
+    }
 
     if let Some(folder) = path.parent() {
         fs::create_dir_all(folder)?;
@@ -242,6 +286,7 @@ mod tests {
             open: open.iter().map(PathBuf::from).collect(),
             shown: shown.map(PathBuf::from),
             pictures: Vec::new(),
+            titles: Vec::new(),
         }
     }
 
@@ -286,7 +331,8 @@ mod tests {
         let now = Kept {
             open: vec![odd.clone(), PathBuf::from("c:/plain")],
             shown: Some(odd.clone()),
-            pictures: vec![(odd, "1-0.png".to_owned())],
+            pictures: vec![(odd.clone(), "1-0.png".to_owned())],
+            titles: vec![(odd, "Odd name".to_owned())],
         };
 
         save(&file, &now).unwrap();
@@ -344,6 +390,52 @@ mod tests {
         // With none left the key goes.
         save(&file, &kept(&["c:/work/api"], None)).unwrap();
         assert!(!fs::read_to_string(&file).unwrap().contains("pictures"));
+    }
+
+    #[test]
+    fn the_given_names_are_kept_with_their_folders_also_of_closed_projects() {
+        let folder = Folder::new("titles");
+        let file = folder.file();
+        let now = Kept {
+            titles: vec![
+                (PathBuf::from("c:/work/api"), "Shop backend".to_owned()),
+                (PathBuf::from("d:/closed"), "Старый сайт".to_owned()),
+            ],
+            ..kept(&["c:/work/api"], None)
+        };
+
+        save(&file, &now).unwrap();
+        assert_eq!(load(&file), now);
+
+        // With none left the key goes.
+        save(&file, &kept(&["c:/work/api"], None)).unwrap();
+        assert!(!fs::read_to_string(&file).unwrap().contains("titles"));
+    }
+
+    #[test]
+    fn a_name_that_is_blank_or_has_no_folder_is_left_out() {
+        let folder = Folder::new("bad-titles");
+        let file = folder.holding(
+            r#"{"titles": [
+                {"folder": "c:/a", "title": "Good"},
+                {"folder": "c:/b", "title": "   "},
+                {"folder": "c:/c", "title": 7},
+                {"folder": "c:/d"},
+                {"title": "lost"},
+                null,
+                {"folder": "c:/e", "title": "Also good"}
+            ]}"#,
+        );
+
+        assert_eq!(
+            load(&file).titles,
+            vec![
+                (PathBuf::from("c:/a"), "Good".to_owned()),
+                (PathBuf::from("c:/e"), "Also good".to_owned()),
+            ]
+        );
+        let file = folder.holding(r#"{"titles": "Good"}"#);
+        assert!(load(&file).titles.is_empty());
     }
 
     #[test]

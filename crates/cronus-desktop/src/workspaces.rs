@@ -60,13 +60,24 @@ pub(crate) struct Workspaces {
     shown: Workspace,
     /// The folders of open projects that were looked for and not found.
     missing: Vec<PathBuf>,
+    /// The name a person gave a project for its tab, by its folder. A project that is closed keeps
+    /// its name, for when it is opened again.
+    titles: Vec<(PathBuf, String)>,
 }
 
 impl Workspaces {
     /// The workspaces that were kept: the folders in their order, and the one of them that was
-    /// shown, or the home workspace when none is or it is no longer among them.
-    pub(crate) fn restore(folders: Vec<PathBuf>, shown: Option<&Path>) -> Self {
-        let mut workspaces = Self::default();
+    /// shown, or the home workspace when none is or it is no longer among them. `titles` are the
+    /// names people gave their projects.
+    pub(crate) fn restore(
+        folders: Vec<PathBuf>,
+        shown: Option<&Path>,
+        titles: Vec<(PathBuf, String)>,
+    ) -> Self {
+        let mut workspaces = Self {
+            titles,
+            ..Self::default()
+        };
         for folder in folders {
             workspaces.open(folder);
         }
@@ -218,12 +229,45 @@ impl Workspaces {
         true
     }
 
-    /// What the project at `at` is called: the name of its folder and, when another open project
-    /// has the same one, the folder it lies in.
+    /// The names people gave their projects, each with its folder.
+    pub(crate) fn titles(&self) -> &[(PathBuf, String)] {
+        &self.titles
+    }
+
+    /// The name a person gave the project of `folder` for its tab, if they did.
+    pub(crate) fn title(&self, folder: &Path) -> Option<&str> {
+        self.titles
+            .iter()
+            .find(|(kept, _)| kept == folder)
+            .map(|(_, title)| title.as_str())
+    }
+
+    /// Gives the project of `folder` a name for its tab; the folder and its name on the disk stay
+    /// as they are. Blank words, and the name the folder has, take the given name back. Says
+    /// whether anything changed.
+    pub(crate) fn set_title(&mut self, folder: &Path, title: &str) -> bool {
+        let title = title.trim();
+        let before = self.title(folder).map(str::to_owned);
+        let after = (!title.is_empty() && title != folder_name(folder)).then(|| title.to_owned());
+        if before == after {
+            return false;
+        }
+        self.titles.retain(|(kept, _)| kept != folder);
+        if let Some(title) = after {
+            self.titles.push((folder.to_path_buf(), title));
+        }
+        true
+    }
+
+    /// What the project at `at` is called: the name a person gave it, else the name of its folder
+    /// and, when another open project has the same one, the folder it lies in.
     pub(crate) fn name(&self, at: usize) -> String {
         let Some(folder) = self.projects.get(at) else {
             return String::new();
         };
+        if let Some(title) = self.title(folder) {
+            return title.to_owned();
+        }
         let name = folder_name(folder);
         let is_repeated = self
             .projects
@@ -399,6 +443,7 @@ mod tests {
         let workspaces = Workspaces::restore(
             folders(&["c:/a", "c:/b", "c:/a", "c:/c"]),
             Some(Path::new("c:/b")),
+            Vec::new(),
         );
 
         // A folder named twice is one project.
@@ -409,9 +454,13 @@ mod tests {
 
     #[test]
     fn the_home_workspace_is_shown_when_no_shown_folder_was_kept_or_it_is_not_there() {
-        let nothing = Workspaces::restore(folders(&["c:/a", "c:/b"]), None);
-        let gone = Workspaces::restore(folders(&["c:/a", "c:/b"]), Some(Path::new("c:/z")));
-        let empty = Workspaces::restore(Vec::new(), Some(Path::new("c:/a")));
+        let nothing = Workspaces::restore(folders(&["c:/a", "c:/b"]), None, Vec::new());
+        let gone = Workspaces::restore(
+            folders(&["c:/a", "c:/b"]),
+            Some(Path::new("c:/z")),
+            Vec::new(),
+        );
+        let empty = Workspaces::restore(Vec::new(), Some(Path::new("c:/a")), Vec::new());
 
         for workspaces in [nothing, gone, empty] {
             assert_eq!(workspaces.shown(), Workspace::Home);
@@ -540,5 +589,69 @@ mod tests {
         assert_eq!(workspaces.name(0), "api — shop");
         assert_eq!(workspaces.name(1), "api — bank");
         assert_eq!(workspaces.name(2), "web");
+    }
+
+    #[test]
+    fn a_given_name_replaces_the_name_of_the_folder_on_its_tab_alone() {
+        let mut workspaces = open(&["c:/shop/api", "c:/bank/api", "c:/web"]);
+
+        assert!(workspaces.set_title(Path::new("c:/shop/api"), "  Shop backend "));
+
+        // The words are trimmed, and stand as they are: no folder is added to them.
+        assert_eq!(workspaces.name(0), "Shop backend");
+        assert_eq!(
+            workspaces.title(Path::new("c:/shop/api")),
+            Some("Shop backend")
+        );
+        // The others are as they were, and the folders are not touched.
+        assert_eq!(workspaces.name(1), "api — bank");
+        assert_eq!(workspaces.name(2), "web");
+        assert_eq!(
+            workspaces.projects(),
+            folders(&["c:/shop/api", "c:/bank/api", "c:/web"])
+        );
+    }
+
+    #[test]
+    fn blank_words_and_the_name_of_the_folder_take_the_given_name_back() {
+        let mut workspaces = open(&["c:/work/web"]);
+        let folder = Path::new("c:/work/web");
+
+        assert!(workspaces.set_title(folder, "Site"));
+        assert!(!workspaces.set_title(folder, "Site"));
+        assert!(workspaces.set_title(folder, "   "));
+        assert_eq!(workspaces.name(0), "web");
+        assert!(workspaces.titles().is_empty());
+
+        assert!(workspaces.set_title(folder, "Site"));
+        assert!(workspaces.set_title(folder, "web"));
+        assert!(workspaces.titles().is_empty());
+        // Nothing was given, so nothing changes.
+        assert!(!workspaces.set_title(folder, ""));
+    }
+
+    #[test]
+    fn a_given_name_goes_with_its_project_and_waits_while_it_is_closed() {
+        let mut workspaces = open(&["c:/a", "c:/b", "c:/c"]);
+        workspaces.set_title(Path::new("c:/c"), "See");
+
+        workspaces.move_project(2, 0);
+        assert_eq!(order(&workspaces), ["See", "a", "b"]);
+
+        workspaces.close(0);
+        assert_eq!(order(&workspaces), ["a", "b"]);
+        workspaces.open(PathBuf::from("c:/c"));
+        assert_eq!(workspaces.name(2), "See");
+    }
+
+    #[test]
+    fn the_given_names_come_back_with_what_was_kept() {
+        let kept = vec![(PathBuf::from("c:/a"), "Alpha".to_owned())];
+
+        let workspaces = Workspaces::restore(folders(&["c:/a", "c:/b"]), None, kept.clone());
+
+        assert_eq!(workspaces.name(0), "Alpha");
+        assert_eq!(workspaces.name(1), "b");
+        assert_eq!(workspaces.titles(), kept);
     }
 }
