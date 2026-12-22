@@ -589,14 +589,36 @@
 - Revises: shell — back and forward, keyboard shortcuts; commands — the combinations that are allowed; workspaces — the open workspaces keep the way through them
 - Closes: —
 
+## M62 — A folder dropped on the strip
+
+- Priority: must
+- Works after it: the person carries a folder from the file manager over the strip of tabs, sees by a line where its tab will stand, and lets it go there: the project is open and shown
+- Observed by: the checks of workspaces on the dropped folder pass; then the program is started and the person drops a folder of their own
+- Needs: M56, M61
+- Observed after: M61
+- Revises: workspaces — the open workspaces take folders at a place and from another program
+- Closes: —
+
+## M63 — Moving the entries of the side panel
+
+- Priority: must
+- Works after it: the person carries Kanban and Schedule to another place in the side panel, sees by a line where they will stand, and finds the order again after a restart; Dashboard and Chat stay in their places
+- Observed by: the checks of workspaces on the moving of an entry and of settings on the kept choices pass; then the program is started, an entry is carried, and pictures show it in both variants
+- Needs: M56, M62
+- Observed after: M62
+- Revises: workspaces — the features in the side panel, the copy of a carried tab; settings — the kept choices
+- Closes: —
+
 ## Backlog
 
 - The features behind the entries of the side panel: Dashboard, Chat, which holds the sessions, Kanban and Schedule, as plugins that come with Cronus. Plugins are installed, removed, switched off and updated on a page of the global settings; the settings of a project can only switch them off and update them. The model of a plugin is not thought out yet; the way the harness the person named does it is looked at then — must — after the look of the panel is approved
 - What the buttons of the foot do: the settings of the project and help open their pages, and the player runs, pauses and stops the work of the project — must — waits for work that Cronus can run
 - Sub-levels under a feature in the side panel, such as the sessions under Chat, one system for all such cases — must — decided with the user when Chat is built
 - A sign on a tab for a project that waits for the person, and signs that tell the truth about work that really runs — must — waits for work that Cronus can run; the signs of running and paused are drawn already and follow the buttons of the foot
-- Adding a project by dropping its folder on the strip, closing a tab by the middle button, the menu of a tab by the right button — should — wait for the same
-- Moving the entries of the side panel by dragging them, with the entries that come with Cronus pinned each to its own place, which the person cannot move away — must — asked for by the user on 2026-12-19; the panel holds only pinned entries now, so it waits for the first entry that is not one of them
+- Closing a tab by the middle button, the menu of a tab by the right button — should — wait for the reaction of the user to the strip
+- Creating a project beside opening one: an entry of the menu `File`, and the button that adds on the strip opens a menu with both; the global settings hold the folder where projects are kept, which is offered for a new project and is where the dialog for an existing one starts — must — asked for by the user on 2026-12-22; next after M63
+- The window opens as it was left: filling the screen or not, with its size and its place — must — asked for by the user on 2026-12-22; after the creating of projects
+- A sign beside a setting that was changed, a circle with an arrow against the clock, which sets it back to what it was at first; its tip names that value where it is more than on or off; only for the settings where it helps — must — asked for by the user on 2026-12-22; after the state of the window
 - Adding, listing and closing projects from the command line — must — waits for the command-line program and for M23, which keeps the projects where both can read them
 - Theme, colour scheme and language as commands with a value to choose — must — waits for the palette, the first place where a value is chosen
 - The command-line program that reads the same list — must — waits for commands with values, the first that do something without the window

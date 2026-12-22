@@ -2,6 +2,7 @@
 //! that it can be replaced, and its controls are dressed here in the colours and sizes of the
 //! theme.
 
+mod drag;
 mod dropdown;
 mod field;
 mod finder;
@@ -14,6 +15,7 @@ mod select;
 mod tabs;
 mod tip;
 
+pub(crate) use drag::{DROP_LINE, DragGhost, line_along};
 pub(crate) use field::Field;
 pub(crate) use finder::{Finder, FinderRow, FinderTexts};
 pub(crate) use keycaps::Keycaps;

@@ -2,11 +2,11 @@
 
 <!-- Written by update-state only; this section is absent when no goal is recorded. -->
 
-- **Goal:** Back and forward on the title strip go through the visited tabs
-- **Target phase:** 61
+- **Goal:** The entries of the side panel are moved by dragging
+- **Target phase:** 63
 - **Without progress:** 0
-- **Tasks done:** 3
-- **Iterations:** 3
+- **Tasks done:** 2
+- **Iterations:** 2
 - **Phases done:** 1
-- **Started:** 2026-12-22T12:20:00+02:00
-- [met] M61 is done — memory/state.md holds its Done line for M61
+- **Started:** 2026-12-22T15:25:00+02:00
+- [met] M63 is done — memory/state.md holds its Done line for M63

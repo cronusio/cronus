@@ -4,12 +4,13 @@
 //! their sides and a bar that always draws a line under itself.
 
 use std::cell::Cell;
+use std::path::PathBuf;
 use std::rc::Rc;
 
 use gpui::{
-    Action, Anchor, AnyElement, App, AppContext as _, Axis, Bounds, BoxShadow, Context, Div,
-    ElementId, ImageSource, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
-    Render, RenderOnce, Rgba, ScrollHandle, SharedString, StatefulInteractiveElement as _,
+    Action, Anchor, AnyElement, App, AppContext as _, Axis, Bounds, BoxShadow, Div, ElementId,
+    ExternalPaths, ImageSource, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
+    Point, RenderOnce, Rgba, ScrollHandle, SharedString, StatefulInteractiveElement as _,
     Styled as _, Window, canvas, div, point, prelude::FluentBuilder as _, px, relative, rems,
 };
 use gpui_kit::base::{self, GlobalState};
@@ -17,6 +18,7 @@ use gpui_kit::component::button::{Button, ButtonRounded, ButtonVariants as _};
 use gpui_kit::component::menu::PopupMenuItem;
 use gpui_kit::component::{Icon, IconName, Selectable, Sizable as _};
 
+use super::drag::{DragGhost, line_along};
 use super::{Tipped, dropdown, given_picture, running, tip};
 use crate::icons;
 use crate::interface::TabsPlace;
@@ -44,9 +46,6 @@ const DIMMED: f32 = 0.5;
 /// The room in rems the button of the list takes in the row, with the space after it.
 const LIST_ROOM: f32 = 1.75;
 
-/// How wide the copy of a tab is that follows the pointer while the tab is carried.
-const GHOST_WIDTH: f32 = 160.0;
-
 /// The room in rems between the strip and the copy of a tab that is carried.
 const GHOST_GAP: f32 = 0.5;
 
@@ -58,6 +57,10 @@ pub(crate) type Taken = Rc<dyn Fn(Option<usize>, &mut Window, &mut App)>;
 
 /// What letting go of a carried tab does: the place it came from and the place it takes.
 pub(crate) type Moved = Rc<dyn Fn(usize, usize, &mut Window, &mut App)>;
+
+/// What letting go of files and folders of the system over the tabs does: their paths, and the place
+/// among the tabs of the names where the first of them stands.
+pub(crate) type Dropped = Rc<dyn Fn(Vec<PathBuf>, usize, &mut Window, &mut App)>;
 
 /// What the menu of the tab at this position holds; `None` is the pinned one. It is asked each time
 /// the menu opens.
@@ -114,6 +117,11 @@ pub(crate) struct Tabs {
     pub(crate) taken: Taken,
     /// What letting go of a tab that was carried over another does.
     pub(crate) moved: Moved,
+    /// What letting go of files and folders that were carried here from another program does.
+    pub(crate) dropped: Dropped,
+    /// Whether what is carried here from another program would become tabs. A line shows where they
+    /// will stand only then.
+    pub(crate) droppable: bool,
     /// What assistive technology reads before the name of a tab on the button of its menu.
     pub(crate) menu_of: &'static str,
     pub(crate) actions: Actions,
@@ -145,6 +153,14 @@ impl Tabs {
     ) -> AnyElement {
         let (line, accent) = (theme::palette(cx).line, theme::palette(cx).accent);
         let radius = px(theme::control_radius(cx));
+        let ends = Ends {
+            place,
+            accent,
+            radius,
+            moved: self.moved,
+            dropped: self.dropped,
+            droppable: self.droppable,
+        };
         let text = theme::text_body(cx);
         let column = matches!(place, TabsPlace::Left | TabsPlace::Right);
         // Every menu opens towards the inside of the content area.
@@ -191,7 +207,12 @@ impl Tabs {
                     .pr(rems((HEIGHT - DOTS) / 2.0))
                     .child(pinned_dots),
             )
-            .on_click(move |_, window, cx| taken(None, window, cx));
+            .on_click(move |_, window, cx| taken(None, window, cx))
+            // Nothing stands before this tab, so the whole of it is the place after it.
+            .child(
+                ends.takes_files(ends.side(true).inset_0(), 0, true)
+                    .debug_selector(|| "tab-drop-pinned".into()),
+            );
 
         let mut signs = self.signs;
         signs.resize_with(self.names.len(), || None);
@@ -214,8 +235,7 @@ impl Tabs {
                 let group = SharedString::from(format!("tab-{at}"));
                 // One stop for the keyboard, whatever the number of tabs.
                 let dots = dots(Some(at), menu, group.clone(), shown, &menus);
-                let zones = [false, true]
-                    .map(|after| drop_zone(at, after, place, accent, radius, &self.moved));
+                let zones = [false, true].map(|after| ends.zone(at, after));
                 tab(("tab", at), shown, place, cx)
                     .debug_selector(move || format!("tab-{found_by}"))
                     .group(group)
@@ -226,13 +246,10 @@ impl Tabs {
                             from: at,
                             name: name.clone(),
                         },
-                        move |dragged, offset, _, cx| {
-                            let (name, grabbed) = (dragged.name.clone(), f32::from(offset.x));
-                            cx.new(|_| DragGhost {
-                                name,
-                                grabbed,
-                                place,
-                            })
+                        move |dragged, offset, window, cx| {
+                            let shift = off_the_strip(place, offset.x, window);
+                            let name = dragged.name.clone();
+                            cx.new(|_| DragGhost::new(name, shift))
                         },
                     )
                     .accessibility_label(name.clone())
@@ -348,6 +365,22 @@ impl Tabs {
             buttons.gap_1().px_1().children(list).child(adds(self.adds))
         };
 
+        // What is left of the strip after the tabs, for what is let go beside them.
+        let rest = div()
+            .relative()
+            .flex_grow(1.0)
+            .flex_shrink_0()
+            .child(buttons)
+            .child(
+                ends.takes_files(div().absolute().inset_0(), self.names.len(), false)
+                    .debug_selector(|| "tab-drop-rest".into()),
+            );
+        let rest = if column {
+            rest
+        } else {
+            rest.flex().items_center().h(rems(HEIGHT))
+        };
+
         // The space at the left edge is the strip's own, so the line under a row still runs to it.
         let whole = div().flex().pl(px(theme::TABS_INSET));
         if column {
@@ -364,7 +397,7 @@ impl Tabs {
                 })
                 .border_color(line)
                 .child(tabs)
-                .child(buttons)
+                .child(rest)
                 .child(measure)
         } else {
             // One line, between the row and the rest of the place. It lies under the tabs, so the
@@ -385,7 +418,7 @@ impl Tabs {
                 .items_center()
                 .child(between)
                 .child(tabs)
-                .child(buttons)
+                .child(rest)
                 .child(measure)
         }
         .into_any_element()
@@ -399,46 +432,18 @@ struct DraggedTab {
     name: SharedString,
 }
 
-/// The copy of a carried tab that follows the pointer, with the pointer over its middle. It stands
-/// off the strip, towards the content, so that the strip and the line on it stay in sight.
-struct DragGhost {
-    name: SharedString,
-    /// How far from the start of the tab the pointer took it.
-    grabbed: f32,
-    place: TabsPlace,
-}
-
-impl Render for DragGhost {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let palette = theme::palette(cx);
-        // The copy is drawn from where the tab started, so it is moved to put the pointer over
-        // its middle, and then off the strip.
-        let across = px(self.grabbed - GHOST_WIDTH / 2.0);
-        let off = rems(HEIGHT + GHOST_GAP);
-        let aside = px(WIDEST + GHOST_GAP * 16.0);
-        div()
-            .relative()
-            .map(|ghost| match self.place {
-                TabsPlace::Top => ghost.left(across).top(off),
-                TabsPlace::Bottom => ghost.left(across).top(-off),
-                TabsPlace::Left => ghost.left(across + aside),
-                TabsPlace::Right => ghost.left(across - aside),
-            })
-            .flex()
-            .items_center()
-            .w(px(GHOST_WIDTH))
-            .h(rems(HEIGHT))
-            .px_2()
-            .rounded(px(theme::control_radius(cx)))
-            .border_1()
-            .border_color(palette.line)
-            .bg(palette.popup)
-            .text_color(palette.text_primary)
-            .text_size(px(theme::text_body(cx)))
-            .whitespace_nowrap()
-            .overflow_hidden()
-            .text_ellipsis()
-            .child(self.name.clone())
+/// How far the copy of a carried tab stands from where the tab was, with the pointer over its
+/// middle: off the strip, towards the content, so that the strip and the line on it stay in sight.
+/// The pointer took the tab `grabbed` from its start.
+fn off_the_strip(place: TabsPlace, grabbed: Pixels, window: &Window) -> Point<Pixels> {
+    let across = grabbed - px(DragGhost::WIDTH / 2.0);
+    let off = rems(HEIGHT + GHOST_GAP).to_pixels(window.rem_size());
+    let aside = px(WIDEST + GHOST_GAP * 16.0);
+    match place {
+        TabsPlace::Top => point(across, off),
+        TabsPlace::Bottom => point(across, -off),
+        TabsPlace::Left => point(across + aside, px(0.0)),
+        TabsPlace::Right => point(across - aside, px(0.0)),
     }
 }
 
@@ -448,52 +453,79 @@ fn lands_at(from: usize, slot: usize) -> usize {
     if slot > from { slot - 1 } else { slot }
 }
 
-/// One end of a tab, laid over its half, that takes a tab let go over it. The carried tab will
-/// stand before this tab, or after it with `after`. While a carried tab is over the zone, and
-/// would change the order by being let go there, a line of the accent colour lies along its outer
-/// side, with the roundings of the tab at its corner.
-fn drop_zone(
-    at: usize,
-    after: bool,
+/// The places over the tabs where something carried can be let go.
+struct Ends {
     place: TabsPlace,
     accent: Rgba,
     radius: Pixels,
-    moved: &Moved,
-) -> Div {
-    let column = matches!(place, TabsPlace::Left | TabsPlace::Right);
-    let slot = if after { at + 1 } else { at };
-    let moved = Rc::clone(moved);
-    div()
-        .absolute()
-        .map(|zone| match (column, after) {
+    moved: Moved,
+    dropped: Dropped,
+    droppable: bool,
+}
+
+impl Ends {
+    fn is_column(&self) -> bool {
+        matches!(self.place, TabsPlace::Left | TabsPlace::Right)
+    }
+
+    /// Something laid over a tab, with the roundings the tab has at this end of it.
+    fn side(&self, after: bool) -> Div {
+        div().absolute().map(|zone| match (self.place, after) {
+            (TabsPlace::Top, false) => zone.rounded_tl(self.radius),
+            (TabsPlace::Top, true) => zone.rounded_tr(self.radius),
+            (TabsPlace::Bottom, false) => zone.rounded_bl(self.radius),
+            (TabsPlace::Bottom, true) => zone.rounded_br(self.radius),
+            _ => zone,
+        })
+    }
+
+    /// One end of a tab, laid over its half, that takes what is let go over it. A carried tab, or
+    /// the first of the folders from another program, will stand before this tab, or after it with
+    /// `after`. While something is carried over the zone, and letting go would change the tabs, a
+    /// line of the accent colour lies along its outer side, with the roundings of the tab at its
+    /// corner.
+    fn zone(&self, at: usize, after: bool) -> Div {
+        let column = self.is_column();
+        let slot = if after { at + 1 } else { at };
+        let moved = Rc::clone(&self.moved);
+        let zone = self.side(after).map(|zone| match (column, after) {
             (false, false) => zone.top_0().bottom_0().left_0().w(relative(0.5)),
             (false, true) => zone.top_0().bottom_0().right_0().w(relative(0.5)),
             (true, false) => zone.left_0().right_0().top_0().h(relative(0.5)),
             (true, true) => zone.left_0().right_0().bottom_0().h(relative(0.5)),
-        })
-        .map(|zone| match (place, after) {
-            (TabsPlace::Top, false) => zone.rounded_tl(radius),
-            (TabsPlace::Top, true) => zone.rounded_tr(radius),
-            (TabsPlace::Bottom, false) => zone.rounded_bl(radius),
-            (TabsPlace::Bottom, true) => zone.rounded_br(radius),
-            _ => zone,
-        })
-        .border_color(accent)
-        .debug_selector(move || format!("tab-drop-{at}-{}", if after { "end" } else { "start" }))
-        .on_drop(move |dragged: &DraggedTab, window, cx| {
-            moved(dragged.from, lands_at(dragged.from, slot), window, cx);
-        })
-        .drag_over::<DraggedTab>(move |line, dragged, _, _| {
-            if lands_at(dragged.from, slot) == dragged.from {
-                return line;
-            }
-            match (column, after) {
-                (false, false) => line.border_l_2(),
-                (false, true) => line.border_r_2(),
-                (true, false) => line.border_t_2(),
-                (true, true) => line.border_b_2(),
-            }
-        })
+        });
+        self.takes_files(zone, slot, after)
+            .debug_selector(move || {
+                format!("tab-drop-{at}-{}", if after { "end" } else { "start" })
+            })
+            .on_drop(move |dragged: &DraggedTab, window, cx| {
+                moved(dragged.from, lands_at(dragged.from, slot), window, cx);
+            })
+            .drag_over::<DraggedTab>(move |line, dragged, _, _| {
+                if lands_at(dragged.from, slot) == dragged.from {
+                    return line;
+                }
+                line_along(line, column, after)
+            })
+    }
+
+    /// Lets `zone` take files and folders of the system, which will stand from the place `slot` on.
+    /// The line that says so lies along its start, or along its end with `after`.
+    fn takes_files(&self, zone: Div, slot: usize, after: bool) -> Div {
+        let (column, droppable) = (self.is_column(), self.droppable);
+        let dropped = Rc::clone(&self.dropped);
+        zone.border_color(self.accent)
+            .on_drop(move |files: &ExternalPaths, window, cx| {
+                dropped(files.paths().to_vec(), slot, window, cx);
+            })
+            .drag_over::<ExternalPaths>(move |line, _, _, _| {
+                if droppable {
+                    line_along(line, column, after)
+                } else {
+                    line
+                }
+            })
+    }
 }
 
 /// How the menus of the tabs open.

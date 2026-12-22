@@ -94,7 +94,7 @@ impl Workspaces {
             ..Self::default()
         };
         for folder in folders {
-            workspaces.add(folder);
+            workspaces.add(folder, workspaces.projects.len());
         }
         workspaces.shown = workspaces.workspace_of(shown);
         workspaces
@@ -238,25 +238,40 @@ impl Workspaces {
     /// Opens the projects of these folders after the others and shows the last of them. A folder
     /// that is open already is only shown.
     pub(crate) fn open(&mut self, folders: impl IntoIterator<Item = PathBuf>) {
+        self.open_at(folders, self.projects.len());
+    }
+
+    /// Opens the projects of these folders one after another from the place `at` on, or after the
+    /// others when there is no such place, and shows the last of them. A folder that is open already
+    /// stays where it is.
+    pub(crate) fn open_at(&mut self, folders: impl IntoIterator<Item = PathBuf>, at: usize) {
+        let mut at = at.min(self.projects.len());
         let mut last = None;
         for folder in folders {
-            last = Some(self.add(folder));
+            if self.add(folder.clone(), at) {
+                at += 1;
+            }
+            last = Some(folder);
         }
-        if let Some(at) = last {
-            self.visit(Workspace::Project(at));
+        if last.is_some() {
+            self.visit(self.workspace_of(last.as_deref()));
         }
     }
 
-    /// Opens the project of a folder without showing it and gives its place.
-    fn add(&mut self, folder: PathBuf) -> usize {
-        self.projects
-            .iter()
-            .position(|open| *open == folder)
-            .unwrap_or_else(|| {
-                self.projects.push(folder);
-                self.slots.push(Slot::default());
-                self.projects.len() - 1
-            })
+    /// Opens the project of a folder at the place `at` without showing it, unless it is open. Says
+    /// whether it was not. The shown workspace stays the one it was.
+    fn add(&mut self, folder: PathBuf, at: usize) -> bool {
+        if self.projects.contains(&folder) {
+            return false;
+        }
+        self.projects.insert(at, folder);
+        self.slots.insert(at, Slot::default());
+        if let Workspace::Project(shown) = &mut self.shown
+            && *shown >= at
+        {
+            *shown += 1;
+        }
+        true
     }
 
     /// Closes a project; its folder is left as it is. In place of a closed one that was shown comes
@@ -828,6 +843,42 @@ mod tests {
         // No folders: the dialog was left.
         workspaces.open([]);
         assert_eq!(workspaces.shown(), Workspace::Home);
+    }
+
+    #[test]
+    fn folders_are_opened_at_a_place_among_the_others() {
+        let mut workspaces = open(&["c:/a", "c:/b", "c:/c"]);
+        workspaces.show(Workspace::Project(1));
+        workspaces.set_run_state(Workspace::Project(1), RunState::Running);
+
+        // One of them is open already: it stays where it is and nothing is put in its place.
+        workspaces.open_at(["c:/x", "c:/c", "c:/y"].map(PathBuf::from), 1);
+
+        let order = ["c:/a", "c:/x", "c:/y", "c:/b", "c:/c"].map(PathBuf::from);
+        assert_eq!(workspaces.projects(), order);
+        assert_eq!(workspaces.shown(), Workspace::Project(2));
+        assert_eq!(
+            workspaces.run_state(Workspace::Project(3)),
+            RunState::Running
+        );
+        // All at once are one step, from the one that was shown, which moved over.
+        workspaces.go(Way::Back);
+        assert_eq!(workspaces.shown(), Workspace::Project(3));
+    }
+
+    #[test]
+    fn opening_at_a_place_shows_a_folder_that_is_open_and_takes_a_place_too_far_as_the_end() {
+        let mut workspaces = open(&["c:/a", "c:/b"]);
+
+        workspaces.open_at([PathBuf::from("c:/a")], 2);
+        assert_eq!(workspaces.shown(), Workspace::Project(0));
+        assert_eq!(workspaces.projects().len(), 2);
+
+        workspaces.open_at([PathBuf::from("c:/z")], 9);
+        assert_eq!(workspaces.shown(), Workspace::Project(2));
+
+        workspaces.open_at([], 0);
+        assert_eq!(workspaces.shown(), Workspace::Project(2));
     }
 
     #[test]

@@ -157,3 +157,8 @@
 - Done: M61.T2 — The open workspaces keep the way back and forward by folder, over closed and moved projects, 100 steps at most and empty after a start
 - Done: M61.T3 — The two buttons, Alt+Left and Alt+Right, the side buttons of a mouse and the palette go through the visited tabs; the real window was checked in dark and light
 - Done: M61 — the person goes back and forward through the visited tabs by the two buttons of the title strip, by `Alt+Left` and `Alt+Right`, by the side buttons of a mouse and from the palette; a button with nowhere to go is dimmed
+- Done: M62.T1 — Folders of another program let go over the strip become projects at the line; 298 tests, fmt and clippy exit 0, seven broken parts found; a drag of the system on the real window was not tried
+- Done: M62 — the person carries a folder from the file manager over the strip of tabs, sees by a line where its tab will stand, and lets it go there: the project is open and shown
+- Done: M63.T1 — The file of choices keeps the order of the features and gives back a whole one with the pinned ones in their places, whatever is written in it
+- Done: M63.T2 — Kanban and Schedule are carried by the pointer to the place a line shows, Dashboard and Chat stay; 309 tests, fmt and clippy exit 0; the real window was checked in dark and light, at the left and the right
+- Done: M63 — the person carries Kanban and Schedule to another place in the side panel, sees by a line where they will stand, and finds the order again after a restart; Dashboard and Chat stay in their places

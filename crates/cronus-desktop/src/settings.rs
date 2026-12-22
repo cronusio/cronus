@@ -11,6 +11,7 @@ use gpui::{App, Global};
 use serde_json::{Map, Value};
 
 use crate::appearance::{self, ColorScheme, Theme};
+use crate::features::{self, FeatureOrder};
 use crate::interface::{self, ChosenPlace, ChosenSide, DraggedWidth, Side, TabsPlace};
 use crate::language::{self, LanguageChoice, LanguageSetting};
 
@@ -29,6 +30,8 @@ pub(crate) struct Settings {
     pub(crate) tabs: Option<ChosenPlace>,
     /// Which side the side panels were put at.
     pub(crate) panel: Option<ChosenSide>,
+    /// The order of the entries of the side panel of a workspace.
+    pub(crate) features: FeatureOrder,
 }
 
 /// Where the file lives, or nothing when the system names no place for application data.
@@ -48,6 +51,10 @@ pub(crate) fn load(path: &Path) -> Settings {
         side_panel: stored.get("side_panel").and_then(dragged_width),
         tabs: stored.get("tabs").and_then(chosen_place),
         panel: stored.get("panel").and_then(chosen_side),
+        features: stored
+            .get("features")
+            .map(feature_order)
+            .unwrap_or_default(),
     }
 }
 
@@ -59,6 +66,15 @@ fn chosen_place(value: &Value) -> Option<ChosenPlace> {
         tracing::warn!("the kept place of the tabs cannot be read");
     }
     chosen.map(|(place, from)| ChosenPlace { place, from })
+}
+
+/// The order of the entries of the side panel in the file, or the one it starts with.
+fn feature_order(value: &Value) -> FeatureOrder {
+    let Some(entries) = value.as_array() else {
+        tracing::warn!("the kept order of the side panel cannot be read");
+        return FeatureOrder::default();
+    };
+    FeatureOrder::from_codes(entries.iter().filter_map(Value::as_str))
 }
 
 /// The chosen side of the side panels of the file, when it is one.
@@ -146,6 +162,14 @@ pub(crate) fn save(path: &Path, settings: &Settings) -> io::Result<()> {
         ),
         None => stored.remove("panel"),
     };
+    if settings.features == FeatureOrder::default() {
+        stored.remove("features");
+    } else {
+        stored.insert(
+            "features".into(),
+            settings.features.codes().as_slice().into(),
+        );
+    }
 
     if let Some(folder) = path.parent() {
         fs::create_dir_all(folder)?;
@@ -173,6 +197,7 @@ pub(crate) fn start(cx: &mut App, path: Option<PathBuf>) {
     interface::set_dragged(cx, settings.side_panel);
     interface::set_chosen_place(cx, settings.tabs);
     interface::set_chosen_side(cx, settings.panel);
+    features::set_order(cx, settings.features);
     match path {
         Some(path) => cx.set_global(Store(path)),
         None => tracing::warn!("no place for application data; choices will not be kept"),
@@ -209,6 +234,12 @@ pub(crate) fn choose_panel_side(cx: &mut App, side: Side) {
     keep(cx);
 }
 
+/// Puts the entries of the side panel in an order and keeps it.
+pub(crate) fn order_features(cx: &mut App, order: FeatureOrder) {
+    features::set_order(cx, order);
+    keep(cx);
+}
+
 /// Keeps the width the side panel was dragged to, once the drag is over.
 pub(crate) fn keep_panel_width(cx: &App) {
     keep(cx);
@@ -227,6 +258,7 @@ fn keep(cx: &App) {
         side_panel: interface::dragged(cx),
         tabs: interface::chosen_place(cx),
         panel: interface::chosen_side(cx),
+        features: features::order(cx),
     };
     if let Err(error) = save(path, &settings) {
         tracing::warn!(%error, "the choice could not be kept");
@@ -243,6 +275,7 @@ mod tests {
     use super::{Settings, load, save, start};
     use crate::appearance::{self, ColorScheme, Theme};
     use crate::commands::{self, Run, SETTINGS_OPEN};
+    use crate::features::{Feature, FeatureOrder};
     use crate::interface::{ChosenPlace, DraggedWidth, TabsPlace};
     use crate::language::{self, LanguageChoice, LanguageSetting};
     use crate::shell::Shell;
@@ -284,6 +317,7 @@ mod tests {
         side_panel: None,
         tabs: None,
         panel: None,
+        features: FeatureOrder::STARTING,
     };
 
     #[test]
@@ -301,6 +335,7 @@ mod tests {
                         side_panel: None,
                         tabs: None,
                         panel: None,
+                        features: FeatureOrder::default(),
                     };
                     save(&file, &settings).unwrap();
                     assert_eq!(load(&file), settings);
@@ -375,6 +410,26 @@ mod tests {
 
         let unknown = folder.holding(r#"{"panel": {"side": "top", "from": "left"}}"#);
         assert_eq!(load(&unknown).panel, None);
+    }
+
+    #[test]
+    fn the_order_of_the_side_panel_is_kept_and_forgotten() {
+        let folder = Folder::new("features");
+        let file = folder.file();
+        let changed = Settings {
+            features: FeatureOrder::default().moved(Feature::Kanban, 4),
+            ..Settings::default()
+        };
+
+        save(&file, &changed).unwrap();
+        assert_eq!(load(&file), changed);
+        save(&file, &Settings::default()).unwrap();
+        assert!(!fs::read_to_string(&file).unwrap().contains("features"));
+
+        for text in [r#"{"features": "kanban"}"#, r#"{"features": [7, null]}"#] {
+            let file = folder.holding(text);
+            assert_eq!(load(&file), Settings::default(), "{text}");
+        }
     }
 
     #[test]

@@ -38,13 +38,13 @@ The page shows a card for each `appearance::Theme`, with a picture of the window
 
 ### settings.b4 — Kept choices
 
-`Settings` is a struct with the language choice, the colour scheme, the theme and the width the side panel was dragged to, read and written without GPUI with the version of its form as one file under the user's local application data, through a temporary file and a rename. The serialisation library is chosen, and listed with the libraries, when this unit is built.
+`Settings` is a struct with the language choice, the colour scheme, the theme, the width the side panel was dragged to, the place of the tabs, the side of the panels of a project and the order of their entries, read and written without GPUI with the version of its form as one file under the user's local application data, through a temporary file and a rename. The serialisation library is chosen, and listed with the libraries, when this unit is built.
 
 - Defines: Settings
 - Visibility: interface
 - Realizes: settings.4
 - Accept: unit tests over a temporary directory: a round trip, a missing file, a damaged file, an unknown value
-- Rev: 4 — C8
+- Rev: 5 — C73
 
 ### settings.b5 — Language
 

@@ -8,13 +8,13 @@ Modules `crate::workspaces` (what is open and shown, callable without GPUI) and 
 
 ### workspaces.b1 — Open workspaces
 
-`Workspace` is `Home` or `Project(usize)`, the place of a project among the open ones. `Workspaces` keeps the folders of the open projects in their order and the shown workspace, and has `open`, `show` and `close`; `name(at)` gives the name the project was given or, without one, that of its folder among the others. `set_title(folder, words)` gives a name to a folder, open or not, or takes it back for blank words and for the name it has without one, and says whether anything changed; `titles` gives the pairs to keep. The visited workspaces are kept as two lists of folders, the way back and the way forward, 100 steps at most, so that moving a project changes nothing in them; `can_go(way)` says whether there is a step and `go(way)` takes it, `Way` being `Back` or `Forward`. `open` takes several folders as one step, and `close` takes the project out of both lists with every step that would then lead to where one is. The lists are empty after a start. There is no state without a shown workspace, because `Home` is always one. Nothing here reads the disk.
+`Workspace` is `Home` or `Project(usize)`, the place of a project among the open ones. `Workspaces` keeps the folders of the open projects in their order and the shown workspace, and has `open`, `show` and `close`; `name(at)` gives the name the project was given or, without one, that of its folder among the others. `set_title(folder, words)` gives a name to a folder, open or not, or takes it back for blank words and for the name it has without one, and says whether anything changed; `titles` gives the pairs to keep. The visited workspaces are kept as two lists of folders, the way back and the way forward, 100 steps at most, so that moving a project changes nothing in them; `can_go(way)` says whether there is a step and `go(way)` takes it, `Way` being `Back` or `Forward`. `open` takes several folders as one step, `open_at` does so from a place among the others on, with the shown workspace moving over, and `close` takes the project out of both lists with every step that would then lead to where one is. The lists are empty after a start. There is no state without a shown workspace, because `Home` is always one. Nothing here reads the disk.
 
 - Defines: Workspace, Workspaces, Way
 - Visibility: interface
-- Realizes: workspaces.2, workspaces.3, workspaces.4, workspaces.5, workspaces.18, shell.11
-- Accept: unit tests open and close in every case workspaces.4 and workspaces.5 name, and tell two folders of one name apart; give a name, take it back in each way, and find it after the project is closed and opened; go back and forward over closed and moved projects, several folders opened at once, a new way after a step back, a start and the limit
-- Rev: 5 — C71
+- Realizes: workspaces.2, workspaces.3, workspaces.4, workspaces.5, workspaces.18, workspaces.20, shell.11
+- Accept: unit tests open and close in every case workspaces.4 and workspaces.5 name, and tell two folders of one name apart; give a name, take it back in each way, and find it after the project is closed and opened; go back and forward over closed and moved projects, several folders opened at once and at a place, a new way after a step back, a start and the limit
+- Rev: 6 — C72
 
 ### workspaces.b2 — The strip
 
@@ -88,13 +88,13 @@ The paths of `Workspaces` and the shown one are written without GPUI to a file o
 
 ### workspaces.b9 — The features of the panel
 
-`features::Feature` is an enum `Dashboard`, `Chat`, `Kanban`, `Schedule` with its name as a `Text`, its symbol from the icon fonts and the name tests find it by. `WorkspaceView` keeps the open one and a focus handle for each entry, which are stops of the Tab key after the search, and draws the entries in the shape of an entry of the settings (`side_panel::entry`) inside a `Scrolling` area under the search. Pressing an entry sets the open feature; the content shows its name as a heading and the text of an unbuilt section.
+`features::Feature` is an enum `Dashboard`, `Chat`, `Kanban`, `Schedule` with its name as a `Text`, its symbol from the icon fonts, the name tests find it by and the code its order is kept by; `is_pinned` says whether it is fastened. `FeatureOrder` holds the order: `moved` gives the one after an entry is let go, `from_codes` the one that was kept, and both leave the pinned features in their places, so that no order without them can be made. The order in force is a global. `WorkspaceView` keeps the open one and a focus handle for each entry, which are stops of the Tab key after the search, and draws the entries in the shape of an entry of the settings (`side_panel::entry`) inside a `Scrolling` area under the search. Pressing an entry sets the open feature; the content shows its name as a heading and the text of an unbuilt section.
 
-- Defines: Feature
+- Defines: Feature, FeatureOrder
 - Visibility: internal
-- Realizes: workspaces.13
-- Accept: `#[gpui::test]`s find the four entries in order, open each by a press and by the keyboard, and scroll them in a window that is too low while the search stays; pictures of the real window show them in both variants
-- Rev: 1 — C47
+- Realizes: workspaces.13, workspaces.21
+- Accept: unit tests move features, find the pinned ones in their places and read an order with mistakes in it; `#[gpui::test]`s find the four entries in order, open each by a press and by the keyboard, and scroll them in a window that is too low while the search stays; pictures of the real window show them in both variants
+- Rev: 2 — C73
 
 ### workspaces.b10 — The foot of the panel
 
@@ -128,13 +128,13 @@ The paths of `Workspaces` and the shown one are written without GPUI to a file o
 
 ### workspaces.b17 — Moving a tab
 
-`Workspaces::move_project(from, to)` takes the project at `from` out of the list and puts it at `to`, with its slot, and the shown workspace follows the project it was; an index that is not there, or the same two, change nothing. `TabStrip::move_project` makes the move through its one funnel for changes, so the kept projects are written. `kit::Tabs` takes `moved`, called with the two places. In `kit/tabs.rs` each tab of a project is a source with `on_drag` of a `DraggedTab` that holds its place, drawn while carried by the view `DragGhost`, centred across the pointer and set off the strip towards the content; and holds two zones laid over its halves, one at each end, that take `on_drop` and show the line through `drag_over`: a border of the accent colour along their outer side, with the roundings of the tab at its corners, and none where the place the zone stands for is the carried tab's own or the one just after it. The place a zone stands for is the place of its tab, or the one after it; the place a project takes is that place less one when it lies after the carried one. The pinned tab has neither.
+`Workspaces::move_project(from, to)` takes the project at `from` out of the list and puts it at `to`, with its slot, and the shown workspace follows the project it was; an index that is not there, or the same two, change nothing. `TabStrip::move_project` makes the move through its one funnel for changes, so the kept projects are written. `kit::Tabs` takes `moved`, called with the two places. In `kit/tabs.rs` each tab of a project is a source with `on_drag` of a `DraggedTab` that holds its place, drawn while carried by the view `DragGhost` of `kit/drag.rs`, which sets the font of the window itself, since GPUI draws it outside the view of the window, centred across the pointer and set off the strip towards the content; and holds two zones laid over its halves, one at each end, that take `on_drop` and show the line through `drag_over`: a border of the accent colour along their outer side, with the roundings of the tab at its corners, and none where the place the zone stands for is the carried tab's own or the one just after it. The place a zone stands for is the place of its tab, or the one after it; the place a project takes is that place less one when it lies after the carried one. The pinned tab has neither.
 
 - Defines: DraggedTab, DragGhost
 - Visibility: internal
 - Realizes: workspaces.17
 - Accept: `#[gpui::test]`s carry a tab with the pointer stepwise over the halves of another and find the line, let go and read the order and the shown workspace, let go over the home tab, a button and nothing, carry at each place of the strip and press a tab without a move; unit tests move projects in the list and find the slots, the marks of folders not found and the shown workspace with them; a picture of the real window shows a tab being carried
-- Rev: 1 — C65
+- Rev: 2 — C73
 
 ### workspaces.b18 — The name of a project
 
@@ -155,3 +155,23 @@ The paths of `Workspaces` and the shown one are written without GPUI to a file o
 - Realizes: workspaces.19
 - Accept: unit tests over temporary folders cover the order of places and names, the words of the project, the folders that are left out, a junction, the limits, the files that say nothing, the size of the copy and the lightness; `#[gpui::test]`s find the picture on the tab, in the head and on the card, after a restart, under a given one, after the file comes and goes, and a black mark in both variants; pictures of the real window show found pictures in both variants
 - Rev: 1 — C69
+
+### workspaces.b20 — Folders from another program
+
+GPUI turns a drag of the system into a drag of `ExternalPaths`. In `kit/tabs.rs` `Ends` makes the places that take what is let go: the two halves of each tab, which take a `DraggedTab` too (workspaces.b17), one over the whole home tab and one over the rest of the strip after the tabs, which grows to its end. Each calls `dropped` with the paths and the place, and shows the line through `drag_over` while `droppable`. `TabStrip` says whether there is a folder among the paths: `carry`, called by `on_drag_move`, looks once for each drag on the background executor, so that a slow disk does not hold up the window. `drop_in` looks again, since the paths may be let go before that is known, leaves the files out and opens the folders with `Workspaces::open_at`. Windows shows the sign of a copy at the pointer over the whole window: the library offers no way to refuse a place.
+
+- Defines: Ends, Dropped
+- Visibility: internal
+- Realizes: workspaces.20
+- Accept: `#[gpui::test]`s send the events of a drag of the system with folders and files of a temporary directory over every part of the strip and beside it, and find the line, the order and the shown workspace
+- Rev: 1 — C72
+
+### workspaces.b21 — Moving an entry of the side panel
+
+In `WorkspaceView` an entry that is not pinned is a source with `on_drag` of a `DraggedFeature`, drawn by `DragGhost` set off by the width of the panel, and holds two zones over its halves (`drop_zone`). A zone reaches over the gap to the neighbour, so that the lines of the two zones that meet there lie in the same place. It asks `FeatureOrder::moved` both for the line and for letting go, so that the line is seen just where the order would change. `settings::order_features` puts the order in force and keeps it under the key `features` of the file of choices, which is left out while the order is the first one.
+
+- Defines: DraggedFeature
+- Visibility: internal
+- Realizes: workspaces.21
+- Accept: `#[gpui::test]`s carry the entries stepwise and find the line, the order, the open feature and the copy at either side of the window; carry the pinned ones; start again from the file; go through the entries by the Tab key; pictures of the real window show an entry being carried in both variants
+- Rev: 1 — C73

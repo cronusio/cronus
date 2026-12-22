@@ -29,6 +29,8 @@ This version holds the first visible part of the base: the main window with its 
 - P26 In (must): put the tabs of the projects in the order one likes by dragging them, the home tab staying first → workspaces (rev 1, C65)
 - P27 In (should): give a project a name of one's own on its tab, its folder keeping the name it has → workspaces (rev 1, C68)
 - P28 In (should): recognise a project by the icon or the logo it already has in its folder → workspaces (rev 1, C69)
+- P29 In (must): add a project by dropping its folder on the strip of tabs → workspaces (rev 1, C72)
+- P30 In (must): put the features in the side panel in the order one likes by dragging them, those that Cronus fastens staying in their places → workspaces (rev 1, C73)
 
 ## Glossary
 

@@ -9,10 +9,10 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui::{
-    App, Bounds, ClipboardItem, Context, Global, Image, ImageFormat, ImageSource,
-    InteractiveElement as _, IntoElement, ParentElement as _, PathPromptOptions, Pixels,
-    PromptButton, PromptLevel, Render, ScrollHandle, SharedString, Styled as _, WeakEntity, Window,
-    div, point, prelude::FluentBuilder as _, px,
+    App, Bounds, ClipboardItem, Context, DragMoveEvent, ExternalPaths, Global, Image, ImageFormat,
+    ImageSource, InteractiveElement as _, IntoElement, ParentElement as _, PathPromptOptions,
+    Pixels, PromptButton, PromptLevel, Render, ScrollHandle, SharedString, Styled as _, WeakEntity,
+    Window, div, point, prelude::FluentBuilder as _, px,
 };
 
 use gpui_kit::component::IconName;
@@ -74,6 +74,9 @@ pub(crate) struct TabStrip {
     /// The size of the window, the place of the tabs and whether their list was there when they
     /// were drawn last.
     drawn: Cell<((f32, f32), TabsPlace, bool)>,
+    /// What was carried here last from another program, and whether there is a folder in it, once
+    /// that is known.
+    carried: (Vec<PathBuf>, bool),
     /// How often the open menus were closed from outside. Each time the tabs are made anew.
     closed: usize,
 }
@@ -98,6 +101,7 @@ impl TabStrip {
             column: Scrolling::default(),
             listed: Rc::default(),
             drawn: Cell::default(),
+            carried: Default::default(),
             closed: 0,
         };
         strip.look_for_folders(cx);
@@ -222,6 +226,57 @@ impl TabStrip {
         let opened = folders.clone();
         self.change(cx, |workspaces| workspaces.open(folders));
         self.look_for_pictures(opened, cx);
+    }
+
+    /// Finds out, away from the window, whether there is a folder in what another program carries
+    /// over it, so that the strip shows a place for it only when letting go would open a project.
+    fn carry(&mut self, paths: &[PathBuf], cx: &mut Context<Self>) {
+        if self.carried.0 == paths {
+            return;
+        }
+        self.carried = (paths.to_vec(), false);
+        let asked = paths.to_vec();
+        cx.spawn(async move |strip, cx| {
+            let looked_at = asked.clone();
+            let folders = cx
+                .background_executor()
+                .spawn(async move { folders_of(looked_at) })
+                .await;
+            // The window may be gone by now, or something else be carried over it.
+            strip
+                .update(cx, |strip, cx| {
+                    if strip.carried.0 == asked {
+                        strip.carried.1 = !folders.is_empty();
+                        cx.notify();
+                    }
+                })
+                .ok();
+        })
+        .detach();
+    }
+
+    /// Opens the projects of the folders among these paths, from the place `at` on. Files are left
+    /// out: a project is a folder.
+    fn drop_in(&mut self, paths: Vec<PathBuf>, at: usize, cx: &mut Context<Self>) {
+        // What is carried next is looked at anew, for the disk may have changed.
+        self.carried = Default::default();
+        cx.spawn(async move |strip, cx| {
+            let folders = cx
+                .background_executor()
+                .spawn(async move { folders_of(paths) })
+                .await;
+            if folders.is_empty() {
+                return;
+            }
+            let opened = strip.update(cx, |strip, cx| {
+                strip.change(cx, |workspaces| workspaces.open_at(folders.clone(), at));
+                strip.look_for_pictures(folders, cx);
+            });
+            if let Err(error) = opened {
+                tracing::warn!(%error, "the window closed before its project opened");
+            }
+        })
+        .detach();
     }
 
     /// Shows the nearest visited workspace that way.
@@ -531,6 +586,11 @@ fn missing_sign(cx: &App) -> Sign {
     }
 }
 
+/// The folders among these paths, in their order.
+fn folders_of(paths: Vec<PathBuf>) -> Vec<PathBuf> {
+    paths.into_iter().filter(|path| path.is_dir()).collect()
+}
+
 /// The window between the title strip and the status bar.
 fn content_area(window: &Window, cx: &App) -> Bounds<Pixels> {
     let whole = window.viewport_size();
@@ -572,6 +632,7 @@ impl Render for TabStrip {
             .map(|at| Some(self.picture_of(Workspace::Project(at), cx)?.source))
             .collect();
         let (taking, asked, moving) = (cx.weak_entity(), cx.weak_entity(), cx.weak_entity());
+        let dropping = cx.weak_entity();
 
         let tabs = Tabs {
             id: self.closed,
@@ -608,6 +669,12 @@ impl Render for TabStrip {
                     strip.update(cx, |strip, cx| strip.move_project(from, to, cx));
                 }
             }),
+            dropped: Rc::new(move |paths, at, _, cx| {
+                if let Some(strip) = dropping.upgrade() {
+                    strip.update(cx, |strip, cx| strip.drop_in(paths, at, cx));
+                }
+            }),
+            droppable: self.carried.1,
             menu_of: text(cx, Text::ProjectActions),
             actions: Rc::new(move |at, cx| {
                 asked
@@ -630,6 +697,12 @@ impl Render for TabStrip {
         let across = matches!(place, TabsPlace::Top | TabsPlace::Bottom);
         div()
             .debug_selector(|| "tab-strip".into())
+            .on_drag_move(
+                cx.listener(|strip, event: &DragMoveEvent<ExternalPaths>, _, cx| {
+                    let paths = event.drag(cx).paths().to_vec();
+                    strip.carry(&paths, cx);
+                }),
+            )
             .flex_none()
             .map(|strip| {
                 if across {
@@ -650,8 +723,9 @@ mod tests {
     use std::time::Duration;
 
     use gpui::{
-        Bounds, Entity, Hsla, KeyUpEvent, Keystroke, Modifiers, MouseButton, Pixels, Point,
-        ScaledPixels, ScrollDelta, ScrollEvent, TestAppContext, VisualTestContext, point, px, size,
+        Bounds, Entity, ExternalPaths, FileDropEvent, Hsla, KeyUpEvent, Keystroke, Modifiers,
+        MouseButton, Pixels, Point, ScaledPixels, ScrollDelta, ScrollEvent, TestAppContext,
+        VisualTestContext, point, px, size,
     };
 
     use super::{TabStrip, keep_projects_in};
@@ -1642,6 +1716,193 @@ mod tests {
             assert_eq!(order(&strip, window), ["one", "two", "three"], "{place:?}");
             assert!(!is_carried(window), "{place:?}");
         }
+    }
+
+    /// Carries files of the system over the window, as another program does.
+    fn bring(window: &mut VisualTestContext, paths: &[&PathBuf], to: Point<Pixels>) {
+        let paths = ExternalPaths(paths.iter().map(|path| (*path).clone()).collect());
+        window.simulate_event(FileDropEvent::Entered {
+            position: to,
+            paths,
+        });
+        window.simulate_event(FileDropEvent::Pending { position: to });
+        settle(window);
+    }
+
+    fn hover_with(window: &mut VisualTestContext, to: Point<Pixels>) {
+        window.simulate_event(FileDropEvent::Pending { position: to });
+        settle(window);
+    }
+
+    fn drop_at(window: &mut VisualTestContext, at: Point<Pixels>) {
+        window.simulate_event(FileDropEvent::Submit { position: at });
+        settle(window);
+    }
+
+    /// Whether each line that is drawn lies along the start of its part, and whether along the end.
+    fn line_ends(window: &mut VisualTestContext) -> Vec<(bool, bool)> {
+        window.update(|window, cx| {
+            let accent = Hsla::from(theme::palette(cx).accent);
+            let mut ends = window
+                .painted_quads()
+                .into_iter()
+                .filter_map(|quad| {
+                    if quad.background.as_solid() == Some(accent) {
+                        // A strip of a border without rounded corners: the quad is the whole part,
+                        // and the clip leaves the strip of it.
+                        let strip = quad.content_mask.bounds.intersect(&quad.bounds);
+                        let (from, to) = (quad.bounds.left(), quad.bounds.right());
+                        return Some((strip.right() < to, strip.left() > from));
+                    }
+                    let widths = quad.border_widths;
+                    let ends = (widths.left.as_f32() > 0.0, widths.right.as_f32() > 0.0);
+                    (quad.border_color == accent && ends != (false, false)).then_some(ends)
+                })
+                .collect::<Vec<_>>();
+            ends.dedup();
+            ends
+        })
+    }
+
+    /// The part as it is painted.
+    fn whole(window: &mut VisualTestContext, part: &'static str) -> Bounds<ScaledPixels> {
+        let scale = window.update(|window, _| window.scale_factor());
+        bounds(window, part).scale(scale)
+    }
+
+    #[gpui::test]
+    fn a_folder_let_go_over_the_tabs_becomes_a_project_where_the_line_is(cx: &mut TestAppContext) {
+        let place = Place::new("drop-between");
+        let (first, second) = (place.folder("new-one"), place.folder("new-two"));
+        let (strip, window) = bare(cx, &["c:/a/one", "c:/a/two"]);
+
+        let over = in_half(window, "tab-two", false);
+        bring(window, &[&first, &second], over);
+        let before_the_second = zone(window, 1, false);
+        assert_eq!(lines(window), [before_the_second]);
+        drop_at(window, over);
+
+        assert_eq!(order(&strip, window), ["one", "new-one", "new-two", "two"]);
+        assert_eq!(shown_workspace(&strip, window), Workspace::Project(2));
+        assert!(lines(window).is_empty());
+        assert!(!is_carried(window));
+    }
+
+    #[gpui::test]
+    fn a_folder_let_go_beside_the_tabs_stands_last_and_over_the_home_tab_first(
+        cx: &mut TestAppContext,
+    ) {
+        let place = Place::new("drop-beside");
+        let [last, by_the_button, first] =
+            ["last", "by-the-button", "first"].map(|name| place.folder(name));
+        let (strip, window) = bare(cx, &["c:/a/one"]);
+        window.simulate_resize(size(px(1280.0), px(800.0)));
+
+        let empty = bounds(window, "tab-strip").top_right() + point(px(-20.0), px(10.0));
+        bring(window, &[&last], empty);
+        let rest = whole(window, "tab-drop-rest");
+        assert_eq!(lines(window), [rest]);
+        assert_eq!(line_ends(window), [(true, false)]);
+        drop_at(window, empty);
+        assert_eq!(order(&strip, window), ["one", "last"]);
+
+        let button = bounds(window, "tab-add").center();
+        bring(window, &[&by_the_button], button);
+        drop_at(window, button);
+        assert_eq!(order(&strip, window), ["one", "last", "by-the-button"]);
+
+        let home = bounds(window, "tab-pinned").center();
+        bring(window, &[&first], home);
+        let pinned = whole(window, "tab-drop-pinned");
+        assert_eq!(lines(window), [pinned]);
+        assert_eq!(line_ends(window), [(false, true)]);
+        drop_at(window, home);
+        assert_eq!(
+            order(&strip, window),
+            ["first", "one", "last", "by-the-button"]
+        );
+        assert_eq!(shown_workspace(&strip, window), Workspace::Project(0));
+    }
+
+    #[gpui::test]
+    fn a_folder_can_be_let_go_at_every_place_of_the_strip(cx: &mut TestAppContext) {
+        let place = Place::new("drop-places");
+        let (strip, window) = bare(cx, &["c:/a/one", "c:/a/two"]);
+        window.simulate_resize(size(px(1280.0), px(800.0)));
+
+        for (at, side) in [TabsPlace::Left, TabsPlace::Bottom, TabsPlace::Right]
+            .into_iter()
+            .enumerate()
+        {
+            self::place(window, side);
+            settle(window);
+            let folder = place.folder(&format!("at-{at}"));
+            let over = in_half(window, "tab-one", true);
+            bring(window, &[&folder], over);
+            let after_the_first = zone(window, 0, true);
+            assert_eq!(lines(window), [after_the_first], "{side:?}");
+            drop_at(window, over);
+            assert_eq!(order(&strip, window)[1], format!("at-{at}"), "{side:?}");
+        }
+        // Under the last line of a column all of the rest is the end.
+        let below = bounds(window, "tab-drop-rest").bottom_right() - point(px(20.0), px(20.0));
+        let folder = place.folder("below");
+        bring(window, &[&folder], below);
+        let rest = whole(window, "tab-drop-rest");
+        assert_eq!(lines(window), [rest]);
+        drop_at(window, below);
+        assert_eq!(order(&strip, window).last().unwrap(), "below");
+    }
+
+    #[gpui::test]
+    fn a_folder_that_is_open_is_only_shown_and_files_are_left_out(cx: &mut TestAppContext) {
+        let place = Place::new("drop-open");
+        let (open, new) = (place.folder("open"), place.folder("new"));
+        let file = place.0.join("notes.txt");
+        fs::write(&file, "words").unwrap();
+        let (strip, window) = bare(cx, &[open.to_str().unwrap(), "c:/a/two"]);
+        let over = in_half(window, "tab-two", true);
+
+        // A file alone: no line, and nothing happens.
+        bring(window, &[&file], over);
+        assert!(lines(window).is_empty());
+        drop_at(window, over);
+        assert_eq!(order(&strip, window), ["open", "two"]);
+        assert_eq!(shown_workspace(&strip, window), Workspace::Project(1));
+
+        bring(window, &[&open], over);
+        drop_at(window, over);
+        assert_eq!(order(&strip, window), ["open", "two"]);
+        assert_eq!(shown_workspace(&strip, window), Workspace::Project(0));
+
+        bring(window, &[&file, &new], over);
+        assert_eq!(lines(window).len(), 1);
+        drop_at(window, over);
+        assert_eq!(order(&strip, window), ["open", "two", "new"]);
+    }
+
+    #[gpui::test]
+    fn a_folder_carried_away_or_let_go_outside_the_strip_opens_nothing(cx: &mut TestAppContext) {
+        let place = Place::new("drop-outside");
+        let folder = place.folder("new");
+        let (strip, window) = bare(cx, &["c:/a/one"]);
+        window.simulate_resize(size(px(1280.0), px(800.0)));
+        let over = in_half(window, "tab-one", true);
+        let outside = point(px(600.0), px(400.0));
+
+        bring(window, &[&folder], over);
+        assert_eq!(lines(window).len(), 1);
+        hover_with(window, outside);
+        assert!(lines(window).is_empty());
+        drop_at(window, outside);
+        assert_eq!(order(&strip, window), ["one"]);
+
+        bring(window, &[&folder], over);
+        window.simulate_event(FileDropEvent::Exited);
+        settle(window);
+        assert!(lines(window).is_empty());
+        assert!(!is_carried(window));
+        assert_eq!(order(&strip, window), ["one"]);
     }
 
     #[gpui::test]

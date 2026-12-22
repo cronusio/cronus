@@ -833,3 +833,27 @@
 - Evidence: unit tests of the way over closed and moved projects, several folders at once, a start and the limit; tests of the window for the buttons, the keys, the mouse, the settings and an open menu; seven parts were broken at once and ten tests failed; the real window was driven through three projects by the buttons and the mouse in both variants
 - Why: the picture of a git server leaves the backlog, for the user decided that pictures stay local, as they are; and with several projects open the person goes between two of them most of the time, and the buttons were there without doing anything
 - Layer: neutral
+
+## C72 — A folder dropped on the strip becomes a project
+
+- Source: request of the user, 2026-12-22: go on by the plan, add a project by dragging its folder onto the strip of tabs
+- Kind: addition
+- Status: built
+- Affects: P29, workspaces.20, workspaces.b1, workspaces.b20
+- Changes: P29 — new; workspaces.20 — new; workspaces.b1 — folders are opened at a place among the others; workspaces.b20 — new
+- Built by: M62
+- Evidence: unit tests of the place, of the shown workspace and of a folder that is open already; tests of the window with the drag of the system for the line and the place at the four places of the strip, over the home tab and beside the tabs, for files, for a folder carried away and let go outside; seven parts were broken and the tests found each; the real window shows the strip as before at the top and at the left, while a drag of the system over it was not tried, for the computer was in use and such a drag takes the pointer
+- Why: the folder is often in sight already in another program, and carrying it over is shorter than finding it again in a dialog
+- Layer: neutral
+
+## C73 — The entries of the side panel are moved by dragging
+
+- Source: request of the user, 2026-12-19: a drag and drop on the side panel, with the plugins that come with Cronus fastened each to its place; and 2026-12-22: unfasten Kanban and Schedule so that the dragging can be tried
+- Kind: addition
+- Status: built
+- Affects: P30, workspaces.13, workspaces.21, workspaces.b9, workspaces.b17, workspaces.b21, settings.b4
+- Changes: P30 — new; workspaces.21 — new; workspaces.13 — the order is the one the person made; workspaces.b9 — the order and the pinned features; workspaces.b17 — the copy of what is carried is shared with the panel and has the font of the window; workspaces.b21 — new; settings.b4 — the order is among the kept choices
+- Built by: M63
+- Evidence: unit tests of the order, of what is pinned and of an order that is read back with mistakes in it; tests of the window for the line, the order, the pinned entries, the copy at either side, a restart and the keyboard; five parts were broken and the tests found each; the real window was driven by messages of the pointer in both variants, with the panel at the left and at the right, and kept the order over a restart; its pictures showed the copy in the font of the system, which was put right
+- Why: the person puts what is used most where it is wanted, and the entries of plugins to come will need the same
+- Layer: neutral

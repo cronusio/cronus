@@ -2,23 +2,28 @@
 //! which opens with what the workspace is, and beside it the place of the feature that is open.
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, FocusHandle, FontWeight,
+    AnyElement, App, AppContext as _, Context, Div, Entity, FocusHandle, FontWeight,
     InteractiveElement as _, IntoElement, ParentElement as _, Render, Role, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Window, div, px, relative,
+    StatefulInteractiveElement as _, Styled as _, Window, div, point, prelude::FluentBuilder as _,
+    px, relative,
 };
 
 use crate::commands::PROJECT_SEARCH;
-use crate::features::Feature;
-use crate::interface::{self, TabsPlace};
-use crate::kit;
+use crate::features::{self, Feature};
+use crate::interface::{self, Side, TabsPlace};
+use crate::kit::{self, DragGhost};
 use crate::language::{Text, fitting, shown, text};
 use crate::project_settings::ProjectSettings;
 use crate::scroll::Scrolling;
+use crate::settings::order_features;
 use crate::side_panel::{self, SidePanel};
 use crate::tab_strip::TabStrip;
 use crate::theme;
 use crate::workspace_footer;
 use crate::workspaces::Workspace;
+
+/// What is carried while an entry of the side panel is moved.
+struct DraggedFeature(Feature);
 
 pub(crate) struct WorkspaceView {
     /// Knows the open workspaces and the one that is shown.
@@ -27,7 +32,7 @@ pub(crate) struct WorkspaceView {
     search: FocusHandle,
     /// The feature that is open, and the stops of the keyboard for the entries that lead to them.
     open: Feature,
-    entries: Vec<FocusHandle>,
+    entries: [(Feature, FocusHandle); Feature::ALL.len()],
     /// The scrolling of the entries.
     list: Scrolling,
     /// The settings of the project, which take the place of the feature while they are open.
@@ -46,8 +51,7 @@ impl WorkspaceView {
             search: cx.focus_handle().tab_index(1).tab_stop(true),
             open: Feature::default(),
             entries: Feature::ALL
-                .map(|_| cx.focus_handle().tab_index(2).tab_stop(true))
-                .into(),
+                .map(|feature| (feature, cx.focus_handle().tab_index(2).tab_stop(true))),
             list: Scrolling::default(),
             foot: (0..workspace_footer::STOPS)
                 .map(|_| cx.focus_handle().tab_index(3).tab_stop(true))
@@ -55,10 +59,14 @@ impl WorkspaceView {
         }
     }
 
-    /// One feature in the side panel, marked while it is open.
+    /// One feature in the side panel, marked while it is open. It stands at the place `at`, in a
+    /// panel `width` wide. One that is not pinned is carried by the pointer to another place, and
+    /// takes another that is let go over it.
     fn entry(
         &self,
         feature: Feature,
+        at: usize,
+        width: f32,
         focus: &FocusHandle,
         cx: &Context<Self>,
     ) -> impl IntoElement + use<> {
@@ -82,7 +90,20 @@ impl WorkspaceView {
                 cx.notify();
             }))
             .child(side_panel::glyph(feature.glyph(), cx))
-            .child(fitting(name));
+            .child(fitting(name))
+            .when(!feature.is_pinned(), |entry| {
+                entry
+                    .relative()
+                    .on_drag(DraggedFeature(feature), move |_, _, _, cx| {
+                        // Beside the panel, so that the entries and the line stay in sight.
+                        let aside = match interface::panel_side(cx) {
+                            Side::Left => width - theme::SPACE_WIDE + theme::SPACE,
+                            Side::Right => -(theme::SPACE_WIDE + theme::SPACE + DragGhost::WIDTH),
+                        };
+                        cx.new(|_| DragGhost::new(name.into(), point(px(aside), px(0.0))))
+                    })
+                    .children([false, true].map(|after| drop_zone(feature, at, after, cx)))
+            });
         if is_open {
             entry
                 .bg(palette.selected)
@@ -169,6 +190,41 @@ impl WorkspaceView {
     }
 }
 
+/// One half of an entry, that takes a carried entry let go over it: before this one, or after it
+/// with `after`. While letting go would change the order, a line of the accent colour lies in the
+/// middle of the gap to the neighbour, which the zone reaches over, so that the line does not jump
+/// between the two zones that meet there.
+fn drop_zone(feature: Feature, at: usize, after: bool, cx: &App) -> Div {
+    let slot = if after { at + 1 } else { at };
+    let over = px(-(theme::LIST_GAP + kit::DROP_LINE) / 2.0);
+    let zone = div().absolute().left_0().right_0();
+    let zone = if after {
+        zone.top(relative(0.5)).bottom(over)
+    } else {
+        zone.top(over).bottom(relative(0.5))
+    };
+    zone.border_color(theme::palette(cx).accent)
+        .debug_selector(move || {
+            let end = if after { "end" } else { "start" };
+            format!("drop-{}-{end}", feature.found_by())
+        })
+        .on_drop(move |dragged: &DraggedFeature, _, cx| {
+            let order = features::order(cx);
+            let moved = order.moved(dragged.0, slot);
+            if moved != order {
+                order_features(cx, moved);
+            }
+        })
+        .drag_over::<DraggedFeature>(move |line, dragged, _, cx| {
+            let order = features::order(cx);
+            if order.moved(dragged.0, slot) == order {
+                line
+            } else {
+                kit::line_along(line, true, after)
+            }
+        })
+}
+
 /// How wide the place of a workspace is: the window, less the column of the tabs when they stand
 /// at a side.
 fn room(window: &Window, cx: &App) -> f32 {
@@ -241,8 +297,12 @@ impl Render for WorkspaceView {
             .px(px(theme::SPACE_WIDE))
             .pb(px(theme::SPACE_WIDE))
             .gap(px(theme::LIST_GAP));
-        for (feature, focus) in Feature::ALL.into_iter().zip(&self.entries) {
-            features = features.child(self.entry(feature, focus, cx));
+        let width = SidePanel::width(room, cx);
+        for (at, feature) in features::order(cx).features().into_iter().enumerate() {
+            // The stop of the keyboard goes with the entry.
+            let entry = self.entries.iter().find(|(of, _)| *of == feature);
+            features = features
+                .children(entry.map(|(_, focus)| self.entry(feature, at, width, focus, cx)));
         }
         let search = side_panel::search_button(
             "project-search",
@@ -288,11 +348,12 @@ mod tests {
     use std::path::PathBuf;
 
     use gpui::{
-        Bounds, Entity, Modifiers, MouseButton, Pixels, TestAppContext, VisualTestContext, point,
-        px, size,
+        Bounds, Entity, Hsla, Modifiers, MouseButton, Pixels, Point, ScaledPixels, TestAppContext,
+        VisualTestContext, point, px, size,
     };
 
     use crate::commands::{self, Run, SETTINGS_OPEN};
+    use crate::features::{self, Feature, FeatureOrder};
     use crate::interface::{self, Side, TabsPlace};
     use crate::shading::is_filled;
     use crate::shell::Shell;
@@ -619,6 +680,210 @@ mod tests {
             bounds(window, "feature-Schedule").bottom() <= bounds(window, "project-foot").top()
         );
         assert_eq!(bounds(window, "project-foot").bottom(), panel.bottom());
+    }
+
+    /// Carries the pointer, with the button down, to a point.
+    fn carry(window: &mut VisualTestContext, to: Point<Pixels>) {
+        window.simulate_mouse_move(to, MouseButton::Left, Modifiers::default());
+        window.update(|window, _| window.refresh());
+        window.run_until_parked();
+    }
+
+    /// Takes the middle of an entry and carries it a little, as far as it takes to be carried.
+    fn grab(window: &mut VisualTestContext, part: &'static str) {
+        let from = bounds(window, part).center();
+        window.simulate_mouse_move(from, None, Modifiers::default());
+        window.simulate_mouse_down(from, MouseButton::Left, Modifiers::default());
+        carry(window, from + point(px(3.0), px(6.0)));
+    }
+
+    fn let_go(window: &mut VisualTestContext, at: Point<Pixels>) {
+        window.simulate_mouse_up(at, MouseButton::Left, Modifiers::default());
+        window.update(|window, _| window.refresh());
+        window.run_until_parked();
+    }
+
+    /// A point of an entry a little under its top, or a little over its bottom.
+    fn near(window: &mut VisualTestContext, part: &'static str, end: bool) -> Point<Pixels> {
+        let entry = bounds(window, part);
+        let y = if end {
+            entry.bottom() - px(6.0)
+        } else {
+            entry.top() + px(6.0)
+        };
+        point(entry.center().x, y)
+    }
+
+    /// The parts of the window that are drawn in the accent colour: the line where a carried entry
+    /// will stand.
+    fn lines(window: &mut VisualTestContext) -> Vec<Bounds<ScaledPixels>> {
+        window.update(|window, cx| {
+            let accent = Hsla::from(theme::palette(cx).accent);
+            let mut lines = window
+                .painted_quads()
+                .into_iter()
+                .filter(|quad| quad.background.as_solid() == Some(accent))
+                .map(|quad| quad.content_mask.bounds.intersect(&quad.bounds))
+                .collect::<Vec<_>>();
+            lines.dedup();
+            lines
+        })
+    }
+
+    /// The entries of the panel from the top.
+    fn entries(window: &mut VisualTestContext) -> Vec<&'static str> {
+        let mut entries = ["Dashboard", "Chat", "Kanban", "Schedule"]
+            .map(|name| (bounds(window, name_of(name)).top(), name));
+        entries.sort_by(|one, other| one.0.as_f32().total_cmp(&other.0.as_f32()));
+        entries.map(|(_, name)| name).to_vec()
+    }
+
+    const CHANGED: [&str; 4] = ["Dashboard", "Chat", "Schedule", "Kanban"];
+
+    #[gpui::test]
+    fn an_entry_is_carried_to_the_place_the_line_shows(cx: &mut TestAppContext) {
+        let window = window(cx);
+        let scale = window.update(|window, _| window.scale_factor());
+        assert!(lines(window).is_empty());
+
+        grab(window, "feature-Kanban");
+        let last = bounds(window, "feature-Schedule");
+        // Before the next one it would stay where it is.
+        let over = near(window, "feature-Schedule", false);
+        carry(window, over);
+        assert!(lines(window).is_empty());
+        let over = near(window, "feature-Schedule", true);
+        carry(window, over);
+        let under = Bounds::new(last.bottom_left(), size(last.size.width, px(2.0)));
+        assert_eq!(lines(window), [under.scale(scale)]);
+        let_go(window, over);
+
+        assert_eq!(entries(window), CHANGED);
+        assert!(lines(window).is_empty());
+        // Carrying an entry does not open it, and a press still does.
+        assert!(shown(window, "heading-feature-Dashboard"));
+        click(window, "feature-Kanban");
+        assert!(shown(window, "heading-feature-Kanban"));
+
+        // Back again, over the start of the one above it.
+        grab(window, "feature-Kanban");
+        let above = bounds(window, "feature-Schedule");
+        let over = near(window, "feature-Schedule", false);
+        carry(window, over);
+        let top = above.origin - point(px(0.0), px(2.0));
+        let line = Bounds::new(top, size(above.size.width, px(2.0)));
+        assert_eq!(lines(window), [line.scale(scale)]);
+        let_go(window, over);
+        assert_eq!(entries(window), ["Dashboard", "Chat", "Kanban", "Schedule"]);
+        assert!(shown(window, "heading-feature-Kanban"));
+    }
+
+    #[gpui::test]
+    fn the_pinned_entries_are_not_carried_and_take_none(cx: &mut TestAppContext) {
+        let window = window(cx);
+        let start = entries(window);
+
+        for pinned in ["feature-Dashboard", "feature-Chat"] {
+            grab(window, pinned);
+            assert!(!window.update(|_, cx| cx.has_active_drag()), "{pinned}");
+            let over = near(window, "feature-Schedule", true);
+            carry(window, over);
+            assert!(lines(window).is_empty(), "{pinned}");
+            let_go(window, over);
+            assert_eq!(entries(window), start, "{pinned}");
+        }
+        for (part, end) in [
+            ("feature-Dashboard", false),
+            ("feature-Chat", false),
+            ("project-content", false),
+            ("project-search", false),
+        ] {
+            grab(window, "feature-Schedule");
+            assert!(window.update(|_, cx| cx.has_active_drag()));
+            let over = near(window, part, end);
+            carry(window, over);
+            assert!(lines(window).is_empty(), "{part}");
+            let_go(window, over);
+            assert_eq!(entries(window), start, "{part}");
+        }
+    }
+
+    #[gpui::test]
+    fn the_copy_of_a_carried_entry_stands_beside_the_panel_at_either_side(cx: &mut TestAppContext) {
+        let window = window(cx);
+        let scale = window.update(|window, _| window.scale_factor());
+
+        for side in Side::ALL {
+            window.update(|_, cx| interface::place_panel(cx, side));
+            window.run_until_parked();
+            grab(window, "feature-Kanban");
+            let entry = bounds(window, "feature-Kanban");
+            let copy = window.update(|window, cx| {
+                let popup = Hsla::from(theme::palette(cx).popup);
+                let quads = window.painted_quads();
+                quads
+                    .into_iter()
+                    .map(|quad| (quad.bounds, quad.background.as_solid()))
+                    .find(|(bounds, colour)| {
+                        *colour == Some(popup) && bounds.size.width == px(160.0).scale(scale)
+                    })
+            });
+            let copy = copy.expect("a copy follows the pointer").0;
+            let panel = bounds(window, "project-panel").scale(scale);
+            match side {
+                Side::Left => assert!(copy.left() >= panel.right()),
+                Side::Right => assert!(copy.right() <= panel.left()),
+            }
+            // It goes along with the pointer from where the entry was.
+            let moved = copy.top().as_f32() - entry.scale(scale).top().as_f32();
+            assert!((0.0..=6.0 * scale).contains(&moved), "{side:?} {moved}");
+            let end = entry.center();
+            let_go(window, end);
+        }
+    }
+
+    #[gpui::test]
+    fn the_order_of_the_entries_holds_for_every_workspace_and_after_a_restart(
+        cx: &mut TestAppContext,
+    ) {
+        let folder = std::env::temp_dir().join(format!("cronus-features-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        let file = folder.join("settings.json");
+        cx.update(|cx| crate::settings::start(cx, Some(file.clone())));
+        let window = window(cx);
+
+        grab(window, "feature-Schedule");
+        let over = near(window, "feature-Kanban", false);
+        carry(window, over);
+        let_go(window, over);
+        assert_eq!(entries(window), CHANGED);
+        add(window, &["c:/work/cronus"]);
+        assert_eq!(entries(window), CHANGED);
+
+        window.update(|_, cx| {
+            features::set_order(cx, FeatureOrder::default());
+            crate::settings::start(cx, Some(file.clone()));
+        });
+        window.run_until_parked();
+        assert_eq!(entries(window), CHANGED);
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    #[gpui::test]
+    fn the_keyboard_follows_the_order_of_the_entries(cx: &mut TestAppContext) {
+        let window = window(cx);
+        let changed = FeatureOrder::default().moved(Feature::Kanban, 4);
+        window.update(|_, cx| features::set_order(cx, changed));
+        window.run_until_parked();
+
+        // The search is the sixth stop.
+        tab_and_enter(window, 9);
+        assert!(shown(window, "heading-feature-Schedule"));
+        window.simulate_keystrokes("tab enter");
+        window.simulate_event(gpui::KeyUpEvent {
+            keystroke: gpui::Keystroke::parse("enter").unwrap(),
+        });
+        assert!(shown(window, "heading-feature-Kanban"));
     }
 
     #[gpui::test]
