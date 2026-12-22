@@ -18,14 +18,13 @@ use gpui::{
     SharedString, Styled as _, WeakEntity, Window, div, prelude::FluentBuilder as _, px,
 };
 
-use gpui_kit::component::IconName;
-
 use crate::commands::{PROJECT_ADD, PROJECT_CREATE, Run};
 use crate::found_pictures;
 use crate::icons::icon;
 use crate::interface::{self, TabsPlace};
-use crate::kit::{self, Adding, Adds, AskedMenu, Pinned, Pressed, Sign, TabAction, Tabs};
+use crate::kit::{self, Adds, AskedMenu, IconName, Offer, Pinned, Pressed, Sign, TabAction, Tabs};
 use crate::language::{Text, text, title};
+use crate::part::Part as _;
 use crate::project_pictures::{self, Error as PictureError};
 use crate::scroll::Scrolling;
 use crate::theme;
@@ -848,7 +847,7 @@ impl Render for TabStrip {
                     (PROJECT_ADD, IconName::FolderOpen),
                     (PROJECT_CREATE, IconName::Plus),
                 ]
-                .map(|(command, icon)| Adding {
+                .map(|(command, icon)| Offer {
                     label: title(cx, command.title).to_owned().into(),
                     icon,
                     asks: Rc::new(Run::new(command.name)),
@@ -859,7 +858,7 @@ impl Render for TabStrip {
 
         let across = matches!(place, TabsPlace::Top | TabsPlace::Bottom);
         div()
-            .debug_selector(|| "tab-strip".into())
+            .part(|| "tab-strip".into())
             .on_drag_move(
                 cx.listener(|strip, event: &DragMoveEvent<ExternalPaths>, _, cx| {
                     let paths = event.drag(cx).paths().to_vec();

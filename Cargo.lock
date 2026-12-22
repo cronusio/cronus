@@ -1252,6 +1252,15 @@ name = "cronus-commands"
 version = "0.1.0"
 
 [[package]]
+name = "cronus-comments"
+version = "0.1.0"
+dependencies = [
+ "cronus-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "cronus-core"
 version = "0.1.0"
 dependencies = [
@@ -1265,6 +1274,7 @@ name = "cronus-desktop"
 version = "0.1.0"
 dependencies = [
  "cronus-commands",
+ "cronus-comments",
  "cronus-core",
  "embed-resource",
  "gpui",
@@ -2889,6 +2899,7 @@ dependencies = [
  "gpui_platform_macos",
  "gpui_platform_web",
  "gpui_platform_windows",
+ "gpui_renderer_wgpu",
 ]
 
 [[package]]
@@ -3113,6 +3124,7 @@ dependencies = [
  "find-msvc-tools",
  "gpui",
  "gpui_util",
+ "image",
  "itertools 0.14.0",
  "log",
  "parking_lot",
@@ -3131,6 +3143,7 @@ dependencies = [
  "etagere 0.2.15",
  "gpui",
  "gpui_util",
+ "image",
  "itertools 0.14.0",
  "js-sys",
  "log",

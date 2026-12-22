@@ -250,8 +250,83 @@ pub const WINDOW_TOGGLE_FULL_SCREEN: Declaration = Declaration {
     keys: Some("f11"),
 };
 
+pub const HELP_DOCUMENTATION: Declaration = Declaration {
+    name: "help.documentation",
+    title: Title {
+        english: "Documentation",
+        russian: "Документация",
+    },
+    words: &[
+        "help",
+        "docs",
+        "manual",
+        "site",
+        "справка",
+        "помощь",
+        "сайт",
+    ],
+    takes: Takes::Nothing,
+    change: Change::View,
+    reach: Reach::Outside,
+    keys: None,
+};
+
+pub const HELP_WHATS_NEW: Declaration = Declaration {
+    name: "help.whats-new",
+    title: Title {
+        english: "What's New",
+        russian: "Что нового",
+    },
+    words: &[
+        "help",
+        "changelog",
+        "release notes",
+        "changes",
+        "изменения",
+        "история",
+    ],
+    takes: Takes::Nothing,
+    change: Change::View,
+    reach: Reach::Outside,
+    keys: None,
+};
+
+pub const HELP_REPORT_PROBLEM: Declaration = Declaration {
+    name: "help.report-problem",
+    title: Title {
+        english: "Report a Problem...",
+        russian: "Сообщить о проблеме...",
+    },
+    words: &[
+        "help",
+        "bug",
+        "issue",
+        "feedback",
+        "ошибка",
+        "отзыв",
+        "предложение",
+    ],
+    takes: Takes::Nothing,
+    change: Change::View,
+    reach: Reach::Outside,
+    keys: None,
+};
+
+pub const HELP_CHECK_UPDATES: Declaration = Declaration {
+    name: "help.check-updates",
+    title: Title {
+        english: "Check for Updates",
+        russian: "Проверить обновления",
+    },
+    words: &["help", "version", "release", "upgrade", "версия", "выпуск"],
+    takes: Takes::Nothing,
+    change: Change::View,
+    reach: Reach::Outside,
+    keys: None,
+};
+
 /// Every command of Cronus, in the order they are offered.
-pub const OFFERS: [Declaration; 16] = [
+pub const OFFERS: [Declaration; 20] = [
     SETTINGS_OPEN,
     SETTINGS_SEARCH,
     PROJECT_SEARCH,
@@ -265,6 +340,10 @@ pub const OFFERS: [Declaration; 16] = [
     THEME_CHOOSE,
     COLOR_SCHEME_CHOOSE,
     LANGUAGE_CHOOSE,
+    HELP_DOCUMENTATION,
+    HELP_WHATS_NEW,
+    HELP_REPORT_PROBLEM,
+    HELP_CHECK_UPDATES,
     APP_EXIT,
     PALETTE_OPEN,
     WINDOW_TOGGLE_FULL_SCREEN,

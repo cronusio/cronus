@@ -31,11 +31,27 @@ Build and start the desktop application. The first build compiles GPUI and takes
 cargo run -p cronus-desktop
 ```
 
-To see the sizes, the padding and the source line of any element of the running window, start it with the developer tools and press `Ctrl+Alt+I`:
+The developer tools come with a build of their own:
 
 ```sh
 cargo dev
 ```
+
+- `Ctrl+Alt+I` shows the sizes, the padding and the source line of any element of the running window.
+- `Ctrl+Alt+C`, or the button beside the gear, lets you comment on its parts. Point at a part, turn the wheel to choose the one around it, press it and write what should change. `Esc` or the button ends it.
+
+The comments wait in a queue on your device, in `%LOCALAPPDATA%\Cronus\comments.json`, each with a picture of the window beside it, until you or an agent takes them:
+
+```sh
+cargo comments              # what is waiting
+cargo comments show 3       # one comment: the words, the source line, the picture
+cargo comments take 3       # you work on it
+cargo comments done 3 "The button is 4 px wider"
+cargo comments wait         # returns once a comment is waiting
+cargo comments remove 3     # forgets it with its picture
+```
+
+The number of a comment stands at its part in the window and shows how far it has come; press it to read the answer, or to change the words and ask again.
 
 The checks are:
 
@@ -44,6 +60,8 @@ cargo fmt --all
 cargo clippy --all-targets -- -D warnings
 cargo test
 ```
+
+A change of the developer tools, or of the names of the parts they show, is checked with `--features cronus-desktop/devtools` as well.
 
 ## Architecture Principles
 

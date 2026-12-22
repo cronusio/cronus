@@ -13,6 +13,7 @@ use gpui::{
 use crate::icons::icon;
 use crate::kit::tip;
 use crate::language::{Text, text};
+use crate::part::Part as _;
 use crate::theme;
 use crate::workspaces::RunState;
 
@@ -49,7 +50,7 @@ fn button(
 
     let button = div()
         .id(ElementId::from(id))
-        .debug_selector(move || id.into())
+        .part(move || id.into())
         .role(Role::Button)
         .aria_label(name)
         .flex()
@@ -97,7 +98,7 @@ pub(crate) fn player(
 
     div()
         .id(ElementId::from(group))
-        .debug_selector(move || group.into())
+        .part(move || group.into())
         .role(Role::Group)
         .aria_label(text(cx, Text::ProjectRun))
         .flex()

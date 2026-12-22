@@ -1,16 +1,18 @@
 //! The tip that stands by a button with no words on it: what it does and, when a command asks for
 //! it by keys, the keys.
 
+use std::panic::Location;
 use std::rc::Rc;
 
 use gpui::{
-    Action, AnyView, App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _,
-    RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
+    Action, AnyView, App, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Window,
     prelude::FluentBuilder as _, px,
 };
 use gpui_kit::component::Selectable;
 use gpui_kit::component::tooltip::Tooltip;
 
+use crate::part::named;
 use crate::theme;
 
 /// What builds a tip.
@@ -36,22 +38,27 @@ pub(crate) fn tip(
     }
 }
 
-/// A button with a tip over it. The tip is not shown while the menu of the button is open.
+/// A button of the library with a tip over it. The tip is not shown while the menu of the button is
+/// open.
 #[derive(IntoElement)]
 pub(crate) struct Tipped<T: Selectable + IntoElement + 'static> {
-    id: ElementId,
+    name: SharedString,
+    source: &'static Location<'static>,
     button: T,
     build: Build,
 }
 
 impl<T: Selectable + IntoElement + 'static> Tipped<T> {
+    /// The button as the part `name` of the interface.
+    #[track_caller]
     pub(crate) fn new(
-        id: impl Into<ElementId>,
+        name: impl Into<SharedString>,
         button: T,
         tip: impl Fn(&mut Window, &mut App) -> AnyView + 'static,
     ) -> Self {
         Self {
-            id: id.into(),
+            name: name.into(),
+            source: Location::caller(),
             button,
             build: Rc::new(tip),
         }
@@ -62,8 +69,8 @@ impl<T: Selectable + IntoElement + 'static> RenderOnce for Tipped<T> {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let open = self.button.is_open();
         let build = self.build;
-        gpui::div()
-            .id(self.id)
+        let wrapper = gpui::div().id(self.name.clone());
+        named(wrapper, || self.name.into(), self.source)
             .flex_none()
             .child(self.button)
             .when(!open, |wrapper| {

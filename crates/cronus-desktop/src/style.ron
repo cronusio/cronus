@@ -95,6 +95,13 @@
     // Width of a field that opens a list, and of the list.
     select_width: 220,
 
+    // ---- Chat.
+    // Space between the words of a message and the top and the bottom of its box.
+    message_padding: 8,
+    // How far the words in the field of the chat stand under its top, so that one line of them is
+    // level with the button beside it.
+    words_drop: 3,
+
     // ---- Menus and panels.
     // Height of an entry of a menu.
     menu_entry_height: 28,

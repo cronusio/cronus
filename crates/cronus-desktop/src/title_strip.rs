@@ -4,9 +4,9 @@
 //! the window, so they behave as the system's own do, snapping included.
 
 use gpui::{
-    App, Entity, FocusHandle, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
-    RenderOnce, Role, StatefulInteractiveElement as _, Styled as _, Window, WindowControlArea, div,
-    prelude::FluentBuilder as _, px,
+    AnyElement, App, Div, Entity, FocusHandle, FontWeight, InteractiveElement as _, IntoElement,
+    ParentElement as _, RenderOnce, Role, Stateful, StatefulInteractiveElement as _, Styled as _,
+    Window, WindowControlArea, div, prelude::FluentBuilder as _, px,
 };
 
 use crate::commands::{Run, SETTINGS_OPEN, WORKSPACE_BACK, WORKSPACE_FORWARD};
@@ -14,6 +14,7 @@ use crate::icons::icon;
 use crate::kit::tip;
 use crate::language::{Text, text, title};
 use crate::main_menu::MainMenu;
+use crate::part::Part as _;
 use crate::settings_page::CloseSettings;
 use crate::theme;
 use crate::workspaces::Way;
@@ -74,7 +75,7 @@ impl WindowButton {
 
         div()
             .id(self.name())
-            .debug_selector(move || self.name().into())
+            .part(move || self.name().into())
             .role(Role::Button)
             .aria_label(text(cx, self.label()))
             .tooltip(tip(text(cx, self.label()), None))
@@ -95,7 +96,7 @@ impl WindowButton {
 /// window as from the bottom of the strip. It drags the window like the empty part of the strip.
 fn logo(cx: &App) -> impl IntoElement {
     div()
-        .debug_selector(|| "logo".into())
+        .part(|| "logo".into())
         .window_control_area(WindowControlArea::Drag)
         .flex()
         .flex_none()
@@ -140,7 +141,7 @@ impl Step {
 
         div()
             .id(found_by)
-            .debug_selector(move || found_by.into())
+            .part(move || found_by.into())
             // It keeps the keyboard when the last step is made, so that the next Tab goes on from
             // here, and is no stop of its own then.
             .track_focus(&self.focus.tab_index(0).tab_stop(self.leads))
@@ -172,21 +173,25 @@ impl Step {
     }
 }
 
-/// The button of the settings, a gear: pressing it asks for the command that opens them, as the
-/// entry of the main menu does, and with them open it is shaded as under the pointer and pressing
-/// it takes them away.
-fn settings_button(focus: &FocusHandle, open: bool, cx: &App) -> impl IntoElement {
+/// A button of the strip with a symbol, shaded as under the pointer while what it opened is `open`.
+#[track_caller]
+pub(crate) fn strip_button(
+    id: &'static str,
+    symbol: &'static str,
+    name: &'static str,
+    focus: &FocusHandle,
+    open: bool,
+    cx: &App,
+) -> Stateful<Div> {
     let palette = theme::palette(cx);
     let hover = palette.hover;
-    let name = title(cx, SETTINGS_OPEN.title);
 
     div()
-        .id("settings-button")
-        .debug_selector(|| "settings-button".into())
+        .id(id)
+        .part(move || id.into())
         .track_focus(focus)
         .role(Role::Button)
         .aria_label(name)
-        .tooltip(tip(name, None))
         .flex()
         .flex_none()
         .items_center()
@@ -198,6 +203,15 @@ fn settings_button(focus: &FocusHandle, open: bool, cx: &App) -> impl IntoElemen
         .when(open, |button| button.bg(hover))
         .hover(move |style| style.bg(hover))
         .focus_visible(move |style| style.bg(hover))
+        .child(icon(symbol, theme::STRIP_GLYPH, cx))
+}
+
+/// The button of the settings, a gear: pressing it asks for the command that opens them, as the
+/// entry of the main menu does, and pressing it with them open takes them away.
+fn settings_button(focus: &FocusHandle, open: bool, cx: &App) -> impl IntoElement {
+    let name = title(cx, SETTINGS_OPEN.title);
+    strip_button("settings-button", "\u{e713}", name, focus, open, cx)
+        .tooltip(tip(name, None))
         .on_click(move |_, window, cx| {
             if open {
                 window.dispatch_action(Box::new(CloseSettings), cx);
@@ -205,7 +219,6 @@ fn settings_button(focus: &FocusHandle, open: bool, cx: &App) -> impl IntoElemen
                 window.dispatch_action(Box::new(Run::new(SETTINGS_OPEN.name)), cx);
             }
         })
-        .child(icon("\u{e713}", theme::STRIP_GLYPH, cx))
 }
 
 /// The strip along the top edge of the window, the same in every state of it.
@@ -213,22 +226,26 @@ fn settings_button(focus: &FocusHandle, open: bool, cx: &App) -> impl IntoElemen
 pub(crate) struct TitleStrip {
     menu: Entity<MainMenu>,
     steps: Vec<Step>,
+    tools: Vec<AnyElement>,
     settings: FocusHandle,
     settings_open: bool,
 }
 
 impl TitleStrip {
-    /// `steps` are the buttons after the menu, `settings` is the focus of the button of the settings, which the window keeps, and
-    /// `settings_open` whether the settings of the application are open.
+    /// `steps` are the buttons after the menu and `tools` those before the gear, `settings` is the
+    /// focus of the gear, which the window keeps, and `settings_open` whether the settings of the
+    /// application are open.
     pub(crate) fn new(
         menu: Entity<MainMenu>,
         steps: Vec<Step>,
+        tools: Vec<AnyElement>,
         settings: FocusHandle,
         settings_open: bool,
     ) -> Self {
         Self {
             menu,
             steps,
+            tools,
             settings,
             settings_open,
         }
@@ -244,7 +261,7 @@ impl RenderOnce for TitleStrip {
         };
 
         div()
-            .debug_selector(|| "title-strip".into())
+            .part(|| "title-strip".into())
             .flex()
             .flex_none()
             .w_full()
@@ -254,11 +271,12 @@ impl RenderOnce for TitleStrip {
             .children(self.steps.into_iter().map(|step| step.element(cx)))
             .child(
                 div()
-                    .debug_selector(|| "title-drag".into())
+                    .part(|| "title-drag".into())
                     .flex_1()
                     .h_full()
                     .window_control_area(WindowControlArea::Drag),
             )
+            .children(self.tools)
             .child(settings_button(&self.settings, self.settings_open, cx))
             .child(WindowButton::Minimize.element(cx))
             .child(middle.element(cx))
@@ -310,7 +328,13 @@ mod tests {
         assert_eq!(window.debug_bounds("menu-button"), at(32.0, 32.0));
         assert_eq!(window.debug_bounds("Back"), at(64.0, 32.0));
         assert_eq!(window.debug_bounds("Forward"), at(96.0, 32.0));
-        assert_eq!(window.debug_bounds("title-drag"), at(128.0, 342.0));
+        // A development build has one tool of its own before the gear.
+        let tools = if cfg!(feature = "devtools") {
+            32.0
+        } else {
+            0.0
+        };
+        assert_eq!(window.debug_bounds("title-drag"), at(128.0, 342.0 - tools));
         // The gear stands before the three buttons of the window and is as square as the places
         // at the left.
         assert_eq!(window.debug_bounds("settings-button"), at(470.0, 32.0));

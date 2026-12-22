@@ -5,20 +5,22 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, div, px,
 };
 
-use crate::language::{Text, shown, text};
+use crate::language::shown;
+use crate::part::Part as _;
 use crate::theme;
 
 /// The button: the shade of a control and a line, a stop of the keyboard.
+#[track_caller]
 pub(crate) fn button(
     id: &'static str,
-    label: Text,
+    name: &'static str,
     focus: &FocusHandle,
     cx: &App,
 ) -> Stateful<Div> {
     let palette = theme::palette(cx);
     let hover = palette.hover;
 
-    base(id, label, cx)
+    base(id, name, cx)
         .track_focus(focus)
         .bg(palette.control)
         .hover(move |style| style.bg(hover))
@@ -27,15 +29,16 @@ pub(crate) fn button(
 
 /// The button that does what a dialog is for: a step farther than the others beside it. While it
 /// is not `ready` it is faint, and neither the pointer nor the keyboard takes it.
+#[track_caller]
 pub(crate) fn main_button(
     id: &'static str,
-    label: Text,
+    name: &'static str,
     focus: &FocusHandle,
     ready: bool,
     cx: &App,
 ) -> Stateful<Div> {
     let palette = theme::palette(cx);
-    let button = base(id, label, cx);
+    let button = base(id, name, cx);
     if !ready {
         return button.text_color(palette.text_faint);
     }
@@ -46,11 +49,11 @@ pub(crate) fn main_button(
         .focus_visible(move |style| style.border_color(palette.text_secondary))
 }
 
-fn base(id: &'static str, label: Text, cx: &App) -> Stateful<Div> {
-    let name = text(cx, label);
+#[track_caller]
+fn base(id: &'static str, name: &'static str, cx: &App) -> Stateful<Div> {
     div()
         .id(ElementId::from(id))
-        .debug_selector(move || id.into())
+        .part(move || id.into())
         .role(Role::Button)
         .aria_label(name)
         .flex()

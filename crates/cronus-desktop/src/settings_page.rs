@@ -19,6 +19,7 @@ use crate::icons::icon;
 use crate::interface::{self, Side, TabsPlace};
 use crate::kit::{Choice, Select, reset_sign};
 use crate::language::{self, LanguageChoice, Text, fitting, shown, text, title};
+use crate::part::Part as _;
 use crate::projects_folder;
 use crate::scroll::Scrolling;
 use crate::setting_reset;
@@ -128,7 +129,7 @@ impl SettingsPage {
         let name = text(cx, Text::BackToApp);
 
         side_panel::entry("settings-back", cx)
-            .debug_selector(|| "settings-back".into())
+            .part(|| "settings-back".into())
             .track_focus(&self.back)
             .role(Role::Button)
             .aria_label(name)
@@ -162,7 +163,7 @@ impl SettingsPage {
         let is_open = section == self.open;
 
         let entry = side_panel::entry(("section", section as usize), cx)
-            .debug_selector(move || format!("settings-section-{section:?}"))
+            .part(move || format!("settings-section-{section:?}"))
             .track_focus(focus)
             .role(Role::Tab)
             .aria_label(name)
@@ -232,7 +233,7 @@ impl SettingsPage {
 
         // The way back and the search stand still above the sections.
         let head = div()
-            .debug_selector(|| "settings-panel-head".into())
+            .part(|| "settings-panel-head".into())
             .flex()
             .flex_col()
             .flex_none()
@@ -315,7 +316,7 @@ impl SettingsPage {
         };
 
         option_tile(("scheme", choice as usize), focus, is_chosen, cx)
-            .debug_selector(move || format!("scheme-{choice:?}"))
+            .part(move || format!("scheme-{choice:?}"))
             .aria_label(name)
             .on_click(move |_, _, cx| choose_color_scheme(cx, choice))
             .child(preview(theme::of(theme, left), theme::of(theme, right), cx))
@@ -325,7 +326,7 @@ impl SettingsPage {
     /// The card of the appearance page that holds the colour scheme.
     fn scheme_card(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         card_with(Text::ColorScheme, self.reset(Card::ColorScheme, cx), cx)
-            .debug_selector(|| "settings-card".into())
+            .part(|| "settings-card".into())
             .child(note(Text::SchemeFollows, cx))
             .child(
                 div()
@@ -355,7 +356,7 @@ impl SettingsPage {
         let colours = theme::of(choice, appearance::variant(cx));
 
         option_tile(("theme", choice as usize), focus, is_chosen, cx)
-            .debug_selector(move || format!("theme-{choice:?}"))
+            .part(move || format!("theme-{choice:?}"))
             .aria_label(name)
             .on_click(move |_, _, cx| choose_theme(cx, choice))
             .child(preview(colours, colours, cx))
@@ -372,7 +373,7 @@ impl SettingsPage {
         };
 
         card_with(Text::Themes, self.reset(Card::Themes, cx), cx)
-            .debug_selector(|| "themes-card".into())
+            .part(|| "themes-card".into())
             .child(note(Text::ThemesAbout, cx))
             .child(
                 div()
@@ -394,7 +395,7 @@ impl SettingsPage {
     /// The card of the general page that holds the language.
     fn language_card(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         card(Text::Language, cx)
-            .debug_selector(|| "settings-card".into())
+            .part(|| "settings-card".into())
             .child(
                 // The field goes under its label when the window is too narrow for both.
                 div()
@@ -425,7 +426,7 @@ impl SettingsPage {
             self.reset(Card::ProjectsFolder, cx),
             cx,
         )
-        .debug_selector(|| "settings-folder-card".into())
+        .part(|| "settings-folder-card".into())
         .child(note(Text::ProjectsFolderNote, cx))
         .child(
             div()
@@ -434,13 +435,13 @@ impl SettingsPage {
                 .gap(px(theme::SPACE_WIDE))
                 .child(
                     fitting(projects_folder::current(cx).display().to_string())
-                        .debug_selector(|| "settings-folder".into())
+                        .part(|| "settings-folder".into())
                         .flex_1(),
                 )
                 .child(
                     button(
                         "settings-folder-choose",
-                        Text::ChooseFolder,
+                        text(cx, Text::ChooseFolder),
                         &self.folder,
                         cx,
                     )
@@ -467,7 +468,7 @@ impl SettingsPage {
 
     fn tabs_card(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         card(Text::ProjectTabs, cx)
-            .debug_selector(|| "settings-tabs-card".into())
+            .part(|| "settings-tabs-card".into())
             .child(
                 div()
                     .flex()
@@ -491,7 +492,7 @@ impl SettingsPage {
 
     fn panel_card(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         card(Text::ProjectPanel, cx)
-            .debug_selector(|| "settings-panel-card".into())
+            .part(|| "settings-panel-card".into())
             .child(
                 div()
                     .flex()
@@ -857,7 +858,7 @@ impl Choice for Side {
 impl Render for SettingsPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         div()
-            .debug_selector(|| "settings-page".into())
+            .part(|| "settings-page".into())
             .track_focus(&self.focus)
             .size_full()
             .flex()

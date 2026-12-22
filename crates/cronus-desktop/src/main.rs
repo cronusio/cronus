@@ -4,7 +4,10 @@
 mod appearance;
 mod ask_folder;
 mod buttons;
+mod chat;
 mod commands;
+#[cfg(feature = "devtools")]
+mod comments;
 #[cfg(feature = "devtools")]
 mod devtools;
 mod features;
@@ -19,6 +22,7 @@ mod main_menu;
 mod new_project;
 mod palette;
 mod palettes;
+mod part;
 mod player;
 mod project_dialog;
 mod project_pictures;

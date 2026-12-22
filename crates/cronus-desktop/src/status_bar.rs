@@ -5,6 +5,7 @@ use gpui::{
     SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 
+use crate::part::Part as _;
 use crate::theme;
 use crate::version_panel::VersionPanel;
 
@@ -25,7 +26,7 @@ impl RenderOnce for StatusBar {
     fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
         div()
             .id("status-bar")
-            .debug_selector(|| "status-bar".into())
+            .part(|| "status-bar".into())
             // Assistive technology announces the bar by the text it shows.
             .role(Role::Status)
             .aria_label(self.version)

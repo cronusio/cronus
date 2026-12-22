@@ -3,10 +3,11 @@
 //! What leads out of such a list or narrows it belongs outside it, so that it stays in sight.
 
 use gpui::{
-    App, Div, InteractiveElement as _, ParentElement as _, ScrollHandle, Stateful,
-    StatefulInteractiveElement as _, Styled as _, div, point, px,
+    App, Div, ParentElement as _, ScrollHandle, Stateful, StatefulInteractiveElement as _,
+    Styled as _, div, point, px,
 };
 
+use crate::part::Part as _;
 use crate::{kit, theme};
 
 /// The scrolling of one list: how far it is scrolled.
@@ -21,8 +22,14 @@ impl Scrolling {
         self.handle.set_offset(point(px(0.0), px(0.0)));
     }
 
+    /// Whether the end of the list was in sight when it was drawn last.
+    pub(crate) fn is_at_end(&self) -> bool {
+        self.handle.offset().y - px(1.0) <= -self.handle.max_offset().y
+    }
+
     /// `list`, scrolling in a box that takes what is left of its place, with the bar `inset` from
     /// the right edge. Tests find the track of the bar by `name`.
+    #[track_caller]
     pub(crate) fn area(
         &self,
         name: &'static str,
@@ -35,6 +42,7 @@ impl Scrolling {
 
     /// As [`Self::area`], but the box is no taller than the list: what follows it stands right
     /// under the list until that no longer fits.
+    #[track_caller]
     pub(crate) fn fitted(
         &self,
         name: &'static str,
@@ -57,7 +65,7 @@ impl Scrolling {
             // After the list, so that the bar is drawn with what the list measured this time.
             .child(
                 div()
-                    .debug_selector(move || name.into())
+                    .part(move || name.into())
                     .absolute()
                     .top_0()
                     .bottom_0()

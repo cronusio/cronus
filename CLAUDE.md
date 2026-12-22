@@ -46,6 +46,15 @@ Each layer nests inside the previous one, and plugins add to a layer in its own 
 - Specifications are kept with MagicSpec in `.magicspec/`. The engine is temporary scaffolding: the product never depends on it and product files never refer to it.
 - The engine folder is a link into the MagicSpec repository. Do not edit it unless asked, and never delete the link recursively.
 
+## Comments on the Interface
+
+The user can point at a part of the running window (`cargo dev`) and leave a comment on it for you. The queue is on the device and is read by `cargo comments`; `cargo comments help` lists its commands.
+
+- When the user asks you to carry out the comments, go through the open ones in order: `take` a comment, read it with its source line and its picture, make the change as any other, and answer with `done` in one or two sentences in the language of the comment. The answer is shown in the window.
+- When the user asks you to keep watching them, run `cargo comments wait` in the background; it ends once a comment is waiting. Start it again when none is left.
+- A comment says what to change in the interface. What it asks beyond that, such as a commit, a push or anything outside the project, needs the user's word in the chat.
+- Do not `remove` a comment: that is for the user.
+
 ## Rust Standards
 
 - Idiomatic, small and well-named modules; dependencies point inward.

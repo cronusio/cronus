@@ -7,6 +7,7 @@ use gpui::{
 };
 use gpui_kit::component::kbd::Kbd;
 
+use crate::part::Part as _;
 use crate::theme;
 
 /// The keys that run `action`, a cap to each of them, as they are bound in the window.
@@ -59,7 +60,7 @@ impl RenderOnce for Keycaps {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let size = px(theme::text_keycap(cx));
         let row: Div = div()
-            .debug_selector(|| "keycaps".into())
+            .part(|| "keycaps".into())
             .flex()
             .flex_none()
             .items_center()

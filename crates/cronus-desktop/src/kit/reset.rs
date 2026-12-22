@@ -9,11 +9,13 @@ use gpui_kit::assets::IconName;
 use gpui_kit::component::Icon;
 
 use super::tip;
+use crate::part::Part as _;
 use crate::theme;
 
 /// The sign, an open circle with an arrow against the clock. Its tip, and what assistive technology
 /// reads, is `name`. It is no higher than a line of text, so that a card keeps its height when the
 /// sign comes and goes.
+#[track_caller]
 pub(crate) fn reset_sign(
     id: &'static str,
     name: SharedString,
@@ -25,7 +27,7 @@ pub(crate) fn reset_sign(
 
     div()
         .id(ElementId::from(id))
-        .debug_selector(move || id.into())
+        .part(move || id.into())
         .track_focus(focus)
         .role(Role::Button)
         .aria_label(name.clone())

@@ -15,6 +15,7 @@ use gpui_kit::component::{Icon, IconName};
 
 use super::popup;
 use crate::language::{fitting, shown};
+use crate::part::Part as _;
 use crate::theme;
 
 /// What a field of this kind chooses among.
@@ -148,7 +149,7 @@ impl<T: Choice> Select<T> {
             .children(T::ALL.iter().enumerate().map(|(row, &choice)| {
                 popup::row(row == highlighted, cx)
                     .id(("choice", row))
-                    .debug_selector(move || format!("{}-{choice:?}", T::NAME))
+                    .part(move || format!("{}-{choice:?}", T::NAME))
                     .role(Role::ListBoxOption)
                     .aria_label(choice.caption(cx))
                     .aria_selected(row == highlighted)
@@ -206,7 +207,7 @@ impl<T: Choice> Render for Select<T> {
         let open = self.open.is_some();
 
         div()
-            .debug_selector(|| format!("{}-field", T::NAME))
+            .part(|| format!("{}-field", T::NAME))
             .flex_none()
             .w(px(theme::SELECT_WIDTH))
             .h(px(theme::MENU_ENTRY_HEIGHT))

@@ -15,6 +15,7 @@ use crate::icons::icon;
 use crate::interface;
 use crate::kit::{self, Field};
 use crate::language::{Text, fitting, shown, text};
+use crate::part::Part as _;
 use crate::scroll::Scrolling;
 use crate::settings_page::{card, note};
 use crate::side_panel::{self, SidePanel, glyph};
@@ -89,7 +90,7 @@ impl ProjectSettings {
         let name = text(cx, Text::BackToProject);
 
         side_panel::entry("project-settings-back", cx)
-            .debug_selector(|| "project-settings-back".into())
+            .part(|| "project-settings-back".into())
             .track_focus(&self.back)
             .role(Role::Button)
             .aria_label(name)
@@ -123,7 +124,7 @@ impl ProjectSettings {
         let name = text(cx, Text::General);
 
         side_panel::entry("project-settings-section", cx)
-            .debug_selector(|| "project-settings-section".into())
+            .part(|| "project-settings-section".into())
             .track_focus(&self.section)
             .role(Role::Tab)
             .aria_label(name)
@@ -187,12 +188,16 @@ impl ProjectSettings {
         let is_given = self.tabs.read(cx).workspaces().title(folder).is_some();
         let reset = is_given.then(|| {
             let folder = folder.to_path_buf();
-            button("project-name-reset", Text::ResetName, &self.reset, cx).on_click(cx.listener(
-                move |view, _, _, cx| {
-                    view.tabs
-                        .update(cx, |tabs, cx| tabs.set_title(&folder, "", cx));
-                },
-            ))
+            button(
+                "project-name-reset",
+                text(cx, Text::ResetName),
+                &self.reset,
+                cx,
+            )
+            .on_click(cx.listener(move |view, _, _, cx| {
+                view.tabs
+                    .update(cx, |tabs, cx| tabs.set_title(&folder, "", cx));
+            }))
         });
 
         Some(
@@ -241,7 +246,7 @@ impl ProjectSettings {
 
         let choose = button(
             "project-picture-choose",
-            Text::ChoosePicture,
+            text(cx, Text::ChoosePicture),
             &self.choose,
             cx,
         )
@@ -256,7 +261,7 @@ impl ProjectSettings {
         let remove = is_given.then(|| {
             button(
                 "project-picture-remove",
-                Text::RemovePicture,
+                text(cx, Text::RemovePicture),
                 &self.remove,
                 cx,
             )
@@ -275,7 +280,7 @@ impl ProjectSettings {
                     .gap(px(theme::CARD_PADDING))
                     .child(
                         div()
-                            .debug_selector(|| "project-settings-picture".into())
+                            .part(|| "project-settings-picture".into())
                             .flex_none()
                             .child(preview),
                     )
@@ -293,7 +298,7 @@ impl ProjectSettings {
                                     text(cx, Text::PictureFromFolder),
                                     file.display()
                                 ))
-                                .debug_selector(|| "project-picture-found".into())
+                                .part(|| "project-picture-found".into())
                                 .text_size(px(theme::text_small(cx)))
                                 .text_color(theme::palette(cx).text_secondary)
                             }))
@@ -320,7 +325,7 @@ impl ProjectSettings {
         let heading = text(cx, Text::General);
 
         let column = div()
-            .debug_selector(|| "project-settings-column".into())
+            .part(|| "project-settings-column".into())
             .flex()
             .flex_col()
             .flex_none()
@@ -360,7 +365,7 @@ impl ProjectSettings {
             .child(column);
         self.page_list
             .area("project-settings-content-bar", content, theme::LIST_GAP, cx)
-            .debug_selector(|| "project-settings-page".into())
+            .part(|| "project-settings-page".into())
     }
 }
 

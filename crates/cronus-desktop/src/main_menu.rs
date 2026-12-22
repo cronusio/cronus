@@ -12,12 +12,13 @@ use gpui::{
 };
 
 use crate::commands::{
-    self, APP_EXIT, PALETTE_OPEN, PROJECT_ADD, PROJECT_CREATE, Run, SETTINGS_OPEN,
-    WINDOW_TOGGLE_FULL_SCREEN,
+    self, APP_EXIT, HELP_CHECK_UPDATES, HELP_DOCUMENTATION, HELP_REPORT_PROBLEM, HELP_WHATS_NEW,
+    PALETTE_OPEN, PROJECT_ADD, PROJECT_CREATE, Run, SETTINGS_OPEN, WINDOW_TOGGLE_FULL_SCREEN,
 };
 use crate::icons::icon;
 use crate::kit::{Group, Menu, Row, tip};
 use crate::language::{Text, text, title};
+use crate::part::Part as _;
 use crate::theme;
 
 #[derive(Clone, Copy)]
@@ -90,11 +91,13 @@ const SECTIONS: &[Section] = &[
     Section {
         title: Text::Help,
         entries: &[
-            placeholder(Text::ReportProblem),
+            Entry::Command(HELP_DOCUMENTATION.name),
+            Entry::Command(HELP_WHATS_NEW.name),
+            Entry::Command(HELP_REPORT_PROBLEM.name),
             placeholder(Text::GettingStarted),
             Entry::Separator,
             placeholder(Text::About),
-            placeholder(Text::CheckForUpdates),
+            Entry::Command(HELP_CHECK_UPDATES.name),
         ],
     },
 ];
@@ -199,7 +202,7 @@ impl MainMenu {
                     .h(size.height)
                     .child(
                         div()
-                            .debug_selector(|| "menu-panel".into())
+                            .part(|| "menu-panel".into())
                             .absolute()
                             .left(px(theme::title_strip_height(cx)))
                             .top(px(theme::title_strip_height(cx)))
@@ -223,7 +226,7 @@ impl Render for MainMenu {
             .child(
                 div()
                     .id("menu-button")
-                    .debug_selector(|| "menu-button".into())
+                    .part(|| "menu-button".into())
                     .track_focus(&self.button)
                     .role(Role::Button)
                     .aria_label(text(cx, Text::MainMenu))

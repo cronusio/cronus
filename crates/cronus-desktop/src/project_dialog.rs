@@ -15,6 +15,7 @@ use crate::icons::icon;
 use crate::kit::{self, Asked, Field};
 use crate::language::{Text, fitting, shown, text};
 use crate::new_project::{self, Refusal};
+use crate::part::Part as _;
 use crate::projects_folder;
 use crate::theme;
 
@@ -148,7 +149,7 @@ impl ProjectDialog {
         let palette = theme::palette(cx);
         div()
             .id("new-project-outcome")
-            .debug_selector(|| "new-project-outcome".into())
+            .part(|| "new-project-outcome".into())
             .role(Role::Status)
             .aria_label(read)
             .flex()
@@ -159,7 +160,7 @@ impl ProjectDialog {
             .when(is_trouble, |line| {
                 line.text_color(palette.text_primary).child(
                     div()
-                        .debug_selector(|| "new-project-trouble".into())
+                        .part(|| "new-project-trouble".into())
                         .flex_none()
                         .child(icon("\u{e7ba}", theme::SIDE_GLYPH, cx)),
                 )
@@ -214,14 +215,21 @@ impl Render for ProjectDialog {
                         .gap(px(theme::SPACE_WIDE))
                         .child(
                             fitting(self.folder.display().to_string())
-                                .debug_selector(|| "new-project-folder".into())
+                                .part(|| "new-project-folder".into())
                                 .flex_1(),
                         )
                         .child(
-                            button("new-project-choose", Text::ChooseFolder, &self.choose, cx)
-                                .on_click(cx.listener(|dialog, _, window, cx| {
+                            button(
+                                "new-project-choose",
+                                text(cx, Text::ChooseFolder),
+                                &self.choose,
+                                cx,
+                            )
+                            .on_click(cx.listener(
+                                |dialog, _, window, cx| {
                                     dialog.choose_folder(window, cx);
-                                })),
+                                },
+                            )),
                         ),
                 ),
             )
@@ -232,13 +240,18 @@ impl Render for ProjectDialog {
                     .justify_end()
                     .gap(px(theme::SPACE))
                     .child(
-                        button("new-project-cancel", Text::Cancel, &self.cancel, cx)
-                            .on_click(cx.listener(|_, _, _, cx| cx.emit(Answer::Left))),
+                        button(
+                            "new-project-cancel",
+                            text(cx, Text::Cancel),
+                            &self.cancel,
+                            cx,
+                        )
+                        .on_click(cx.listener(|_, _, _, cx| cx.emit(Answer::Left))),
                     )
                     .child(
                         main_button(
                             "new-project-create",
-                            Text::Create,
+                            text(cx, Text::Create),
                             &self.create,
                             is_ready,
                             cx,

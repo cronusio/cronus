@@ -12,6 +12,7 @@ use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{Icon, IconName, IndexPath, Sizable as _, Size};
 
 use crate::language::{fitting, shown};
+use crate::part::Part as _;
 use crate::theme;
 
 /// The library's unit that its spaces are parts of.
@@ -137,7 +138,7 @@ impl Finder {
             .header(move |_, _, cx| {
                 let palette = theme::palette(cx);
                 div()
-                    .debug_selector(|| "finder-field".into())
+                    .part(|| "finder-field".into())
                     .flex()
                     .flex_none()
                     .items_center()
@@ -199,7 +200,7 @@ fn item(row: FinderRow, height: f32) -> CommandItem {
             let palette = theme::palette(cx);
             let name = name.clone();
             div()
-                .debug_selector(move || format!("found-{name}"))
+                .part(move || format!("found-{name}"))
                 .flex()
                 .items_center()
                 .w_full()
@@ -224,7 +225,7 @@ fn item(row: FinderRow, height: f32) -> CommandItem {
                 .when(marked, |row| {
                     row.child(
                         div()
-                            .debug_selector(|| "found-in-force".into())
+                            .part(|| "found-in-force".into())
                             .ml_auto()
                             .flex_none()
                             .child(Icon::new(IconName::Check).size(px(theme::SIDE_GLYPH))),

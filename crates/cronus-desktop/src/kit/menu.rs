@@ -13,6 +13,7 @@ use gpui_kit::component::{Icon, IconName};
 
 use super::popup::{self, LIST_PADDING, ROW_GAP, around, list, part, row};
 use crate::language::shown;
+use crate::part::Part as _;
 use crate::theme;
 
 /// From the end of a row of the first list to the list beside it.
@@ -223,7 +224,7 @@ impl Lists {
 
                 row(highlighted, cx)
                     .id(("menu-row", at))
-                    .debug_selector(move || format!("entry-{name}"))
+                    .part(move || format!("entry-{name}"))
                     .role(Role::MenuItem)
                     .aria_label(label.clone())
                     .aria_selected(highlighted)

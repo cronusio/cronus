@@ -2,15 +2,18 @@
 //! in it, Enter confirms it, and Escape or a press outside leaves it. The library's dressed one
 //! needs a root that the window does not have, so its bare one is dressed here.
 
+use std::rc::Rc;
+
 use gpui::{
-    App, Bounds, FocusHandle, InteractiveElement as _, IntoElement, KeyDownEvent,
-    ParentElement as _, Pixels, SharedString, Styled as _, Window, anchored, deferred, div, point,
-    px,
+    App, Bounds, Div, FocusHandle, InteractiveElement as _, IntoElement, KeyDownEvent,
+    ParentElement as _, Pixels, SharedString, Stateful, Styled as _, Window, anchored, deferred,
+    div, point, px,
 };
 use gpui_kit::base::Dialog;
 use gpui_kit::component::ActiveTheme as _;
-use gpui_kit::component::input::Escape;
+use gpui_kit::component::input::{Escape, IndentInline, OutdentInline};
 
+use crate::part::Part as _;
 use crate::theme;
 
 /// What a dialog says of itself and what it does.
@@ -27,7 +30,35 @@ pub(crate) struct Asked<C, D> {
     pub(crate) left: D,
 }
 
+/// The panel with the Tab key kept in it: it goes around `stops`, in their order.
+pub(crate) fn keep_keyboard(panel: Stateful<Div>, stops: Vec<FocusHandle>) -> Stateful<Div> {
+    let go = Rc::new(move |back: bool, window: &mut Window, cx: &mut App| {
+        cx.stop_propagation();
+        let step = if back {
+            stops.len().saturating_sub(1)
+        } else {
+            1
+        };
+        let at = stops.iter().position(|stop| stop.is_focused(window));
+        let next = at.map_or(0, |at| (at + step) % stops.len().max(1));
+        if let Some(stop) = stops.get(next) {
+            window.focus(stop, cx);
+        }
+    });
+    let (forward, back) = (Rc::clone(&go), Rc::clone(&go));
+    panel
+        // A field of several lines has these for the Tab key, and they come before its press.
+        .capture_action(move |_: &IndentInline, window, cx| forward(false, window, cx))
+        .capture_action(move |_: &OutdentInline, window, cx| back(true, window, cx))
+        .on_key_down(move |event: &KeyDownEvent, window, cx| {
+            if event.keystroke.key == "tab" {
+                go(event.keystroke.modifiers.shift, window, cx);
+            }
+        })
+}
+
 /// The dialog with `content` in its panel. `focus` is that of the dialog itself.
+#[track_caller]
 pub(crate) fn dialog<C, D, E>(
     asked: Asked<C, D>,
     focus: &FocusHandle,
@@ -54,31 +85,14 @@ where
     let drop = (f32::from(area.size.height) * theme::PALETTE_DROP).round();
     let escaped = left.clone();
 
-    let panel = div()
-        .id(id)
-        .debug_selector(move || id.into())
+    let panel = keep_keyboard(div().id(id), stops)
+        .part(move || id.into())
         .occlude()
         .on_any_mouse_down(|_, _, cx| cx.stop_propagation())
         // Before a field sees it, which would take its words back first.
         .capture_action(move |_: &Escape, window, cx| {
             cx.stop_propagation();
             escaped(window, cx);
-        })
-        .on_key_down(move |event: &KeyDownEvent, window, cx| {
-            if event.keystroke.key != "tab" {
-                return;
-            }
-            cx.stop_propagation();
-            let step = if event.keystroke.modifiers.shift {
-                stops.len().saturating_sub(1)
-            } else {
-                1
-            };
-            let at = stops.iter().position(|stop| stop.is_focused(window));
-            let next = at.map_or(0, |at| (at + step) % stops.len().max(1));
-            if let Some(stop) = stops.get(next) {
-                window.focus(stop, cx);
-            }
         })
         .flex()
         .flex_col()

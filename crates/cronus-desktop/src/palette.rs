@@ -12,6 +12,7 @@ use gpui::{
 use crate::commands::{self, PALETTE_OPEN, Run};
 use crate::kit::{Cancel, Finder, FinderRow, FinderTexts};
 use crate::language::{Text, in_use, text, title};
+use crate::part::Part as _;
 use crate::project_settings_index::{self, GoToProjectSection, ProjectSection};
 use crate::settings_index::{self, GoTo, Target};
 use crate::theme;
@@ -243,7 +244,7 @@ impl Render for CommandPalette {
 
         let panel = div()
             .id(self.scope.found_by())
-            .debug_selector({
+            .part({
                 let found_by = self.scope.found_by();
                 move || found_by.into()
             })

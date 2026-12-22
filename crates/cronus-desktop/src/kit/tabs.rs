@@ -4,24 +4,27 @@
 //! their sides and a bar that always draws a line under itself.
 
 use std::cell::Cell;
+use std::panic::Location;
 use std::path::PathBuf;
 use std::rc::Rc;
 
 use gpui::{
-    Action, Anchor, AnyElement, App, AppContext as _, Axis, Bounds, BoxShadow, Div, ElementId,
+    Anchor, AnyElement, App, AppContext as _, Axis, Bounds, BoxShadow, Div, ElementId,
     ExternalPaths, ImageSource, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
     Point, RenderOnce, Rgba, ScrollHandle, SharedString, StatefulInteractiveElement as _,
     Styled as _, Window, canvas, div, point, prelude::FluentBuilder as _, px, relative, rems,
 };
 use gpui_kit::base::{self, GlobalState};
 use gpui_kit::component::button::{Button, ButtonRounded, ButtonVariants as _};
-use gpui_kit::component::menu::{PopupMenu, PopupMenuItem};
-use gpui_kit::component::{Icon, IconName, Selectable, Sizable as _};
+use gpui_kit::component::menu::PopupMenu;
+use gpui_kit::component::{Icon, Selectable, Sizable as _};
 
 use super::drag::{DragGhost, line_along};
-use super::{Tipped, dropdown, given_picture, running, tip};
+use super::offer::{Offer, entry, offered};
+use super::{IconName, Tipped, dropdown, given_picture, running, tip};
 use crate::icons;
 use crate::interface::TabsPlace;
+use crate::part::{Part, named as named_part};
 use crate::scroll::Scrolling;
 use crate::theme;
 
@@ -36,9 +39,6 @@ const HEIGHT: f32 = 2.0;
 
 /// The side in rems of the button with three dots, as the smallest buttons of the library have it.
 const DOTS: f32 = 1.25;
-
-/// The longest entry of the list of all the tabs.
-const LONGEST_ENTRY: f32 = 280.0;
 
 /// How much of its colours a dimmed tab keeps.
 const DIMMED: f32 = 0.5;
@@ -113,16 +113,7 @@ pub(crate) struct Pinned {
 /// The button after the last tab, which opens a menu with the ways to add one.
 pub(crate) struct Adds {
     pub(crate) name: SharedString,
-    pub(crate) ways: Vec<Adding>,
-}
-
-/// One way to add a tab.
-#[derive(Clone)]
-pub(crate) struct Adding {
-    pub(crate) label: SharedString,
-    pub(crate) icon: IconName,
-    /// What the entry asks for. The entry shows the keys that ask for the same.
-    pub(crate) asks: Rc<dyn Action>,
+    pub(crate) ways: Vec<Offer>,
 }
 
 pub(crate) struct Tabs {
@@ -222,7 +213,7 @@ impl Tabs {
             &menus,
         );
         let pinned = tab("tab-pinned", self.shown.is_none(), place, cx)
-            .debug_selector(|| "tab-pinned".into())
+            .part(|| "tab-pinned".into())
             .group(pinned_group)
             .when(column, |tab| tab.w_full())
             .accessibility_label(name.clone())
@@ -230,7 +221,7 @@ impl Tabs {
                 Some(sign) => sign_of("tab-sign-pinned".into(), sign, cx).into_any_element(),
                 None => picture.into_any_element(),
             }))
-            .child(named(name, text).debug_selector(|| "tab-name-pinned".into()))
+            .child(named(name, text).part(|| "tab-name-pinned".into()))
             // As far from the edge at the end as from the top and the bottom.
             .child(
                 div()
@@ -274,7 +265,7 @@ impl Tabs {
                 let dots = dots(Some(at), menu, group.clone(), shown, &menus);
                 let zones = [false, true].map(|after| ends.zone(at, after));
                 tab(("tab", at), shown, place, cx)
-                    .debug_selector(move || format!("tab-{found_by}"))
+                    .part(move || format!("tab-{found_by}"))
                     .group(group)
                     .when(column, |tab| tab.w_full())
                     .when(dimmed, |tab| tab.opacity(DIMMED))
@@ -301,14 +292,12 @@ impl Tabs {
                                 theme::detail_radius(cx),
                                 || Icon::new(IconName::Folder).small().into_any_element(),
                             )
-                            .debug_selector(move || format!("tab-picture-{at}"))
+                            .part(move || format!("tab-picture-{at}"))
                             .into_any_element(),
                             (None, None) => Icon::new(IconName::Folder).small().into_any_element(),
                         }),
                     )
-                    .child(
-                        named(name.clone(), text).debug_selector(move || format!("tab-name-{at}")),
-                    )
+                    .child(named(name.clone(), text).part(move || format!("tab-name-{at}")))
                     // As far from the edge at the end as from the top and the bottom.
                     .child(
                         div()
@@ -594,6 +583,13 @@ impl Ends {
     }
 }
 
+impl Part for base::Tab {
+    #[track_caller]
+    fn part(self, name: impl FnOnce() -> String) -> Self {
+        named_part(self, name, Location::caller())
+    }
+}
+
 /// How the menus of the tabs open.
 struct Menus {
     actions: Actions,
@@ -650,7 +646,7 @@ fn sign_of(id: SharedString, sign: Sign, cx: &App) -> impl IntoElement + use<> {
     let found_by = id.clone();
     div()
         .id(ElementId::from(id))
-        .debug_selector(move || found_by.to_string())
+        .part(move || found_by.to_string())
         .flex()
         .flex_none()
         .items_center()
@@ -673,19 +669,6 @@ fn named(name: SharedString, size: f32) -> Div {
         .child(running(name))
 }
 
-/// An entry of a menu of the tabs, with the text every menu of the product has.
-fn entry(label: SharedString) -> PopupMenuItem {
-    let read = label.clone();
-    PopupMenuItem::element(move |_, cx| {
-        div()
-            .min_w_0()
-            .max_w(px(LONGEST_ENTRY))
-            .text_size(px(theme::text_small(cx)))
-            .child(running(label.clone()))
-    })
-    .accessibility_label(read)
-}
-
 /// The button after the last tab.
 fn adds(adds: Adds, place: TabsPlace, area: Bounds<Pixels>) -> impl IntoElement {
     let Adds { name, ways } = adds;
@@ -696,7 +679,7 @@ fn adds(adds: Adds, place: TabsPlace, area: Bounds<Pixels>) -> impl IntoElement 
         .icon(IconName::Plus)
         .accessibility_label(name.clone());
     ways_menu(
-        Tipped::new("tab-add-tip", button, tip(name, None)),
+        Tipped::new("tab-add-button", button, tip(name, None)),
         ways,
         place,
         area,
@@ -724,7 +707,7 @@ fn adds_line(adds: Adds, size: f32, place: TabsPlace, area: Bounds<Pixels>) -> i
                 .items_center()
                 .gap_2()
                 .child(Icon::new(IconName::Plus).small())
-                .child(named(name, size).debug_selector(|| "tab-add-name".into())),
+                .child(named(name, size).part(|| "tab-add-name".into())),
         );
     ways_menu(button, ways, place, area)
 }
@@ -732,7 +715,7 @@ fn adds_line(adds: Adds, size: f32, place: TabsPlace, area: Bounds<Pixels>) -> i
 /// The menu with the ways to add a tab, opened by `button` away from the edge the tabs stand at.
 fn ways_menu(
     button: impl Selectable + RenderOnce + IntoElement + 'static,
-    ways: Vec<Adding>,
+    ways: Vec<Offer>,
     place: TabsPlace,
     area: Bounds<Pixels>,
 ) -> impl IntoElement {
@@ -741,14 +724,9 @@ fn ways_menu(
         TabsPlace::Bottom => Anchor::BottomLeft,
         TabsPlace::Right => Anchor::TopRight,
     };
+    let ways = [ways];
     dropdown::within("tab-add-menu", button, anchor, area, move |menu, _, _| {
-        ways.iter().fold(menu, |menu, way| {
-            menu.item(
-                entry(way.label.clone())
-                    .icon(way.icon.clone())
-                    .action(way.asks.boxed_clone()),
-            )
-        })
+        offered(menu, &ways)
     })
 }
 
@@ -767,7 +745,7 @@ fn all(
         .small()
         .icon(IconName::ChevronDown)
         .accessibility_label(label);
-    let button = Tipped::new("tab-list-tip", button, tip(label, None));
+    let button = Tipped::new("tab-list-button", button, tip(label, None));
     dropdown::within("tab-list-menu", button, anchor, area, move |menu, _, _| {
         names
             .iter()
@@ -796,8 +774,9 @@ fn dots(
         at.map_or("pinned".to_owned(), |at| at.to_string()),
         at.unwrap_or(usize::MAX),
     );
+    let part = format!("tab-menu-{found_by}");
     let button = Button::new(("tab-menu", id))
-        .debug_selector(move || format!("tab-menu-{found_by}"))
+        .debug_selector(move || part)
         .ghost()
         .xsmall()
         // A circle, whatever the roundings of the product.
@@ -807,7 +786,7 @@ fn dots(
         .tab_stop(tab_stop);
     let actions = Rc::clone(&menus.actions);
     let dots = Tipped::new(
-        ("tab-menu-tip", id),
+        format!("tab-menu-button-{found_by}"),
         Dots { button, group },
         tip(name, None),
     );

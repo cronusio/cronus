@@ -14,12 +14,15 @@ use gpui::{
 use crate::appearance;
 use crate::ask_folder::ask;
 use crate::commands::{self, Run, WORKSPACE_BACK, WORKSPACE_FORWARD};
+#[cfg(feature = "devtools")]
+use crate::comments::Comments;
 use crate::fonts;
 use crate::interface::{self, TabsPlace};
 use crate::kit;
 use crate::language::Text;
 use crate::main_menu::MainMenu;
 use crate::palette::{CommandPalette, Scope};
+use crate::part::Part as _;
 use crate::project_dialog::{Answer, ProjectDialog};
 use crate::project_settings_index::GoToProjectSection;
 use crate::projects_folder;
@@ -64,6 +67,8 @@ pub(crate) struct Shell {
     palette: Option<(Entity<CommandPalette>, Subscription)>,
     /// The dialog that creates a project while it is open.
     dialog: Option<(Entity<ProjectDialog>, Subscription)>,
+    #[cfg(feature = "devtools")]
+    comments: Entity<Comments>,
 }
 
 impl Shell {
@@ -88,15 +93,20 @@ impl Shell {
             settings_button: cx.focus_handle().tab_index(0).tab_stop(true),
             steps: [cx.focus_handle(), cx.focus_handle()],
             menu: cx.new(MainMenu::new),
-            workspace: cx.new(|cx| WorkspaceView::new(tabs.clone(), cx)),
+            workspace: cx.new(|cx| WorkspaceView::new(tabs.clone(), window, cx)),
             tabs,
             settings: None,
             palette: None,
             dialog: None,
+            #[cfg(feature = "devtools")]
+            comments: {
+                let comments = cx.new(Comments::new);
+                cx.observe(&comments, |_, _, cx| cx.notify()).detach();
+                comments
+            },
         }
     }
 
-    /// Opens the palette of the commands.
     /// What the shown workspace is doing.
     #[cfg(test)]
     pub(crate) fn run_state(&self, cx: &App) -> crate::workspaces::RunState {
@@ -104,6 +114,7 @@ impl Shell {
         workspaces.run_state(workspaces.shown())
     }
 
+    /// Opens the palette of the commands.
     pub(crate) fn open_palette(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.show_palette(Scope::Commands, window, cx);
     }
@@ -272,6 +283,21 @@ impl Shell {
         }
     }
 
+    /// Begins to comment on the parts of the window, or ends it.
+    #[cfg(feature = "devtools")]
+    pub(crate) fn comment(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.comments
+            .update(cx, |comments, cx| comments.toggle(window, cx));
+    }
+
+    /// Looks for a newer release and shows the answer in the panel over the status bar.
+    pub(crate) fn check_for_updates(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // The keys and the menu of the foot reach here with a menu still open.
+        self.close_lists(window, cx);
+        self.version_panel
+            .update(cx, |panel, cx| panel.open_and_look(window, cx));
+    }
+
     pub(crate) fn open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         // The keys reach here with the menu still open.
         self.menu.update(cx, |menu, cx| menu.dismiss(cx));
@@ -382,7 +408,7 @@ impl Render for Shell {
         // The strips stand around whatever the content area holds. Whatever is laid over the window
         // belongs in here, so that the strips stay in sight.
         let mut content = div()
-            .debug_selector(|| "content".into())
+            .part(|| "content".into())
             .flex()
             .flex_col()
             .flex_1()
@@ -410,7 +436,15 @@ impl Render for Shell {
         if let Some((dialog, _)) = &self.dialog {
             content = content.child(dialog.clone());
         }
-        window
+        // The tools of a development build stand before the gear.
+        #[cfg(not(feature = "devtools"))]
+        let tools = Vec::new();
+        #[cfg(feature = "devtools")]
+        let tools = vec![self.comments.read(cx).button(cx)];
+        // Before all others, so that it hears of a press before they do.
+        #[cfg(feature = "devtools")]
+        let window = window.children(Comments::listener(&self.comments, cx));
+        let window = window
             .child(TitleStrip::new(
                 self.menu.clone(),
                 [Way::Back, Way::Forward]
@@ -422,6 +456,7 @@ impl Render for Shell {
                         leads: self.can_go(way, cx),
                     })
                     .collect(),
+                tools,
                 self.settings_button.clone(),
                 self.settings.is_some(),
             ))
@@ -429,7 +464,10 @@ impl Render for Shell {
             .child(StatusBar::new(
                 self.version.clone(),
                 self.version_panel.clone(),
-            ))
+            ));
+        #[cfg(feature = "devtools")]
+        let window = window.child(self.comments.clone());
+        window
     }
 }
 
@@ -453,7 +491,7 @@ fn main_view(
 /// A line across the window. Tests find it by `name`.
 fn separator(name: &'static str, cx: &App) -> impl IntoElement + use<> {
     div()
-        .debug_selector(move || name.into())
+        .part(move || name.into())
         .flex_none()
         .h(px(theme::LINE_THICKNESS))
         .bg(theme::palette(cx).line)
@@ -496,6 +534,8 @@ pub(crate) fn open_main_window(cx: &mut App) -> Task<gpui::Result<WindowHandle<S
     tab_strip::keep_projects_in(cx, kept_projects::default_path());
     interface::start(cx, interface::default_path());
     updates::start(cx, Arc::new(updates::GitHub));
+    #[cfg(feature = "devtools")]
+    crate::comments::start(cx, cronus_comments::Queue::of_device());
     window_place::start(cx, window_place::default_path());
     let opening = cx.open_window(window_options(cx), |window, cx| {
         window_place::watch(window, cx);

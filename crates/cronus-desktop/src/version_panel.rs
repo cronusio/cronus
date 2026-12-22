@@ -9,6 +9,7 @@ use gpui::{
 
 use crate::kit;
 use crate::language::{Text, shown, text};
+use crate::part::Part as _;
 use crate::theme;
 use crate::updates::{self, Outcome};
 
@@ -47,6 +48,12 @@ impl VersionPanel {
         self.open = true;
         window.focus(&self.check, cx);
         cx.notify();
+    }
+
+    /// Opens the panel and looks for a newer release.
+    pub(crate) fn open_and_look(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.open(window, cx);
+        self.look(cx);
     }
 
     /// Leaves the panel if it is open.
@@ -124,7 +131,7 @@ impl VersionPanel {
 
         let button = div()
             .id("check-for-updates")
-            .debug_selector(|| "check-for-updates".into())
+            .part(|| "check-for-updates".into())
             .track_focus(&self.check)
             .role(Role::Button)
             .aria_label(name)
@@ -158,7 +165,7 @@ impl VersionPanel {
         Some(
             div()
                 .id("release-notes")
-                .debug_selector(|| "release-notes".into())
+                .part(|| "release-notes".into())
                 .track_focus(&self.notes)
                 .role(Role::Link)
                 .aria_label(name)
@@ -177,7 +184,7 @@ impl VersionPanel {
 
         div()
             .id("version-panel")
-            .debug_selector(|| "version-panel".into())
+            .part(|| "version-panel".into())
             .role(Role::Dialog)
             .aria_label(text(cx, Text::VersionDetails))
             .occlude()
@@ -207,7 +214,7 @@ impl VersionPanel {
                 let named = status.clone();
                 div()
                     .id("check-status")
-                    .debug_selector(move || format!("status:{named}"))
+                    .part(move || format!("status:{named}"))
                     .role(Role::Status)
                     .aria_label(status.clone())
                     .py(px(theme::PANEL_PADDING))
@@ -252,7 +259,7 @@ impl Render for VersionPanel {
             .child(
                 div()
                     .id("version-item")
-                    .debug_selector(|| "version-item".into())
+                    .part(|| "version-item".into())
                     .track_focus(&self.item)
                     .role(Role::Button)
                     .aria_label(format!(
@@ -277,7 +284,7 @@ impl Render for VersionPanel {
                     .on_click(cx.listener(|panel, _, window, cx| panel.open(window, cx)))
                     .child(
                         div()
-                            .debug_selector(|| "status-text".into())
+                            .part(|| "status-text".into())
                             .min_w_0()
                             .whitespace_nowrap()
                             .child(kit::running(self.version.clone())),

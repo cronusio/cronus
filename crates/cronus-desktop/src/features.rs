@@ -1,5 +1,5 @@
-//! What the side panel of a workspace leads to. Nothing stands behind these yet: they show how the
-//! panel looks and is used.
+//! What the side panel of a workspace leads to. Only the chat has a page so far, and nobody answers
+//! in it yet; the others show how the panel looks and is used.
 
 use gpui::{App, Global};
 

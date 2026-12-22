@@ -9,6 +9,7 @@ mod field;
 mod finder;
 mod keycaps;
 mod menu;
+mod offer;
 mod picture;
 mod popup;
 mod reset;
@@ -16,23 +17,30 @@ mod running;
 mod select;
 mod tabs;
 mod tip;
+mod words;
 
+#[cfg(feature = "devtools")]
+pub(crate) use dialog::keep_keyboard;
 pub(crate) use dialog::{Asked, dialog};
 pub(crate) use drag::{DROP_LINE, DragGhost, line_along};
 pub(crate) use field::Field;
 pub(crate) use finder::{Finder, FinderRow, FinderTexts};
 pub(crate) use keycaps::Keycaps;
 pub(crate) use menu::{Group, Menu, Row};
+pub(crate) use offer::{Offer, menu_button};
 pub(crate) use picture::{given_picture, home_picture, project_picture, project_picture_rounded};
 pub(crate) use reset::reset_sign;
 pub(crate) use running::running;
 pub(crate) use select::{Choice, Select};
 pub(crate) use tabs::{
-    Adding, Adds, AskedMenu, Pinned, Pressed, Sign, TabAction, Tabs, WIDEST as TABS_COLUMN,
-    is_menu_open,
+    Adds, AskedMenu, Pinned, Pressed, Sign, TabAction, Tabs, WIDEST as TABS_COLUMN, is_menu_open,
 };
 pub(crate) use tip::{Tipped, tip};
+pub(crate) use words::Words;
 
+/// The pictures of the library, by their names. One that the library does not bring by itself is
+/// named among [`OwnIcons`].
+pub(crate) use gpui_kit::assets::IconName;
 /// Escape, as the fields and lists of the library hear it.
 pub(crate) use gpui_kit::base::actions::Cancel;
 
@@ -62,7 +70,7 @@ pub(crate) fn init(cx: &mut App) {
     interface::observe(cx, dress);
 }
 
-icon_assets!(OwnIcons, [RotateCcw]);
+icon_assets!(OwnIcons, [Bug, RotateCcw]);
 
 /// The pictures the controls of the library are drawn with, and those of its catalog that only we
 /// use.
@@ -181,16 +189,34 @@ pub(crate) fn scrollbar(name: &'static str, handle: &ScrollHandle, cx: &App) -> 
 #[cfg(test)]
 mod tests {
     use gpui::{AssetSource as _, Hsla, TestAppContext, WindowAppearance, px};
-    use gpui_kit::assets::IconName;
     use gpui_kit::base::LayoutDirection;
     use gpui_kit::component::{Theme, ThemeMode};
 
+    use super::IconName;
     use crate::appearance::{self, ColorScheme};
     use crate::theme;
 
     #[test]
     fn the_pictures_of_the_library_and_ours_are_in_the_program() {
-        for icon in [IconName::RotateCcw, IconName::Folder, IconName::Search] {
+        for icon in [
+            IconName::BookOpen,
+            IconName::Bug,
+            IconName::Check,
+            IconName::ChevronDown,
+            IconName::ChevronRight,
+            IconName::EllipsisVertical,
+            IconName::FileText,
+            IconName::Folder,
+            IconName::FolderOpen,
+            IconName::Pause,
+            IconName::Play,
+            IconName::Plus,
+            IconName::RefreshCw,
+            IconName::RotateCcw,
+            IconName::Search,
+            IconName::Square,
+            IconName::SquareTerminal,
+        ] {
             let path = icon.path();
             let picture = super::icons().load(&path).unwrap();
             assert!(

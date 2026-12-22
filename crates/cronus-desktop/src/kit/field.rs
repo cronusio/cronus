@@ -11,6 +11,7 @@ use gpui::{
 };
 use gpui_kit::component::input::{Escape, Input, InputEvent, InputState};
 
+use crate::part::Part as _;
 use crate::theme;
 
 pub(crate) struct Field {
@@ -87,6 +88,7 @@ impl Field {
 
     /// The field, as wide as its place. Tests find it by `id`, assistive technology reads `name`,
     /// and the Tab key comes to it by `stop`.
+    #[track_caller]
     pub(crate) fn element(
         &self,
         id: &'static str,
@@ -107,7 +109,7 @@ impl Field {
         let input = Styled::h(input, px(theme::MENU_ENTRY_HEIGHT));
         div()
             .id(id)
-            .debug_selector(move || id.into())
+            .part(move || id.into())
             // The input has no place of its own in the order of the Tab key, so its box gives it one.
             .tab_group()
             .tab_index(stop)

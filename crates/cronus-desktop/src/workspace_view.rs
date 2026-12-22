@@ -2,17 +2,19 @@
 //! which opens with what the workspace is, and beside it the place of the feature that is open.
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Div, Entity, FocusHandle, FontWeight,
+    AnyElement, App, AppContext as _, ClickEvent, Context, Div, Entity, FocusHandle, FontWeight,
     InteractiveElement as _, IntoElement, ParentElement as _, Render, Role, SharedString,
     StatefulInteractiveElement as _, Styled as _, Window, div, point, prelude::FluentBuilder as _,
     px, relative,
 };
 
+use crate::chat::Chat;
 use crate::commands::PROJECT_SEARCH;
 use crate::features::{self, Feature};
 use crate::interface::{self, Side, TabsPlace};
 use crate::kit::{self, DragGhost};
 use crate::language::{Text, fitting, shown, text};
+use crate::part::Part as _;
 use crate::project_settings::ProjectSettings;
 use crate::scroll::Scrolling;
 use crate::settings::order_features;
@@ -37,15 +39,17 @@ pub(crate) struct WorkspaceView {
     list: Scrolling,
     /// The settings of the project, which take the place of the feature while they are open.
     settings: Entity<ProjectSettings>,
+    chat: Entity<Chat>,
     /// The stops of the keyboard for the buttons in the foot.
     foot: Vec<FocusHandle>,
 }
 
 impl WorkspaceView {
-    pub(crate) fn new(tabs: Entity<TabStrip>, cx: &mut Context<Self>) -> Self {
+    pub(crate) fn new(tabs: Entity<TabStrip>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         cx.observe(&tabs, |_, _, cx| cx.notify()).detach();
         Self {
             settings: cx.new(|cx| ProjectSettings::new(tabs.clone(), cx)),
+            chat: cx.new(|cx| Chat::new(tabs.clone(), window, cx)),
             tabs,
             side: SidePanel::project("project-panel"),
             search: cx.focus_handle().tab_index(1).tab_stop(true),
@@ -75,7 +79,7 @@ impl WorkspaceView {
         let is_open = feature == self.open;
 
         let entry = side_panel::entry(feature.found_by(), cx)
-            .debug_selector(move || feature.found_by().into())
+            .part(move || feature.found_by().into())
             .track_focus(focus)
             .role(Role::Tab)
             .aria_label(name)
@@ -85,8 +89,12 @@ impl WorkspaceView {
             } else {
                 palette.text_secondary
             })
-            .on_click(cx.listener(move |view, _, _, cx| {
+            .on_click(cx.listener(move |view, event: &ClickEvent, window, cx| {
                 view.open = feature;
+                // The keyboard stays with who goes through the entries by it.
+                if feature == Feature::Chat && !event.is_keyboard() {
+                    window.focus(&view.chat.read(cx).focus(cx), cx);
+                }
                 cx.notify();
             }))
             .child(side_panel::glyph(feature.glyph(), cx))
@@ -115,7 +123,7 @@ impl WorkspaceView {
         }
     }
 
-    /// The place of the open feature, which has nothing to show yet.
+    /// The place of the open feature. Only the chat has anything to show yet.
     fn content(&self, window: &Window, cx: &Context<Self>) -> impl IntoElement + use<> {
         let side = if window.viewport_size().width < px(theme::NARROW_WINDOW) {
             theme::PAGE_PADDING_NARROW
@@ -126,7 +134,6 @@ impl WorkspaceView {
         let open = self.open;
 
         div()
-            .debug_selector(|| "project-content".into())
             .flex()
             .flex_col()
             .flex_1()
@@ -137,7 +144,7 @@ impl WorkspaceView {
             .child(
                 div()
                     .id("feature-heading")
-                    .debug_selector(move || format!("heading-{}", open.found_by()))
+                    .part(move || format!("heading-{}", open.found_by()))
                     .role(Role::Heading)
                     .aria_label(heading)
                     .text_size(px(theme::text_heading(cx)))
@@ -165,7 +172,7 @@ impl WorkspaceView {
 
         div()
             .id("project-identity")
-            .debug_selector(|| "project-identity".into())
+            .part(|| "project-identity".into())
             .role(Role::Heading)
             .aria_label(name.clone())
             .flex()
@@ -277,7 +284,7 @@ impl Render for WorkspaceView {
                             }
                         },
                     )
-                    .debug_selector(|| "project-picture".into())
+                    .part(|| "project-picture".into())
                     .into_any_element(),
                     None => {
                         kit::project_picture(&name, theme::PROJECT_PICTURE, cx).into_any_element()
@@ -328,15 +335,24 @@ impl Render for WorkspaceView {
                     .area("project-panel-bar", features, theme::RESIZE_GRIP, cx),
             )
             .child(workspace_footer::foot(
-                shown, run_state, &self.tabs, &self.foot, cx,
+                shown, run_state, &self.tabs, &self.foot, window, cx,
             ));
         let content = if workspaces.settings_open(shown) {
             self.settings.clone().into_any_element()
         } else {
-            self.content(window, cx).into_any_element()
+            div()
+                .part(|| "project-content".into())
+                .flex()
+                .flex_1()
+                .min_w_0()
+                .child(match self.open {
+                    Feature::Chat => self.chat.clone().into_any_element(),
+                    _ => self.content(window, cx).into_any_element(),
+                })
+                .into_any_element()
         };
         div()
-            .debug_selector(|| "workspace".into())
+            .part(|| "workspace".into())
             .size_full()
             .text_color(theme::palette(cx).text_primary)
             .child(self.side.beside(room, panel, content, cx))

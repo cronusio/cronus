@@ -2,11 +2,11 @@
 
 use cronus_commands::Title;
 use gpui::{
-    App, BorrowAppContext as _, Global, InteractiveElement as _, ParentElement as _, SharedString,
-    Styled as _, div,
+    App, BorrowAppContext as _, Global, ParentElement as _, SharedString, Styled as _, div,
 };
 
 use crate::kit;
+use crate::part::Part as _;
 
 /// A language the interface speaks.
 pub(crate) use cronus_commands::Shown as Language;
@@ -64,21 +64,21 @@ pub(crate) fn title<'a>(cx: &App, title: Title<'a>) -> &'a str {
 }
 
 /// A text as it is drawn. In a debug build a test can find it by what it says.
+#[track_caller]
 pub(crate) fn shown(text: impl Into<SharedString>) -> gpui::Div {
     let text = text.into();
     let found_by = text.clone();
-    div()
-        .debug_selector(move || format!("text:{found_by}"))
-        .child(text)
+    div().part(move || format!("text:{found_by}")).child(text)
 }
 
 /// As [`shown`], for a name that may not fit its place: it is cut there, and runs along while the
 /// pointer is on it.
+#[track_caller]
 pub(crate) fn fitting(text: impl Into<SharedString>) -> gpui::Div {
     let text = text.into();
     let found_by = text.clone();
     div()
-        .debug_selector(move || format!("text:{found_by}"))
+        .part(move || format!("text:{found_by}"))
         .min_w_0()
         .whitespace_nowrap()
         .child(kit::running(text))
@@ -176,6 +176,13 @@ texts! {
     PictureNotKeptDetail => "Cronus could not write its copy of the picture. Nothing was changed.", "Cronus не смог записать свою копию картинки. Ничего не изменилось.";
     Understood => "OK", "OK";
 
+    // The chat.
+    ChatBegin => "Start a conversation", "Начните разговор";
+    ChatField => "Message", "Сообщение";
+    ChatHint => "Write a message", "Напишите сообщение";
+    Send => "Send", "Отправить";
+    ChatAlone => "No assistant is connected yet: messages stay in this window until it is closed.", "ИИ пока не подключён: сообщения остаются в этом окне, пока оно открыто.";
+
     // The groups of the main menu.
     File => "File", "Файл";
     Edit => "Edit", "Правка";
@@ -197,10 +204,8 @@ texts! {
     ToggleLeftSidebar => "Toggle Left Sidebar", "Левая боковая панель";
     ToggleRightSidebar => "Toggle Right Sidebar", "Правая боковая панель";
     ShowStatusBar => "Show Status Bar", "Строка состояния";
-    ReportProblem => "Report a Problem...", "Сообщить о проблеме...";
     GettingStarted => "Getting Started", "С чего начать";
     About => "About Cronus", "О программе Cronus";
-    CheckForUpdates => "Check for Updates...", "Проверить обновления...";
 
     // The command palette.
     CommandPalette => "Command palette", "Палитра команд";

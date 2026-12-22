@@ -1,3 +1,5 @@
 [alias]
 # The application with the developer tools: Ctrl+Alt+I in its window.
 dev = "run -p cronus-desktop --features devtools"
+# The comments left on the parts of that window with Ctrl+Alt+C, for whoever carries them out.
+comments = "run --quiet --package cronus-comments --"

@@ -16,6 +16,7 @@ use crate::icons::icon;
 use crate::interface::{self, Side};
 use crate::kit::Keycaps;
 use crate::language::{Text, shown, text};
+use crate::part::Part as _;
 use crate::settings::keep_panel_width;
 use crate::theme;
 
@@ -90,7 +91,6 @@ impl SidePanel {
         let width = self.width_here(room, cx);
 
         let panel = panel
-            .debug_selector(move || name.into())
             .flex()
             .flex_col()
             .size_full()
@@ -102,6 +102,7 @@ impl SidePanel {
             Side::Right => panel.border_l(px(theme::LINE_THICKNESS)),
         };
         let panel = div()
+            .part(move || name.into())
             .relative()
             .flex_none()
             .w(px(width))
@@ -169,6 +170,7 @@ pub(crate) fn glyph(symbol: &'static str, cx: &App) -> Div {
 /// The keys of the command `command` show on caps at its end while the pointer is over it. Tests
 /// find it, and the group the caps wait for, by `id`. It says `label`, which is short where the
 /// keys leave little room; assistive technology reads `described`.
+#[track_caller]
 pub(crate) fn search_button(
     id: &'static str,
     label: Text,
@@ -184,7 +186,7 @@ pub(crate) fn search_button(
     let keys = Keycaps::of(&Run::new(command), window).map(|keys| keys.when_over(id));
 
     entry(id, cx)
-        .debug_selector(move || id.into())
+        .part(move || id.into())
         .group(id)
         .track_focus(focus)
         .role(Role::Button)
@@ -238,7 +240,7 @@ fn edge(
     let hover = theme::palette(cx).hover;
     let edge = div()
         .id((name, 0_usize))
-        .debug_selector(move || format!("{name}-edge"))
+        .part(move || format!("{name}-edge"))
         .absolute()
         .top_0()
         .h_full()

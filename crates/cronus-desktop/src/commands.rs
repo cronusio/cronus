@@ -4,7 +4,8 @@
 use cronus_commands::{Change, Reach, Takes, Title};
 use cronus_commands::{Command, Declaration, Registry};
 pub(crate) use cronus_core::{
-    APP_EXIT, PALETTE_OPEN, PROJECT_ADD, PROJECT_CREATE, PROJECT_SEARCH, PROJECT_SEARCH_SETTINGS,
+    APP_EXIT, HELP_CHECK_UPDATES, HELP_DOCUMENTATION, HELP_REPORT_PROBLEM, HELP_WHATS_NEW,
+    PALETTE_OPEN, PROJECT_ADD, PROJECT_CREATE, PROJECT_SEARCH, PROJECT_SEARCH_SETTINGS,
     SETTINGS_OPEN, SETTINGS_SEARCH, WINDOW_TOGGLE_FULL_SCREEN, WORKSPACE_BACK, WORKSPACE_FORWARD,
 };
 use cronus_core::{
@@ -78,6 +79,27 @@ const DEVTOOLS_TOGGLE_INSPECTOR: Declaration = Declaration {
     keys: Some("ctrl-alt-i"),
 };
 
+#[cfg(feature = "devtools")]
+pub(crate) const DEVTOOLS_COMMENT: Declaration = Declaration {
+    name: "devtools.comment",
+    title: Title {
+        english: "Comment on the Interface",
+        russian: "Комментировать интерфейс",
+    },
+    words: &["devtools", "feedback", "замечание", "правка"],
+    takes: Takes::Nothing,
+    change: Change::View,
+    reach: Reach::Device,
+    keys: Some("ctrl-alt-c"),
+};
+
+/// The pages of the project that the commands of help open in the browser of the person.
+mod pages {
+    pub(super) const DOCUMENTATION: &str = "https://cronusio.github.io/cronus/";
+    pub(super) const CHANGES: &str = "https://github.com/cronusio/cronus/blob/master/CHANGELOG.md";
+    pub(super) const PROBLEMS: &str = "https://github.com/cronusio/cronus/issues/new/choose";
+}
+
 /// The commands Cronus brings, each with what it does.
 fn own() -> Vec<(Declaration<'static>, Handler)> {
     use Handler::{Act, Choose};
@@ -124,12 +146,24 @@ fn own() -> Vec<(Declaration<'static>, Handler)> {
                 },
             },
         ),
+        (
+            HELP_DOCUMENTATION,
+            Act(|_, _, cx| cx.open_url(pages::DOCUMENTATION)),
+        ),
+        (HELP_WHATS_NEW, Act(|_, _, cx| cx.open_url(pages::CHANGES))),
+        (
+            HELP_REPORT_PROBLEM,
+            Act(|_, _, cx| cx.open_url(pages::PROBLEMS)),
+        ),
+        (HELP_CHECK_UPDATES, Act(Shell::check_for_updates)),
         (APP_EXIT, Act(|_, _, cx| cx.quit())),
         (PALETTE_OPEN, Act(Shell::open_palette)),
         (
             WINDOW_TOGGLE_FULL_SCREEN,
             Act(|_, window, _| window.toggle_fullscreen()),
         ),
+        #[cfg(feature = "devtools")]
+        (DEVTOOLS_COMMENT, Act(Shell::comment)),
         #[cfg(feature = "devtools")]
         (
             DEVTOOLS_TOGGLE_INSPECTOR,
@@ -193,6 +227,11 @@ fn opens(name: &SharedString, cx: &App) -> Option<Scope> {
 /// Does what the command asked for does. An open palette goes first, so that the command finds the
 /// window as it was; asking for the palette that is open once more does no more than that.
 pub(crate) fn run(shell: &mut Shell, asked: &Run, window: &mut Window, cx: &mut Context<Shell>) {
+    // The window is commented as it is, with whatever is open in it.
+    #[cfg(feature = "devtools")]
+    if asked.name == DEVTOOLS_COMMENT.name {
+        return shell.comment(window, cx);
+    }
     let closed = shell.close_palette(window, cx);
     if asked.value.is_none() && closed.is_some() && closed == opens(&asked.name, cx) {
         return;
