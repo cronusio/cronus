@@ -1,10 +1,8 @@
 //! The picture of a project: the first letters of its name in a colour that goes with them. It is
 //! the avatar of the library, which also takes a picture from a file.
 
-use std::path::PathBuf;
-
 use gpui::{
-    AnyElement, App, Div, IntoElement, ObjectFit, ParentElement as _, Styled as _,
+    AnyElement, App, Div, ImageSource, IntoElement, ObjectFit, ParentElement as _, Styled as _,
     StyledImage as _, div, img, px,
 };
 use gpui_kit::component::Sizable as _;
@@ -30,11 +28,11 @@ pub(crate) fn project_picture_rounded(
         .rounded(px(radius))
 }
 
-/// A picture a person gave a project, kept in `file`: `size` wide and high, rounded by `radius`,
+/// The picture a project has, read from `source`: `size` wide and high, rounded by `radius`,
 /// whole and with its proportions, as wide or as high as it can be. `missing` stands in its place
-/// when the file cannot be read.
+/// when it cannot be read.
 pub(crate) fn given_picture(
-    file: PathBuf,
+    source: ImageSource,
     size: f32,
     radius: f32,
     missing: impl Fn() -> AnyElement + 'static,
@@ -45,7 +43,7 @@ pub(crate) fn given_picture(
         .rounded(px(radius))
         .overflow_hidden()
         .child(
-            img(file)
+            img(source)
                 .size_full()
                 .object_fit(ObjectFit::Contain)
                 .with_fallback(missing),

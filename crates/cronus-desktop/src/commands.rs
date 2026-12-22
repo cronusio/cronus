@@ -90,6 +90,30 @@ pub(crate) const PROJECT_ADD: Declaration = Declaration {
     keys: Some("ctrl-o"),
 };
 
+pub(crate) const WORKSPACE_BACK: Declaration = Declaration {
+    name: "workspace.back",
+    title: Title {
+        english: "Back",
+        russian: "Назад",
+    },
+    words: &["previous", "history", "tab", "предыдущая", "вкладка", "таб"],
+    change: Change::View,
+    reach: Reach::Device,
+    keys: Some("alt-left"),
+};
+
+pub(crate) const WORKSPACE_FORWARD: Declaration = Declaration {
+    name: "workspace.forward",
+    title: Title {
+        english: "Forward",
+        russian: "Вперёд",
+    },
+    words: &["next", "history", "tab", "следующая", "вкладка", "таб"],
+    change: Change::View,
+    reach: Reach::Device,
+    keys: Some("alt-right"),
+};
+
 pub(crate) const APP_EXIT: Declaration = Declaration {
     name: "app.exit",
     title: Title {
@@ -153,6 +177,8 @@ fn own() -> Vec<(Declaration<'static>, Handler)> {
         (PROJECT_SEARCH, Shell::search_project),
         (PROJECT_SEARCH_SETTINGS, Shell::search_project_settings),
         (PROJECT_ADD, Shell::add_project),
+        (WORKSPACE_BACK, Shell::go_back),
+        (WORKSPACE_FORWARD, Shell::go_forward),
         (APP_EXIT, |_, _, cx| cx.quit()),
         (PALETTE_OPEN, Shell::open_palette),
         (WINDOW_TOGGLE_FULL_SCREEN, |_, window, _| {
@@ -240,6 +266,8 @@ mod tests {
             ("settings.search", Change::View, "Ctrl+F"),
             ("project.search", Change::View, "Ctrl+Shift+J"),
             ("project.add", Change::Kept, "Ctrl+O"),
+            ("workspace.back", Change::View, "Alt+Left"),
+            ("workspace.forward", Change::View, "Alt+Right"),
             ("app.exit", Change::Final, "Ctrl+Q"),
             ("palette.open", Change::View, "Ctrl+Shift+P"),
             ("window.toggle-full-screen", Change::View, "F11"),

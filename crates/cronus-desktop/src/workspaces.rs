@@ -13,6 +13,16 @@ pub(crate) enum Workspace {
     Project(usize),
 }
 
+/// Which way through the visited workspaces.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Way {
+    Back,
+    Forward,
+}
+
+/// How many visits are remembered each way.
+const MOST_VISITS: usize = 100;
+
 /// What a workspace is doing. Nothing runs yet, so it only says what the person last asked for.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum RunState {
@@ -63,6 +73,11 @@ pub(crate) struct Workspaces {
     /// The name a person gave a project for its tab, by its folder. A project that is closed keeps
     /// its name, for when it is opened again.
     titles: Vec<(PathBuf, String)>,
+    /// The workspaces visited before the shown one and those gone back from, the nearest last. A
+    /// project is known by its folder, for its place changes when tabs are moved and closed; the
+    /// home workspace has none.
+    back: Vec<Option<PathBuf>>,
+    forward: Vec<Option<PathBuf>>,
 }
 
 impl Workspaces {
@@ -79,15 +94,9 @@ impl Workspaces {
             ..Self::default()
         };
         for folder in folders {
-            workspaces.open(folder);
+            workspaces.add(folder);
         }
-        let at = shown.and_then(|shown| {
-            workspaces
-                .projects
-                .iter()
-                .position(|folder| folder == shown)
-        });
-        workspaces.shown = at.map_or(Workspace::Home, Workspace::Project);
+        workspaces.shown = workspaces.workspace_of(shown);
         workspaces
     }
 
@@ -167,22 +176,87 @@ impl Workspaces {
         {
             return;
         }
+        self.visit(workspace);
+    }
+
+    /// Shows a workspace and remembers the one that was shown. As in a browser, going somewhere
+    /// anew ends the way forward.
+    fn visit(&mut self, workspace: Workspace) {
+        if workspace == self.shown {
+            return;
+        }
+        self.back.push(self.shown_folder().map(PathBuf::from));
+        if self.back.len() > MOST_VISITS {
+            self.back.remove(0);
+        }
+        self.forward.clear();
         self.shown = workspace;
     }
 
-    /// Opens the project of a folder after the others and shows it. A folder that is open already
-    /// is only shown.
-    pub(crate) fn open(&mut self, folder: PathBuf) {
-        let at = self
-            .projects
+    /// Whether there is a visited workspace that way.
+    pub(crate) fn can_go(&self, way: Way) -> bool {
+        match way {
+            Way::Back => !self.back.is_empty(),
+            Way::Forward => !self.forward.is_empty(),
+        }
+    }
+
+    /// Shows the nearest visited workspace that way; without one nothing changes.
+    pub(crate) fn go(&mut self, way: Way) {
+        let from = self.shown_folder().map(PathBuf::from);
+        let (ahead, behind) = match way {
+            Way::Back => (&mut self.back, &mut self.forward),
+            Way::Forward => (&mut self.forward, &mut self.back),
+        };
+        let Some(to) = ahead.pop() else {
+            return;
+        };
+        behind.push(from);
+        self.shown = self.workspace_of(to.as_deref());
+    }
+
+    /// The workspace of a folder; without one, or when it is not open, the home workspace.
+    fn workspace_of(&self, folder: Option<&Path>) -> Workspace {
+        folder
+            .and_then(|folder| self.projects.iter().position(|open| open == folder))
+            .map_or(Workspace::Home, Workspace::Project)
+    }
+
+    /// Takes a closed project out of the visited ones. Two visits of one workspace that it stood
+    /// between become one, so that every step leads to another workspace.
+    fn forget_visits(&mut self, closed: &Path) {
+        let shown = self.shown_folder().map(PathBuf::from);
+        for visits in [&mut self.back, &mut self.forward] {
+            visits.retain(|visit| visit.as_deref() != Some(closed));
+            visits.dedup();
+            if visits.last() == Some(&shown) {
+                visits.pop();
+            }
+        }
+    }
+
+    /// Opens the projects of these folders after the others and shows the last of them. A folder
+    /// that is open already is only shown.
+    pub(crate) fn open(&mut self, folders: impl IntoIterator<Item = PathBuf>) {
+        let mut last = None;
+        for folder in folders {
+            last = Some(self.add(folder));
+        }
+        if let Some(at) = last {
+            self.visit(Workspace::Project(at));
+        }
+    }
+
+    /// Opens the project of a folder without showing it and gives its place.
+    fn add(&mut self, folder: PathBuf) -> usize {
+        self.projects
             .iter()
             .position(|open| *open == folder)
             .unwrap_or_else(|| {
                 self.projects.push(folder);
                 self.slots.push(Slot::default());
                 self.projects.len() - 1
-            });
-        self.shown = Workspace::Project(at);
+            })
     }
 
     /// Closes a project; its folder is left as it is. In place of a closed one that was shown comes
@@ -201,6 +275,7 @@ impl Workspaces {
                 None => Workspace::Home,
             };
         }
+        self.forget_visits(&closed);
     }
 
     /// Puts the project at `from` where `to` stands among the others, the ones between moving over
@@ -243,12 +318,12 @@ impl Workspaces {
     }
 
     /// Gives the project of `folder` a name for its tab; the folder and its name on the disk stay
-    /// as they are. Blank words, and the name the folder has, take the given name back. Says
-    /// whether anything changed.
+    /// as they are. Blank words, and the name the tab has without a given one, take the given
+    /// name back. Says whether anything changed.
     pub(crate) fn set_title(&mut self, folder: &Path, title: &str) -> bool {
         let title = title.trim();
         let before = self.title(folder).map(str::to_owned);
-        let after = (!title.is_empty() && title != folder_name(folder)).then(|| title.to_owned());
+        let after = (!title.is_empty() && title != self.own_name(folder)).then(|| title.to_owned());
         if before == after {
             return false;
         }
@@ -259,21 +334,23 @@ impl Workspaces {
         true
     }
 
-    /// What the project at `at` is called: the name a person gave it, else the name of its folder
-    /// and, when another open project has the same one, the folder it lies in.
+    /// What the project at `at` is called: the name a person gave it, else the one of its folder.
     pub(crate) fn name(&self, at: usize) -> String {
         let Some(folder) = self.projects.get(at) else {
             return String::new();
         };
-        if let Some(title) = self.title(folder) {
-            return title.to_owned();
-        }
+        self.title(folder)
+            .map_or_else(|| self.own_name(folder), str::to_owned)
+    }
+
+    /// What the project of `folder` is called when nobody named it: the name of the folder and,
+    /// when another open project has the same one, the folder it lies in.
+    fn own_name(&self, folder: &Path) -> String {
         let name = folder_name(folder);
         let is_repeated = self
             .projects
             .iter()
-            .enumerate()
-            .any(|(other, path)| other != at && folder_name(path) == name);
+            .any(|other| other != folder && folder_name(other) == name);
         match folder.parent() {
             Some(parent) if is_repeated => format!("{name} — {}", folder_name(parent)),
             _ => name,
@@ -294,12 +371,12 @@ fn folder_name(folder: &Path) -> String {
 mod tests {
     use std::path::{Path, PathBuf};
 
-    use super::{RunState, Workspace, Workspaces};
+    use super::{MOST_VISITS, RunState, Way, Workspace, Workspaces};
 
     fn open(folders: &[&str]) -> Workspaces {
         let mut workspaces = Workspaces::default();
         for folder in folders {
-            workspaces.open(PathBuf::from(folder));
+            workspaces.open([PathBuf::from(folder)]);
         }
         workspaces
     }
@@ -317,7 +394,7 @@ mod tests {
         let mut workspaces = open(&["c:/work/api", "c:/work/web"]);
         assert_eq!(workspaces.shown(), Workspace::Project(1));
 
-        workspaces.open(PathBuf::from("c:/work/api"));
+        workspaces.open([PathBuf::from("c:/work/api")]);
 
         assert_eq!(workspaces.projects().len(), 2);
         assert_eq!(workspaces.shown(), Workspace::Project(0));
@@ -386,7 +463,7 @@ mod tests {
         );
         assert_eq!(workspaces.run_state(Workspace::Home), RunState::Running);
         // A folder opened again starts stopped.
-        workspaces.open(PathBuf::from("c:/a"));
+        workspaces.open([PathBuf::from("c:/a")]);
         assert_eq!(
             workspaces.run_state(Workspace::Project(2)),
             RunState::Stopped
@@ -430,7 +507,7 @@ mod tests {
         workspaces.close(0);
         assert!(!workspaces.settings_open(Workspace::Project(0)));
         // A folder opened again starts with them shut.
-        workspaces.open(PathBuf::from("c:/a"));
+        workspaces.open([PathBuf::from("c:/a")]);
         assert!(!workspaces.settings_open(Workspace::Project(1)));
     }
 
@@ -487,7 +564,7 @@ mod tests {
         // Closed, the folder is no longer looked for; opened again it is not marked until it is
         // looked for again.
         workspaces.close(0);
-        workspaces.open(PathBuf::from("c:/b"));
+        workspaces.open([PathBuf::from("c:/b")]);
         assert!(!workspaces.is_missing(1));
 
         // What was said before is replaced.
@@ -631,6 +708,18 @@ mod tests {
     }
 
     #[test]
+    fn one_of_two_projects_of_one_name_can_be_called_by_that_name_alone() {
+        let mut workspaces = open(&["c:/shop/api", "c:/bank/api"]);
+        let folder = Path::new("c:/shop/api");
+
+        // What the tab says without a given name is no name of its own.
+        assert!(!workspaces.set_title(folder, "api — shop"));
+        assert!(workspaces.set_title(folder, "api"));
+
+        assert_eq!(order(&workspaces), ["api", "api — bank"]);
+    }
+
+    #[test]
     fn a_given_name_goes_with_its_project_and_waits_while_it_is_closed() {
         let mut workspaces = open(&["c:/a", "c:/b", "c:/c"]);
         workspaces.set_title(Path::new("c:/c"), "See");
@@ -640,7 +729,7 @@ mod tests {
 
         workspaces.close(0);
         assert_eq!(order(&workspaces), ["a", "b"]);
-        workspaces.open(PathBuf::from("c:/c"));
+        workspaces.open([PathBuf::from("c:/c")]);
         assert_eq!(workspaces.name(2), "See");
     }
 
@@ -653,5 +742,102 @@ mod tests {
         assert_eq!(workspaces.name(0), "Alpha");
         assert_eq!(workspaces.name(1), "b");
         assert_eq!(workspaces.titles(), kept);
+    }
+
+    /// The names of the projects shown on the way there, the home workspace as a dash, until the
+    /// way ends.
+    fn walk(workspaces: &mut Workspaces, way: Way) -> Vec<String> {
+        let mut seen = Vec::new();
+        while workspaces.can_go(way) {
+            workspaces.go(way);
+            seen.push(match workspaces.shown() {
+                Workspace::Home => "-".to_owned(),
+                Workspace::Project(at) => workspaces.name(at),
+            });
+        }
+        seen
+    }
+
+    #[test]
+    fn the_visited_workspaces_are_gone_through_back_and_forward() {
+        let mut workspaces = open(&["c:/a", "c:/b", "c:/c"]);
+        workspaces.show(Workspace::Project(0));
+
+        assert!(!workspaces.can_go(Way::Forward));
+        assert_eq!(walk(&mut workspaces, Way::Back), ["c", "b", "a", "-"]);
+        assert_eq!(walk(&mut workspaces, Way::Forward), ["a", "b", "c", "a"]);
+        // At the end of the way nothing changes.
+        workspaces.go(Way::Forward);
+        assert_eq!(workspaces.shown(), Workspace::Project(0));
+    }
+
+    #[test]
+    fn going_somewhere_anew_ends_the_way_forward_and_showing_the_shown_one_does_not() {
+        let mut workspaces = open(&["c:/a", "c:/b", "c:/c"]);
+        workspaces.go(Way::Back);
+        assert_eq!(workspaces.shown(), Workspace::Project(1));
+
+        workspaces.show(Workspace::Project(1));
+        workspaces.show(Workspace::Project(9));
+        assert!(workspaces.can_go(Way::Forward));
+
+        workspaces.show(Workspace::Home);
+        assert!(!workspaces.can_go(Way::Forward));
+        assert_eq!(walk(&mut workspaces, Way::Back), ["b", "a", "-"]);
+    }
+
+    #[test]
+    fn a_closed_project_is_left_out_of_the_way_and_no_step_leads_to_where_one_is() {
+        let mut workspaces = open(&["c:/a", "c:/b"]);
+        // - a b a c a, and the last one is shown.
+        workspaces.show(Workspace::Project(0));
+        workspaces.open([PathBuf::from("c:/c")]);
+        workspaces.show(Workspace::Project(0));
+
+        workspaces.close(1);
+        workspaces.close(1);
+        assert_eq!(workspaces.shown(), Workspace::Project(0));
+        assert_eq!(walk(&mut workspaces, Way::Back), ["-"]);
+
+        // The closed one was shown: the workspace in its place is not a step either.
+        let mut workspaces = open(&["c:/a", "c:/b"]);
+        workspaces.close(1);
+        assert_eq!(workspaces.shown(), Workspace::Project(0));
+        assert_eq!(walk(&mut workspaces, Way::Back), ["-"]);
+        assert_eq!(walk(&mut workspaces, Way::Forward), ["a"]);
+    }
+
+    #[test]
+    fn the_way_follows_projects_that_are_moved() {
+        let mut workspaces = open(&["c:/a", "c:/b", "c:/c"]);
+        workspaces.move_project(0, 2);
+
+        assert_eq!(walk(&mut workspaces, Way::Back), ["b", "a", "-"]);
+    }
+
+    #[test]
+    fn a_start_has_no_way_and_folders_opened_at_once_are_one_step() {
+        let folders = || ["c:/a", "c:/b", "c:/c"].map(PathBuf::from);
+        let workspaces = Workspaces::restore(folders().into(), Some(Path::new("c:/b")), Vec::new());
+        assert!(!workspaces.can_go(Way::Back) && !workspaces.can_go(Way::Forward));
+
+        let mut workspaces = Workspaces::default();
+        workspaces.open(folders());
+        assert_eq!(workspaces.shown(), Workspace::Project(2));
+        assert_eq!(walk(&mut workspaces, Way::Back), ["-"]);
+        // No folders: the dialog was left.
+        workspaces.open([]);
+        assert_eq!(workspaces.shown(), Workspace::Home);
+    }
+
+    #[test]
+    fn only_so_many_visits_are_remembered() {
+        let mut workspaces = open(&["c:/a"]);
+        for _ in 0..MOST_VISITS {
+            workspaces.show(Workspace::Home);
+            workspaces.show(Workspace::Project(0));
+        }
+
+        assert_eq!(walk(&mut workspaces, Way::Back).len(), MOST_VISITS);
     }
 }

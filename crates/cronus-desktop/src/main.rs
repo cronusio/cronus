@@ -7,6 +7,7 @@ mod commands;
 mod devtools;
 mod features;
 mod fonts;
+mod found_pictures;
 mod icons;
 mod interface;
 mod kept_projects;

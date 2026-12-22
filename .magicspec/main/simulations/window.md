@@ -130,7 +130,7 @@
 2. Press File, then Settings → expect: the menu closes and the settings show between the title strip and the status bar
 3. Open the menu, then close it by Escape, by a press outside and by a second press on the three dots → expect: each time the menu is gone and nothing else changed
 4. Open the menu, press Edit, then Copy → expect: the menu closes and nothing else changed
-5. Press back and forward → expect: nothing changes
+5. Press back and forward, with no other tab visited → expect: nothing changes
 6. Open the menu, press File, then Exit → expect: within 2 seconds the program no longer runs and its result is success
 
 **Variants:** the same by keys — Tab to the three dots, Enter, the arrows, Enter

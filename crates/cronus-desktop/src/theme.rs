@@ -7,7 +7,7 @@
 use gpui::{App, Rgba, rgb};
 
 pub(crate) use crate::palettes::{Palette, of};
-use crate::{appearance, interface};
+use crate::{appearance, found_pictures, interface};
 
 // The sizes and spaces of the layout are in the style table; see `style`.
 pub(crate) use crate::style::*;
@@ -29,6 +29,16 @@ pub(crate) fn logo_ground() -> Rgba {
 /// The letter of the logo.
 pub(crate) fn logo_letter() -> Rgba {
     rgb(0xe5e5e5)
+}
+
+/// Whether a mark without a colour of its own, as light as `lightness`, stands out from the ground.
+/// Black on the lightest of the dark grounds is just too close to it.
+pub(crate) fn is_seen_on_ground(lightness: f32, cx: &App) -> bool {
+    const LEAST_CONTRAST: f32 = 1.7;
+
+    let ground = palette(cx).ground;
+    let ground = found_pictures::luminance(ground.r, ground.g, ground.b);
+    (lightness.max(ground) + 0.05) / (lightness.min(ground) + 0.05) >= LEAST_CONTRAST
 }
 
 /// Height of the title strip the window draws for itself.

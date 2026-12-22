@@ -204,14 +204,7 @@ mod tests {
     }
 
     fn luminance(colour: Rgba) -> f32 {
-        let [r, g, b] = [colour.r, colour.g, colour.b].map(|value| {
-            if value <= 0.04045 {
-                value / 12.92
-            } else {
-                ((value + 0.055) / 1.055).powf(2.4)
-            }
-        });
-        0.2126 * r + 0.7152 * g + 0.0722 * b
+        crate::found_pictures::luminance(colour.r, colour.g, colour.b)
     }
 
     /// Contrast ratio of two opaque colours, as WCAG 2.2 computes it.

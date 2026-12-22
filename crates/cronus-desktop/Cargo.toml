@@ -25,10 +25,13 @@ gpui_platform = "0.3.0"
 image = { version = "0.25.10", default-features = false, features = [
     "bmp",
     "gif",
+    "ico",
     "jpeg",
     "png",
     "webp",
 ] }
+# Draws a logo that is an SVG into such a copy; it is what GPUI draws its own with.
+resvg = { version = "0.49.0", default-features = false }
 ron = "0.12.3"
 semver = "1.0.28"
 serde = { version = "1.0.230", features = ["derive"] }

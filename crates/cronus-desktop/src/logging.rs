@@ -31,7 +31,7 @@ where
     tracing_subscriber::registry().with(lines)
 }
 
-/// A warning of a library that says nothing about Cronus: where it comes from and the words by
+/// A line of a library that says nothing about Cronus: where it comes from and the words by
 /// which it is known. Every part of `words` stands in the message.
 struct Noise {
     target: &'static str,
@@ -65,6 +65,12 @@ const NOISE: &[Noise] = &[
     Noise {
         target: "gpui::text_system",
         words: &["failed to load font", "family: \"monospace\""],
+    },
+    // The font of the system, for programs that carry none. Cronus writes in its own, so the line
+    // names a font that is seen nowhere.
+    Noise {
+        target: "gpui_platform_windows::direct_write",
+        words: &["Use ", " as UI font."],
     },
 ];
 
@@ -179,9 +185,14 @@ mod tests {
          or mismatched. (0x887A002D)",
     );
 
+    const SYSTEM_FONT: (&str, &str) = (
+        "gpui_platform_windows::direct_write",
+        "Use Segoe UI as UI font.",
+    );
+
     #[test]
-    fn the_warnings_that_tell_nothing_about_cronus_are_known() {
-        for (target, message) in [DIRECTX, PROBE, TOOLS, LAYER] {
+    fn the_lines_that_tell_nothing_about_cronus_are_known() {
+        for (target, message) in [DIRECTX, PROBE, TOOLS, LAYER, SYSTEM_FONT] {
             assert!(is_noise(target, message), "{message}");
         }
     }
@@ -232,6 +243,7 @@ mod tests {
             for (from, message) in [DIRECTX, PROBE, TOOLS, LAYER] {
                 tracing::warn!(log.target = from, "{message}");
             }
+            tracing::info!(log.target = SYSTEM_FONT.0, "{}", SYSTEM_FONT.1);
             // And as the program logs its own.
             tracing::warn!(target: "gpui::text_system", "{}", TOOLS.1);
             tracing::warn!("a warning of ours");
@@ -243,6 +255,7 @@ mod tests {
         assert!(!log.contains("0x887A002D"), "{log}");
         assert!(!log.contains("monospace"), "{log}");
         assert!(!log.contains("not-installed"), "{log}");
+        assert!(!log.contains("Segoe UI"), "{log}");
         assert!(log.contains("a warning of ours"), "{log}");
         assert!(log.contains("a piece of information"), "{log}");
         assert!(!log.contains("a detail"), "{log}");

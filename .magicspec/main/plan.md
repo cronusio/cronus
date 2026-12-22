@@ -560,15 +560,43 @@
 - Revises: workspaces — a picture of one's own, the settings of a project
 - Closes: —
 
+## M59 — A name of one's own on the tab
+
+- Priority: should
+- Works after it: the person writes a name for a project on the page `General` of its settings and sees it on the tab, in the head of the side panel and after a restart, while the folder keeps its name, and takes it back there
+- Observed by: the checks of workspaces on the name of a project and on the settings of a project pass; then the program is started, a name is typed and taken by Enter and taken back by the button, and pictures show the page and the tab in both variants
+- Needs: M58
+- Observed after: M58
+- Revises: workspaces — what a tab shows, projects are kept, the settings of a project; design — the controls of the pages
+- Closes: —
+
+## M60 — The picture a project brings with it
+
+- Priority: should
+- Works after it: a project that has an icon or a logo in its folder is shown with it on the tab, in the head of the side panel and on the card of its settings, which names the file, until the person gives another picture; the log of the program names no font that is not used
+- Observed by: the checks of workspaces on the found picture and of shell on the log pass; then the program is started with real projects, and pictures show the tabs and the card in both variants
+- Needs: M59
+- Observed after: M59
+- Revises: workspaces — what a tab shows, a picture of one's own; shell — a log that tells about Cronus
+- Closes: —
+
+## M61 — Back and forward
+
+- Priority: must
+- Works after it: the person goes back and forward through the visited tabs by the two buttons of the title strip, by `Alt+Left` and `Alt+Right`, by the side buttons of a mouse and from the palette; a button with nowhere to go is dimmed
+- Observed by: the checks of shell, commands and workspaces on the way through the tabs pass; then the program is started with real projects, the buttons and a mouse are used, and pictures show the strip in both variants
+- Needs: M57
+- Revises: shell — back and forward, keyboard shortcuts; commands — the combinations that are allowed; workspaces — the open workspaces keep the way through them
+- Closes: —
+
 ## Backlog
 
 - The features behind the entries of the side panel: Dashboard, Chat, which holds the sessions, Kanban and Schedule, as plugins that come with Cronus. Plugins are installed, removed, switched off and updated on a page of the global settings; the settings of a project can only switch them off and update them. The model of a plugin is not thought out yet; the way the harness the person named does it is looked at then — must — after the look of the panel is approved
 - What the buttons of the foot do: the settings of the project and help open their pages, and the player runs, pauses and stops the work of the project — must — waits for work that Cronus can run
 - Sub-levels under a feature in the side panel, such as the sessions under Chat, one system for all such cases — must — decided with the user when Chat is built
 - A sign on a tab for a project that waits for the person, and signs that tell the truth about work that really runs — must — waits for work that Cronus can run; the signs of running and paused are drawn already and follow the buttons of the foot
-- Back and forward through the visited tabs (shell.11) — must — waits for the reaction of the user to the strip
 - Adding a project by dropping its folder on the strip, closing a tab by the middle button, the menu of a tab by the right button — should — wait for the same
-- Moving the entries of the side panel by dragging them, with the entries that come with Cronus pinned each to its own place, which the person cannot move away — must — asked for by the user on 2026-12-19; follows the moving of tabs, and waits for its reaction
+- Moving the entries of the side panel by dragging them, with the entries that come with Cronus pinned each to its own place, which the person cannot move away — must — asked for by the user on 2026-12-19; the panel holds only pinned entries now, so it waits for the first entry that is not one of them
 - Adding, listing and closing projects from the command line — must — waits for the command-line program and for M23, which keeps the projects where both can read them
 - Theme, colour scheme and language as commands with a value to choose — must — waits for the palette, the first place where a value is chosen
 - The command-line program that reads the same list — must — waits for commands with values, the first that do something without the window

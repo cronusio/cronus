@@ -8,13 +8,13 @@ Modules `crate::workspaces` (what is open and shown, callable without GPUI) and 
 
 ### workspaces.b1 — Open workspaces
 
-`Workspace` is `Home` or `Project(usize)`, the place of a project among the open ones. `Workspaces` keeps the folders of the open projects in their order and the shown workspace, and has `open`, `show` and `close`; `name(at)` gives the name of a project among the others. There is no state without a shown workspace, because `Home` is always one. Nothing here reads the disk.
+`Workspace` is `Home` or `Project(usize)`, the place of a project among the open ones. `Workspaces` keeps the folders of the open projects in their order and the shown workspace, and has `open`, `show` and `close`; `name(at)` gives the name the project was given or, without one, that of its folder among the others. `set_title(folder, words)` gives a name to a folder, open or not, or takes it back for blank words and for the name it has without one, and says whether anything changed; `titles` gives the pairs to keep. The visited workspaces are kept as two lists of folders, the way back and the way forward, 100 steps at most, so that moving a project changes nothing in them; `can_go(way)` says whether there is a step and `go(way)` takes it, `Way` being `Back` or `Forward`. `open` takes several folders as one step, and `close` takes the project out of both lists with every step that would then lead to where one is. The lists are empty after a start. There is no state without a shown workspace, because `Home` is always one. Nothing here reads the disk.
 
-- Defines: Workspace, Workspaces
+- Defines: Workspace, Workspaces, Way
 - Visibility: interface
-- Realizes: workspaces.2, workspaces.3, workspaces.4, workspaces.5
-- Accept: unit tests open and close in every case workspaces.4 and workspaces.5 name, and tell two folders of one name apart
-- Rev: 3 — C38
+- Realizes: workspaces.2, workspaces.3, workspaces.4, workspaces.5, workspaces.18, shell.11
+- Accept: unit tests open and close in every case workspaces.4 and workspaces.5 name, and tell two folders of one name apart; give a name, take it back in each way, and find it after the project is closed and opened; go back and forward over closed and moved projects, several folders opened at once, a new way after a step back, a start and the limit
+- Rev: 5 — C71
 
 ### workspaces.b2 — The strip
 
@@ -58,23 +58,23 @@ Modules `crate::workspaces` (what is open and shown, callable without GPUI) and 
 
 ### workspaces.b6 — Keeping the projects
 
-The paths of `Workspaces` and the shown one are written without GPUI to a file of their own beside the choices of the settings, with the version of its form, through a temporary file and a rename, after every change; a path is stored so that one that is not valid Unicode is not changed. At the start a task away from the window looks whether each folder is there, so that a slow disk does not hold up the first picture. The pairs of folders and picture names of workspaces.b7 are written in the same file.
+The paths of `Workspaces` and the shown one are written without GPUI to a file of their own beside the choices of the settings, with the version of its form, through a temporary file and a rename, after every change; a path is stored so that one that is not valid Unicode is not changed. At the start a task away from the window looks whether each folder is there, so that a slow disk does not hold up the first picture. The pairs of folders and picture names of workspaces.b7 are written in the same file, and so are the pairs of folders and given names, under `titles`, a key that is there only while there is one; an entry that is broken or blank is left out and the others stay.
 
 - Defines: —
 - Visibility: internal
 - Realizes: workspaces.9, commands.4
-- Accept: unit tests over a temporary directory: a round trip, a missing file, a damaged file, a missing folder, the pictures with their folders and the entries that are left out; a `#[gpui::test]` starts with kept projects
-- Rev: 2 — C32
+- Accept: unit tests over a temporary directory: a round trip, a missing file, a damaged file, a missing folder, the pictures and the given names with their folders and the entries that are left out; a `#[gpui::test]` starts with kept projects
+- Rev: 3 — C68
 
 ### workspaces.b7 — Pictures of projects
 
-`project_pictures` has no GPUI in it. It reads the file with the `image` crate, with the formats PNG, JPEG, GIF, WebP and BMP, under limits on the size of the file, the sides and the memory, shrinks a picture over 128 pixels on a side with its proportions and writes it as a PNG under a name of its own, beside the file of workspaces.b6, through a draft and a rename. `kept_projects` holds the pairs of a folder and the name of its copy under `pictures`, and leaves out a name that is not one plain file name. `TabStrip` asks the dialog for one file (`choose_picture`), reads it away from the window (`give_picture`), sets or takes back the pair (`set_picture`), which removes the copy it replaces, tells the person in a message of the window (`Window::prompt`) when the file is refused, and gives the file of a workspace to the views (`picture_of`); its menu has no entry for it. The two buttons are on the card of `ProjectSettings` (workspaces.b12), which is there only where the place of the copies is known. `kit::given_picture` draws the copy with the image element, whole in a box of the size of the glyph on the tab, rounded as a detail, and of the size of the picture in the head of the panel, rounded as a control, with the folder or the letters where the file cannot be read.
+`project_pictures` has no GPUI in it. `read` reads a file with the `image` crate, with the formats PNG, JPEG, GIF, WebP, BMP and ICO, under limits on the size of the file, the sides and the memory, and shrinks a picture over 128 pixels on a side with its proportions; a file with no mark of a format is read as an SVG of at most 4 MB and drawn by `resvg` at 128 pixels on its longer side, with no text, no packed form and no pictures that it names by a path. A library that panics over a file gives no picture (`guarded`). `keep` writes what was read as a PNG under a name of its own, beside the file of workspaces.b6, through a draft and a rename. `kept_projects` holds the pairs of a folder and the name of its copy under `pictures`, and leaves out a name that is not one plain file name. `TabStrip` asks the dialog for one file (`choose_picture`), reads it away from the window (`give_picture`), sets or takes back the pair (`set_picture`), which removes the copy it replaces, tells the person in a message of the window (`Window::prompt`) when the file is refused, and gives the file of a workspace to the views (`picture_of`); its menu has no entry for it. The two buttons are on the card of `ProjectSettings` (workspaces.b12), which is there only where the place of the copies is known. `kit::given_picture` draws the copy with the image element, whole in a box of the size of the glyph on the tab, rounded as a detail, and of the size of the picture in the head of the panel, rounded as a control, with the folder or the letters where the file cannot be read.
 
-- Defines: project_pictures, given_picture
+- Defines: project_pictures, given_picture, read, keep
 - Visibility: internal
 - Realizes: workspaces.10
-- Accept: unit tests over a temporary directory: each format, a text file named as a picture, a picture under another extension, an empty file, a folder, the limits at and over their edge, the proportions, copies apart, the pairs in the file and a name that leads out; `#[gpui::test]`s find no entry for a picture in the menu of a tab, give a picture from the page with the dialog answered, find it on the tab, in the head and on the card, take it back, refuse a text file, restart, close and open again, and show the sign over it
-- Rev: 2 — C67
+- Accept: unit tests over a temporary directory: each format, a drawing, one at its limit and over it, one that names another file, a read that panics, a text file named as a picture, a picture under another extension, an empty file, a folder, the limits at and over their edge, the proportions, copies apart, the pairs in the file and a name that leads out; `#[gpui::test]`s find no entry for a picture in the menu of a tab, give a picture from the page with the dialog answered, find it on the tab, in the head and on the card, take it back, refuse a text file, restart, close and open again, and show the sign over it
+- Rev: 3 — C69
 
 ### workspaces.b8 — The shown workspace
 
@@ -118,13 +118,13 @@ The paths of `Workspaces` and the shown one are written without GPUI to a file o
 
 ### workspaces.b12 — The settings of a project
 
-`project_settings::ProjectSettings` is a view that `WorkspaceView` draws in place of the content while `Workspaces::settings_open` says so for the shown workspace. It draws a `SidePanel` of its own, `project-settings-panel`, with `Back to project` and one entry, over a `Scrolling` list, beside a page with a heading and, for a project, the card of its picture, built with `settings_page::card` and `note`, with the picture as it is now, the note and the buttons `Choose picture...` and, while there is a picture, `Remove picture` (`page_button`, a control with a stop of the Tab key each), and, for the home workspace, `This section is not built yet.`; the room it gives the panel is what the window leaves beside the panel of the project (`workspace_view::room_beside_panel`). `SidePanel` tells its edge by name, so that a drag moves only the panel whose edge was taken, and `SidePanel::nested` keeps a width of its own for the panel, which starts as the shared width and is not written to the settings, and stands at the side of the interface file, as the panels of the settings do, whatever side the panel of the project was put at. Under the way back stands `side_panel::search_button` with the command `project.search-settings`, which `Shell::search_project_settings` carries out by opening the settings of the shown workspace and the palette with `Scope::ProjectSettings`; `project_settings_index` lists the sections for it, and `GoToProjectSection` closes the palette and leaves the settings open. `TabStrip::set_settings_open` shows the workspace and opens or closes its settings; the shell takes Escape to close them when the settings of the application are not open.
+`project_settings::ProjectSettings` is a view that `WorkspaceView` draws in place of the content while `Workspaces::settings_open` says so for the shown workspace. It draws a `SidePanel` of its own, `project-settings-panel`, with `Back to project` and one entry, over a `Scrolling` list, beside a page, a column in a `Scrolling` place, no wider than the interface file says for a page, with a heading and, for a project, the card of its name (workspaces.b18) and the card of its picture, built with `settings_page::card` and `note`, with the picture as it is now, the note, the place of a found picture (workspaces.b19) in a line that is cut where it does not fit, and the buttons `Choose picture...` and, while there is a given picture, `Remove picture` (`page_button`, a control with a stop of the Tab key each), and, for the home workspace, `This section is not built yet.`; the room it gives the panel is what the window leaves beside the panel of the project (`workspace_view::room_beside_panel`). `SidePanel` tells its edge by name, so that a drag moves only the panel whose edge was taken, and `SidePanel::nested` keeps a width of its own for the panel, which starts as the shared width and is not written to the settings, and stands at the side of the interface file, as the panels of the settings do, whatever side the panel of the project was put at. Under the way back stands `side_panel::search_button` with the command `project.search-settings`, which `Shell::search_project_settings` carries out by opening the settings of the shown workspace and the palette with `Scope::ProjectSettings`; `project_settings_index` lists the sections for it, and `GoToProjectSection` closes the palette and leaves the settings open. `TabStrip::set_settings_open` shows the workspace and opens or closes its settings; the shell takes Escape to close them when the settings of the application are not open.
 
 - Defines: ProjectSettings
 - Visibility: internal
 - Realizes: workspaces.16, palette.1
 - Accept: `#[gpui::test]`s open the settings from the foot, from the menu of a tab that is not shown and from the home workspace, measure the two panels and the page, close them by the button and by Escape, and drag the edge of each panel stepwise to see that the other stays, put the panel of the project at each side and find the panel of the settings at the left, open the search by its button and by the command, and find the section in it; unit tests find the section by its name in either language; pictures of the real window show the page at both sides; `#[gpui::test]`s press the buttons of the card, with the dialog answered, and find that `Remove picture` stands only while there is a picture and that the home workspace has no card
-- Rev: 4 — C67
+- Rev: 6 — C69
 
 ### workspaces.b17 — Moving a tab
 
@@ -135,3 +135,23 @@ The paths of `Workspaces` and the shown one are written without GPUI to a file o
 - Realizes: workspaces.17
 - Accept: `#[gpui::test]`s carry a tab with the pointer stepwise over the halves of another and find the line, let go and read the order and the shown workspace, let go over the home tab, a button and nothing, carry at each place of the strip and press a tab without a move; unit tests move projects in the list and find the slots, the marks of folders not found and the shown workspace with them; a picture of the real window shows a tab being carried
 - Rev: 1 — C65
+
+### workspaces.b18 — The name of a project
+
+`ProjectSettings` holds a `kit::Field` (design.b6) and, beside it, the folder and the name it was last filled with. It fills the field anew when the shown project or its name on the tab is another one, so that the field follows the tab. `take_name` gives what stands in the field to `TabStrip::set_title`, for the folder the field was filled for and not for the shown one, and does nothing when the words are the ones it was filled with; it is called when the field is done, and by the observer of the tabs when the page is closed or another project is shown. `TabStrip::set_title` changes `Workspaces` through its one funnel, so the file is written and the tab, the head of the panel and the list are drawn with the new name. `name_card` holds the note, the field `project-name-field` and, while `Workspaces::title` has an answer, the button `project-name-reset`; the field, the button and the buttons of the picture have a number of their own each in the order of the Tab key.
+
+- Defines: name_card, take_name
+- Visibility: internal
+- Realizes: workspaces.18
+- Accept: `#[gpui::test]`s type with the keyboard in an active window and read the tab, the head of the panel and the kept file after Enter, after leaving the field, after closing the page, after going to another project, after leaving the window and after Escape; press the button; walk the Tab key over the page; measure the page in a low window and scroll it; restart, and close and open the project; look for the field in the settings of the home workspace; pictures of the real window show the card in both variants
+- Rev: 1 — C68
+
+### workspaces.b19 — The picture found in the folder
+
+`found_pictures` has no GPUI in it. `find(project)` goes through the folder level by level, gathers the files whose name `rank` knows, sorts them by what the name says, the size it names and the kind of the file, and reads them with `project_pictures::read` until one can stand for a project (`is_telling`); it looks at no more than 20 000 entries and reads no more than 12 files. It takes only what the system calls a file or a folder, so no link of any kind is followed. It gives the place of the file, a small PNG in memory and, for a mark without colour and ground, its lightness. `TabStrip` runs it on the background executor, one folder after another, holds what it gives as a `gpui::Image` by the folder, and never writes it to a file. `picture_of` gives the source of the given picture or of the found one, and for the latter its place; it leaves out a mark that `theme::is_seen_on_ground` finds too close to the ground of the theme in use, at a contrast under 1.7, so a change of the theme is enough to show it.
+
+- Defines: found_pictures, find, is_seen_on_ground
+- Visibility: internal
+- Realizes: workspaces.19
+- Accept: unit tests over temporary folders cover the order of places and names, the words of the project, the folders that are left out, a junction, the limits, the files that say nothing, the size of the copy and the lightness; `#[gpui::test]`s find the picture on the tab, in the head and on the card, after a restart, under a given one, after the file comes and goes, and a black mark in both variants; pictures of the real window show found pictures in both variants
+- Rev: 1 — C69

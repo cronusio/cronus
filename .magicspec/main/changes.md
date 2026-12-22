@@ -784,3 +784,52 @@
 - Why: the menu of a tab is for what is done with a tab; what the project looks like is a setting of the project
 - Layer: neutral
 - Assumption: the rest of the request, the name of the project on its tab alone and a picture taken from the folder or from the git repository, is done in later steps, each shown first — if wrong: the order changes
+
+## C68 — A project is given a name of one's own on its tab
+
+- Source: request of the user, 2026-12-20: the name of a project is changed in the settings of the project and only within its tab, the name of the project and of its folder staying as they are; and the answer to which step comes next: begin with what seems reasonable and logical
+- Kind: addition
+- Status: built
+- Affects: P27, workspaces.3, workspaces.9, workspaces.16, workspaces.18, workspaces.b1, workspaces.b6, workspaces.b12, workspaces.b18, design.b6
+- Changes: P27 — new; workspaces.18 — new; workspaces.3 — the name on the tab is the given one, or else that of the folder; workspaces.9 — the given names are kept; workspaces.16 — the page `General` holds the card of the name before that of the picture, and scrolls when it is taller than its place; workspaces.b18 — new; workspaces.b1, workspaces.b6 and workspaces.b12 — the given names in the list, in the file and on the page; design.b6 — a field of one line for the pages
+- Built by: M59
+- Evidence: tests type a name and find the tab as it was until Enter, or until the field is left, and the name on the tab, in the head of the panel and in the file after it; take the name back by the button, by a blank field and by the name of the folder; give up what was typed by Escape; close the page and go to another project while a name is being typed, and find it at its own project; leave the window with a name half written and find it not taken; start anew, and close and open the project, and find the name; seven of these tests fail when the parts they are for are taken out; in the real window, dark and light, a name was typed, taken by Enter and taken back by the button, and the folder kept its own name
+- Why: folders are often named for the machine, and the person knows their projects by other words; a name on the tab costs nothing, while renaming a folder breaks what points at it
+- Layer: neutral
+
+## C69 — A project is shown with the picture that lies in its folder
+
+- Source: request of the user, 2026-12-20: a picture is added by hand where there is no other way to draw one from the project, perhaps from its git repository; and 2026-12-22: go on with the automatic picture from the folder of the project
+- Kind: addition
+- Status: built
+- Affects: P28, workspaces.3, workspaces.10, workspaces.19, workspaces.b7, workspaces.b12, workspaces.b19
+- Changes: P28 — new; workspaces.19 — new; workspaces.3 — the picture of a tab is the given one, the found one or the symbol of a folder; workspaces.10 — taking the picture back returns the found one where there is one, and ICO and SVG files are read too; workspaces.b19 — new; workspaces.b7 — one function reads a picture for both, with SVG drawn by `resvg`; workspaces.b12 — the card says where the found picture lies
+- Built by: M60
+- Evidence: unit tests over temporary folders for the order of places and names, what is not looked into, links, limits, files that say nothing and marks in black and white; tests of the window for the tab, the head and the card, a given picture over a found one, a picture that comes and goes while the program runs and a black mark in both variants; ten parts were broken at once and ten tests failed; the search was run over 47 real projects, found the own picture of those that have one and took from under a millisecond to two seconds, away from the window; pictures of the real window in both variants
+- Why: most projects have an icon already, and a person should not have to look for a file the program can find
+- Layer: neutral
+- Assumption: a picture of the account or the repository on a server is not asked for, since that sends a request about the project over the network — if wrong: it is asked for after the person allows it
+
+## C70 — The log does not name a font that is not used
+
+- Source: remark of the user, 2026-12-22: it is odd that the font is another one when the program is started from the command line, where the log says `Use Segoe UI as UI font`
+- Kind: revision
+- Status: built
+- Affects: shell.16, shell.b2
+- Changes: shell.16 — the report of the library on the font of the system is left out too; shell.b2 — four reports in place of three
+- Built by: M60
+- Evidence: windows of the development and the release build, started with the same settings, show the same pixels, in Geist; a test finds the line missing from the log, and the log of the real program no longer holds it
+- Why: the program carries its own font, and the line reads as if it did not
+- Layer: neutral
+
+## C71 — Back and forward go through the visited tabs
+
+- Source: request of the user, 2026-12-22: leave the pictures only local, go on by the plan; the plan holds back and forward as a must
+- Kind: revision
+- Status: built
+- Affects: shell.11, shell.13, shell.b8, commands.4, commands.5, commands.b3, workspaces.b1
+- Changes: shell.11 — both buttons work, by the pointer, by keys and by the side buttons of a mouse; shell.13 — `Alt+Left` and `Alt+Right`; shell.b8 — the buttons have their handlers; commands.4 — two commands more; commands.5 and commands.b3 — the arrow keys make a combination with Alt; workspaces.b1 — keeps the way through the visited tabs
+- Built by: M61
+- Evidence: unit tests of the way over closed and moved projects, several folders at once, a start and the limit; tests of the window for the buttons, the keys, the mouse, the settings and an open menu; seven parts were broken at once and ten tests failed; the real window was driven through three projects by the buttons and the mouse in both variants
+- Why: the picture of a git server leaves the backlog, for the user decided that pictures stay local, as they are; and with several projects open the person goes between two of them most of the time, and the buttons were there without doing anything
+- Layer: neutral

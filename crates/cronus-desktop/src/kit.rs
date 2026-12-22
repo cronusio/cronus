@@ -3,6 +3,7 @@
 //! theme.
 
 mod dropdown;
+mod field;
 mod finder;
 mod keycaps;
 mod menu;
@@ -13,6 +14,7 @@ mod select;
 mod tabs;
 mod tip;
 
+pub(crate) use field::Field;
 pub(crate) use finder::{Finder, FinderRow, FinderTexts};
 pub(crate) use keycaps::Keycaps;
 pub(crate) use menu::{Group, Menu, Row};

@@ -5,11 +5,14 @@
 use std::fmt;
 use std::fs;
 use std::io;
+use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use image::{DynamicImage, ImageFormat, ImageReader, Limits};
+use image::{DynamicImage, ImageFormat, ImageReader, Limits, RgbaImage};
+use resvg::tiny_skia::{Pixmap, Transform};
+use resvg::usvg::{ImageHrefResolver, Options, Tree};
 
 /// The longest side of the copy that is kept, in pixels: more than the largest place a picture is
 /// shown in, at the largest scaling of a screen.
@@ -20,6 +23,9 @@ const LONGEST_SIDE: u32 = 128;
 const LARGEST_FILE: u64 = 64 * 1024 * 1024;
 const LARGEST_SIDE: u32 = 16_384;
 const LARGEST_MEMORY: u64 = 256 * 1024 * 1024;
+
+/// The largest drawing, in bytes: it is a text, and all of it is taken apart.
+const LARGEST_DRAWING: u64 = 4 * 1024 * 1024;
 
 /// Why a picture could not be taken.
 #[derive(Debug)]
@@ -58,20 +64,7 @@ pub(crate) fn is_name(name: &str) -> bool {
 /// Reads the picture at `source` and keeps a small copy of it in `folder`, with its proportions.
 /// Gives the name of the copy.
 pub(crate) fn keep(source: &Path, folder: &Path) -> Result<String, Error> {
-    let file = fs::metadata(source).map_err(|_| Error::Unreadable)?;
-    if !file.is_file() || file.len() > LARGEST_FILE {
-        return Err(Error::Unreadable);
-    }
-    let mut reader = ImageReader::open(source)
-        .and_then(|reader| reader.with_guessed_format())
-        .map_err(|_| Error::Unreadable)?;
-    let mut limits = Limits::default();
-    limits.max_image_width = Some(LARGEST_SIDE);
-    limits.max_image_height = Some(LARGEST_SIDE);
-    limits.max_alloc = Some(LARGEST_MEMORY);
-    reader.limits(limits);
-    let picture = reader.decode().map_err(|_| Error::Unreadable)?;
-    let picture = shrunk(picture);
+    let picture = read(source)?;
 
     fs::create_dir_all(folder).map_err(Error::Store)?;
     let name = new_name();
@@ -87,6 +80,63 @@ pub(crate) fn keep(source: &Path, folder: &Path) -> Result<String, Error> {
         return Err(error);
     }
     Ok(name)
+}
+
+/// Reads the picture at `source`, no larger than the copies are kept at and with its proportions.
+pub(crate) fn read(source: &Path) -> Result<DynamicImage, Error> {
+    let file = fs::metadata(source).map_err(|_| Error::Unreadable)?;
+    if !file.is_file() || file.len() > LARGEST_FILE {
+        return Err(Error::Unreadable);
+    }
+    guarded(|| {
+        let mut reader = ImageReader::open(source)
+            .and_then(|reader| reader.with_guessed_format())
+            .ok()?;
+        // The format is told by what the file holds; a drawing is a text, which has no mark.
+        if reader.format().is_none() {
+            return (file.len() <= LARGEST_DRAWING)
+                .then(|| fs::read_to_string(source).ok())
+                .flatten()
+                .and_then(|drawing| drawn(&drawing));
+        }
+        let mut limits = Limits::default();
+        limits.max_image_width = Some(LARGEST_SIDE);
+        limits.max_image_height = Some(LARGEST_SIDE);
+        limits.max_alloc = Some(LARGEST_MEMORY);
+        reader.limits(limits);
+        reader.decode().ok().map(shrunk)
+    })
+    .ok_or(Error::Unreadable)
+}
+
+/// What `read` gives, or nothing when it panics. The pictures of a project are read at every start,
+/// so a file that a library stumbles over must not keep the person out of the application.
+fn guarded<T>(read: impl FnOnce() -> Option<T>) -> Option<T> {
+    panic::catch_unwind(AssertUnwindSafe(read)).ok().flatten()
+}
+
+/// The drawing, an SVG, as large as a copy may be. Pictures it names by a path are left out: it
+/// must not reach for other files.
+fn drawn(drawing: &str) -> Option<DynamicImage> {
+    let options = Options {
+        image_href_resolver: ImageHrefResolver {
+            resolve_string: Box::new(|_, _| None),
+            ..ImageHrefResolver::default()
+        },
+        ..Options::default()
+    };
+    let tree = Tree::from_str(drawing, &options).ok()?;
+    let (width, height) = (tree.size().width(), tree.size().height());
+    let scale = LONGEST_SIDE as f32 / width.max(height);
+    let side = |length: f32| (length * scale).round().max(1.0) as u32;
+    let mut pixels = Pixmap::new(side(width), side(height))?;
+    resvg::render(
+        &tree,
+        Transform::from_scale(scale, scale),
+        &mut pixels.as_mut(),
+    );
+    let (width, height) = (pixels.width(), pixels.height());
+    RgbaImage::from_raw(width, height, pixels.take_demultiplied()).map(DynamicImage::ImageRgba8)
 }
 
 /// Takes the copy `name` out of `folder`. One that is not there is already gone.
@@ -127,7 +177,7 @@ mod tests {
 
     use image::{Rgba, RgbaImage};
 
-    use super::{Error, folder_beside, forget, is_name, keep};
+    use super::{Error, folder_beside, forget, is_name, keep, read};
 
     /// A folder of one test, removed when the test ends.
     struct Folder(PathBuf);
@@ -188,7 +238,7 @@ mod tests {
     #[test]
     fn the_formats_the_person_may_have_are_read() {
         let folder = Folder::new("formats");
-        for extension in ["png", "jpg", "gif", "bmp", "webp"] {
+        for extension in ["png", "jpg", "gif", "bmp", "webp", "ico"] {
             let source = folder.0.join(format!("picture.{extension}"));
             let picture = image::DynamicImage::ImageRgba8(RgbaImage::from_pixel(
                 8,
@@ -203,6 +253,52 @@ mod tests {
             }
             assert!(keep(&source, &folder.copies()).is_ok(), "{extension}");
         }
+    }
+
+    #[test]
+    fn a_drawing_is_drawn_as_large_as_a_copy_and_reaches_for_no_other_file() {
+        let folder = Folder::new("drawing");
+        let secret = folder.picture("secret.png", 10, 10);
+        let drawing = folder.0.join("logo.svg");
+        fs::write(
+            &drawing,
+            format!(
+                r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+                width="20" height="10"><rect width="10" height="10" fill="#00ff00"/>
+                <image x="10" width="10" height="10" xlink:href="{}"/></svg>"##,
+                secret.display()
+            ),
+        )
+        .unwrap();
+
+        let picture = read(&drawing).unwrap().to_rgba8();
+
+        assert_eq!(picture.dimensions(), (128, 64));
+        assert_eq!(picture.get_pixel(20, 32), &Rgba([0, 255, 0, 255]));
+        assert_eq!(picture.get_pixel(96, 32).0[3], 0);
+        assert!(keep(&drawing, &folder.copies()).is_ok());
+    }
+
+    #[test]
+    fn a_drawing_over_its_limit_or_packed_is_refused() {
+        let folder = Folder::new("drawing-limit");
+        let drawing = folder.0.join("logo.svg");
+        let body = r#"<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>"#;
+        let spaces = " ".repeat(super::LARGEST_DRAWING as usize - body.len());
+        fs::write(&drawing, format!("{body}{spaces}")).unwrap();
+        assert!(read(&drawing).is_ok());
+
+        fs::write(&drawing, format!("{body}{spaces} ")).unwrap();
+        assert!(read(&drawing).is_err());
+        // The mark of a packed file: what comes out of it may be of any size.
+        fs::write(&drawing, [0x1f, 0x8b, 8, 0]).unwrap();
+        assert!(read(&drawing).is_err());
+    }
+
+    #[test]
+    fn a_library_that_panics_over_a_file_gives_no_picture() {
+        assert_eq!(super::guarded(|| Some(1)), Some(1));
+        assert_eq!(super::guarded::<u8>(|| panic!("a broken file")), None);
     }
 
     #[test]

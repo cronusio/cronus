@@ -179,9 +179,7 @@ texts! {
     Restore => "Restore", "Восстановить";
     Close => "Close", "Закрыть";
     MainMenu => "Main menu", "Главное меню";
-    Back => "Back", "Назад";
-    Forward => "Forward", "Вперёд";
-    HistoryNotBuilt => "Unavailable: does not work yet", "Недоступно: пока не работает";
+    NowhereToGo => "Unavailable: there is nowhere to go", "Недоступно: идти некуда";
 
     // The tabs of the workspaces.
     HomeWorkspace => "Home", "Домашняя";
@@ -204,7 +202,8 @@ texts! {
     ProjectActions => "Actions of", "Действия проекта";
     AddProjects => "Add", "Добавить";
     ProjectPicture => "Picture", "Картинка";
-    ProjectPictureNote => "Shown on the tab of the project and in the head of its side panel. Cronus keeps a small copy of its own; the folder of the project is not touched.", "Показывается на табе проекта и в шапке его боковой панели. Cronus хранит свою небольшую копию; папка проекта не затрагивается.";
+    ProjectPictureNote => "Shown on the tab of the project and in the head of its side panel. Without one you choose, the icon or the logo in the folder of the project is taken. The folder is not touched.", "Показывается на табе проекта и в шапке его боковой панели. Если свою не выбрать, берётся значок или логотип из папки проекта. Сама папка не затрагивается.";
+    PictureFromFolder => "From the folder of the project:", "Из папки проекта:";
     ProjectName => "Name on the tab", "Название на табе";
     ProjectNameNote => "Shown on the tab of the project and in the head of its side panel, and only there. The project and its folder keep their names.", "Показывается на табе проекта и в шапке его боковой панели, и только там. Проект и его папка сохраняют свои имена.";
     ProjectNameField => "Name of the project on its tab", "Название проекта на табе";
@@ -213,7 +212,7 @@ texts! {
     ChoosePicturePrompt => "Choose", "Выбрать";
     RemovePicture => "Remove picture", "Убрать картинку";
     PictureNotRead => "The picture could not be read", "Не удалось прочитать картинку";
-    PictureNotReadDetail => "Choose an image file: PNG, JPEG, GIF, WebP or BMP. Nothing was changed.", "Выберите файл с изображением: PNG, JPEG, GIF, WebP или BMP. Ничего не изменилось.";
+    PictureNotReadDetail => "Choose an image file: PNG, JPEG, GIF, WebP, BMP, ICO or SVG. Nothing was changed.", "Выберите файл с изображением: PNG, JPEG, GIF, WebP, BMP, ICO или SVG. Ничего не изменилось.";
     PictureNotKept => "The picture could not be kept", "Не удалось сохранить картинку";
     PictureNotKeptDetail => "Cronus could not write its copy of the picture. Nothing was changed.", "Cronus не смог записать свою копию картинки. Ничего не изменилось.";
     Understood => "OK", "OK";

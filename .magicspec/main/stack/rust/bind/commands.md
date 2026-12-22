@@ -43,13 +43,13 @@ A declaration is plain data, written as a constant with every field, so that one
 
 ### commands.b3 — Combinations
 
-`Keys` is read from the form GPUI binds, `ctrl-shift-p`, with the key named as on the United States keyboard: any of `ctrl`, `alt` and `shift`, once each and in any order, then one character or `f1` to `f24`. Two spellings of one combination are equal. It gives back the form to bind and, through `Display`, the form to show, `Ctrl+Shift+P`, so that no one writes a combination twice. What is shown comes from here and never from a bound keystroke, which names the character of the layout in use.
+`Keys` is read from the form GPUI binds, `ctrl-shift-p`, with the key named as on the United States keyboard: any of `ctrl`, `alt` and `shift`, once each and in any order, then one character, `f1` to `f24` or, with `alt` among them, an arrow key: `left`, `right`, `up` or `down`. Two spellings of one combination are equal. It gives back the form to bind and, through `Display`, the form to show, `Ctrl+Shift+P`, so that no one writes a combination twice. What is shown comes from here and never from a bound keystroke, which names the character of the layout in use.
 
 - Defines: Keys
 - Visibility: interface
 - Realizes: commands.2, commands.5
-- Accept: unit tests: `ctrl-,`, `ctrl--`, `f11` and `shift-ctrl-p` are shown as `Ctrl+,`, `Ctrl+-`, `F11` and `Ctrl+Shift+P`; `a`, `shift-a`, `ctrl-`, `ctrl-ctrl-a` and an empty text are refused
-- Rev: 1 — C27
+- Accept: unit tests: `ctrl-,`, `ctrl--`, `f11`, `alt-left` and `shift-ctrl-p` are shown as `Ctrl+,`, `Ctrl+-`, `F11`, `Alt+Left` and `Ctrl+Shift+P`; `a`, `shift-a`, `left`, `ctrl-left`, `ctrl-`, `ctrl-ctrl-a` and an empty text are refused
+- Rev: 2 — C71
 
 ### commands.b4 — Registry
 

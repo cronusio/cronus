@@ -4,16 +4,15 @@
 use std::path::{Path, PathBuf};
 
 use gpui::{
-    App, AppContext as _, Context, Div, ElementId, Entity, FocusHandle, FontWeight,
-    InteractiveElement as _, IntoElement, ParentElement as _, Render, Role, Stateful,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
+    App, Context, Div, ElementId, Entity, FocusHandle, FontWeight, InteractiveElement as _,
+    IntoElement, ParentElement as _, Render, Role, Stateful, StatefulInteractiveElement as _,
+    Styled as _, Window, div, px,
 };
-use gpui_kit::component::input::{Input, InputEvent, InputState};
 
 use crate::commands::PROJECT_SEARCH_SETTINGS;
 use crate::icons::icon;
 use crate::interface;
-use crate::kit;
+use crate::kit::{self, Field};
 use crate::language::{Text, fitting, shown, text};
 use crate::scroll::Scrolling;
 use crate::settings_page::{card, note};
@@ -23,6 +22,12 @@ use crate::theme;
 use crate::workspace_view;
 use crate::workspaces::Workspace;
 
+/// The places of what the page holds in the order of the Tab key, after the panel. The field needs
+/// one of its own: a group of stops comes after the single stops of the same number.
+const NAME_STOP: isize = 6;
+const RESET_STOP: isize = 7;
+const PICTURE_STOP: isize = 8;
+
 pub(crate) struct ProjectSettings {
     /// Knows which workspace is shown and whether its settings are open.
     tabs: Entity<TabStrip>,
@@ -31,17 +36,16 @@ pub(crate) struct ProjectSettings {
     search: FocusHandle,
     /// The stop of the keyboard for the one section there is.
     section: FocusHandle,
+    /// The field of the name on the tab, made when the page is first drawn.
+    name: Option<Field>,
+    /// The project whose name stands in the field, and that name. Without it the field is written
+    /// anew when the page is drawn.
+    named: Option<(PathBuf, String)>,
+    /// The button that takes the given name back.
+    reset: FocusHandle,
     /// The buttons that give the project a picture and take it back.
     choose: FocusHandle,
     remove: FocusHandle,
-    /// The button that takes the name given to the tab back.
-    reset: FocusHandle,
-    /// The field of the name on the tab, made when the page is first drawn.
-    field: Option<Entity<InputState>>,
-    /// The folder and the name the field was last given, to tell a change of project or of name
-    /// from what is being typed.
-    given: Option<(PathBuf, String)>,
-    _typed: Option<Subscription>,
     list: Scrolling,
     page_list: Scrolling,
 }
@@ -75,20 +79,30 @@ fn page_button(id: &'static str, label: Text, focus: &FocusHandle, cx: &App) -> 
 
 impl ProjectSettings {
     pub(crate) fn new(tabs: Entity<TabStrip>, cx: &mut Context<Self>) -> Self {
-        // The picture is shown here as it is given and taken back.
-        cx.observe(&tabs, |_, _, cx| cx.notify()).detach();
+        // The name and the picture are shown here as they are given and taken back.
+        cx.observe(&tabs, |view, _, cx| {
+            // The page was closed, or another project came into view, with a name still in the
+            // field that was typed for this one.
+            let workspaces = view.tabs.read(cx).workspaces();
+            let is_open = workspaces.settings_open(workspaces.shown());
+            let shown = view.project(cx).map(|(folder, _)| folder);
+            if !is_open || view.named.as_ref().map(|(folder, _)| folder) != shown.as_ref() {
+                view.take_name(cx);
+            }
+            cx.notify();
+        })
+        .detach();
         Self {
             tabs,
             side: SidePanel::nested("project-settings-panel"),
             back: cx.focus_handle().tab_index(4).tab_stop(true),
             search: cx.focus_handle().tab_index(4).tab_stop(true),
             section: cx.focus_handle().tab_index(5).tab_stop(true),
-            choose: cx.focus_handle().tab_index(6).tab_stop(true),
-            remove: cx.focus_handle().tab_index(6).tab_stop(true),
-            reset: cx.focus_handle().tab_index(6).tab_stop(true),
-            field: None,
-            given: None,
-            _typed: None,
+            name: None,
+            named: None,
+            reset: cx.focus_handle().tab_index(RESET_STOP).tab_stop(true),
+            choose: cx.focus_handle().tab_index(PICTURE_STOP).tab_stop(true),
+            remove: cx.focus_handle().tab_index(PICTURE_STOP).tab_stop(true),
             list: Scrolling::default(),
             page_list: Scrolling::default(),
         }
@@ -156,92 +170,66 @@ impl ProjectSettings {
         Some((workspaces.projects().get(at)?.clone(), workspaces.name(at)))
     }
 
-    /// Makes the field of the name when it is needed, and writes into it the name of the shown
-    /// project when the project or its name is not the one it was last given.
-    fn sync_field(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let field = match &self.field {
-            Some(field) => field.clone(),
-            None => {
-                let field = cx.new(|cx| InputState::new(window, cx));
-                self._typed = Some(cx.subscribe_in(&field, window, |view, _, event, _, cx| {
-                    eprintln!("DBG event {}", match event { InputEvent::Change => "change", InputEvent::PressEnter{..} => "enter", InputEvent::Focus => "focus", InputEvent::Blur => "blur" });
-                    // What was typed is taken when the person is done with the field.
-                    if matches!(event, InputEvent::PressEnter { .. } | InputEvent::Blur) {
-                        view.give_name(cx);
-                    }
-                }));
-                self.field = Some(field.clone());
-                field
-            }
-        };
+    /// Makes the field of the name when it is needed, and writes the name of the shown project into
+    /// it when that is not the one that stands there. What is being typed is left alone.
+    fn write_name(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let now = self.project(cx);
-        if now != self.given {
-            let name = now
-                .as_ref()
-                .map(|(_, name)| name.clone())
-                .unwrap_or_default();
-            field.update(cx, |field, cx| field.set_value(name, window, cx));
-            self.given = now;
+        let field = self
+            .name
+            .get_or_insert_with(|| Field::new(window, cx, Self::take_name));
+        if now != self.named {
+            let name = now.clone().map(|(_, name)| name).unwrap_or_default();
+            field.set_text(name.into(), window, cx);
+            self.named = now;
         }
     }
 
-    /// Gives the shown project the name that stands in the field, if it is another than the one it
-    /// has. The field is written anew afterwards, for the name that stands may not be the typed one.
-    fn give_name(&mut self, cx: &mut Context<Self>) {
-        let (Some(field), Some((folder, name))) = (&self.field, self.given.clone()) else {
+    /// Gives the project whose name stands in the field the words that were typed there, if there
+    /// are any. The field is written anew after it: blank words leave the name of the folder.
+    fn take_name(&mut self, cx: &mut Context<Self>) {
+        let (Some(field), Some((folder, name))) = (&self.name, &self.named) else {
             return;
         };
-        let typed = field.read(cx).value();
-        if typed.trim() != name {
-            self.tabs
-                .update(cx, |tabs, cx| tabs.set_title(&folder, &typed, cx));
+        let typed = field.text(cx);
+        if *typed == *name {
+            return;
         }
-        self.given = None;
+        let folder = folder.clone();
+        self.named = None;
+        self.tabs
+            .update(cx, |tabs, cx| tabs.set_title(&folder, &typed, cx));
         cx.notify();
     }
 
-    /// The card of the name of a project on its tab: the field, and the button that takes the
-    /// given name back while there is one.
+    /// The card of the name of a project on its tab: the field, and the button that takes a given
+    /// name back while there is one.
     fn name_card(&self, folder: &Path, cx: &Context<Self>) -> Option<impl IntoElement + use<>> {
-        let field = self.field.as_ref()?;
+        let field = self.name.as_ref()?.element(
+            "project-name-field",
+            text(cx, Text::ProjectNameField).into(),
+            NAME_STOP,
+            cx,
+        );
         let is_given = self.tabs.read(cx).workspaces().title(folder).is_some();
-        let folder = folder.to_path_buf();
         let reset = is_given.then(|| {
+            let folder = folder.to_path_buf();
             page_button("project-name-reset", Text::ResetName, &self.reset, cx).on_click(
                 cx.listener(move |view, _, _, cx| {
-                    let folder = folder.clone();
                     view.tabs
                         .update(cx, |tabs, cx| tabs.set_title(&folder, "", cx));
-                    view.given = None;
-                    cx.notify();
                 }),
             )
         });
 
         Some(
             card(Text::ProjectName, cx)
-                // A text under the heading is measured at its full length unless it stands in a row
-                // that may shrink it, as the note of the picture does.
-                .child(
-                    div()
-                        .flex()
-                        .child(note(Text::ProjectNameNote, cx).flex_1().min_w_0()),
-                )
+                .child(note(Text::ProjectNameNote, cx))
                 .child(
                     div()
                         .flex()
                         .items_center()
                         .gap(px(theme::SPACE_WIDE))
-                        .child(
-                            div()
-                                .debug_selector(|| "project-name-field".into())
-                                .flex_1()
-                                .min_w_0()
-                                .overflow_hidden()
-                                .child(
-                                    Input::new(field).aria_label(text(cx, Text::ProjectNameField)),
-                                ),
-                        )
+                        .child(field)
                         .children(reset),
                 ),
         )
@@ -256,16 +244,18 @@ impl ProjectSettings {
         cx: &Context<Self>,
     ) -> Option<impl IntoElement + use<>> {
         TabStrip::pictures_folder(cx)?;
-        let given = self
-            .tabs
-            .read(cx)
-            .picture_of(self.tabs.read(cx).workspaces().shown(), cx);
+        let tabs = self.tabs.read(cx);
+        let picture = tabs.picture_of(tabs.workspaces().shown(), cx);
+        let is_given = picture
+            .as_ref()
+            .is_some_and(|picture| picture.found.is_none());
+        let found = picture.as_ref().and_then(|picture| picture.found.clone());
         let size = theme::PROJECT_PICTURE * 2.0;
         let name = gpui::SharedString::from(name.to_owned());
-        let preview = match &given {
-            Some(file) => {
+        let preview = match picture {
+            Some(picture) => {
                 let (name, radius) = (name.clone(), theme::control_radius(cx));
-                kit::given_picture(file.clone(), size, radius, move || {
+                kit::given_picture(picture.source, size, radius, move || {
                     gpui::IntoElement::into_any_element(kit::project_picture_rounded(
                         &name, size, radius,
                     ))
@@ -289,7 +279,7 @@ impl ProjectSettings {
                     .update(cx, |tabs, cx| tabs.choose_picture(folder, window, cx));
             })
         });
-        let remove = given.is_some().then(|| {
+        let remove = is_given.then(|| {
             page_button(
                 "project-picture-remove",
                 Text::RemovePicture,
@@ -323,6 +313,16 @@ impl ProjectSettings {
                             .min_w_0()
                             .gap(px(theme::SPACE_WIDE))
                             .child(note(Text::ProjectPictureNote, cx))
+                            .children(found.map(|file| {
+                                fitting(format!(
+                                    "{} {}",
+                                    text(cx, Text::PictureFromFolder),
+                                    file.display()
+                                ))
+                                .debug_selector(|| "project-picture-found".into())
+                                .text_size(px(theme::text_small(cx)))
+                                .text_color(theme::palette(cx).text_secondary)
+                            }))
                             .child(
                                 div()
                                     .flex()
@@ -335,7 +335,8 @@ impl ProjectSettings {
         )
     }
 
-    /// The page of the section: the picture of the project; the home workspace has none.
+    /// The page of the section: the name and the picture of the project; the home workspace has
+    /// neither.
     fn page(&self, window: &Window, cx: &Context<Self>) -> impl IntoElement + use<> {
         let side = if window.viewport_size().width < px(theme::NARROW_WINDOW) {
             theme::PAGE_PADDING_NARROW
@@ -362,28 +363,18 @@ impl ProjectSettings {
                     .text_size(px(theme::text_heading(cx)))
                     .font_weight(FontWeight::SEMIBOLD)
                     .child(shown(heading)),
-            )
-            .children(self.project(cx).map_or_else(
-                || {
-                    // The home workspace is a project of the system: it has nothing to set yet.
-                    vec![
-                        shown(text(cx, Text::NotBuilt))
-                            .text_size(px(theme::text_large(cx)))
-                            .text_color(theme::palette(cx).text_secondary)
-                            .into_any_element(),
-                    ]
-                },
-                |(folder, name)| {
-                    vec![
-                        self.name_card(&folder, cx)
-                            .map(IntoElement::into_any_element)
-                            .unwrap_or_else(|| div().into_any_element()),
-                        self.picture_card(folder, &name, cx)
-                            .map(IntoElement::into_any_element)
-                            .unwrap_or_else(|| div().into_any_element()),
-                    ]
-                },
-            ));
+            );
+        let column = match self.project(cx) {
+            Some((folder, name)) => column
+                .children(self.name_card(&folder, cx))
+                .children(self.picture_card(folder, &name, cx)),
+            // The home workspace is a project of the system: it has nothing to set yet.
+            None => column.child(
+                shown(text(cx, Text::NotBuilt))
+                    .text_size(px(theme::text_large(cx)))
+                    .text_color(theme::palette(cx).text_secondary),
+            ),
+        };
 
         // A page that outgrows its place scrolls, as the pages of the settings of the application.
         let content = div()
@@ -401,7 +392,7 @@ impl ProjectSettings {
 
 impl Render for ProjectSettings {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        self.sync_field(window, cx);
+        self.write_name(window, cx);
         // What is left of the window beside the side panel of the project.
         let room = workspace_view::room_beside_panel(window, cx);
         // The way back and the search stand still above the sections.
@@ -440,7 +431,7 @@ impl Render for ProjectSettings {
         self.side
             .beside(room, panel, self.page(window, cx), cx)
             .size_full()
-            // Its page may be wider than what is left, and then it scrolls: the row gives way.
+            // Without it the row is as wide as its page would like to be.
             .min_w_0()
     }
 }

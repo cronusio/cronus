@@ -327,6 +327,8 @@ mod tests {
     fn a_press_on_a_row_runs_it(cx: &mut TestAppContext) {
         let window = window(cx);
         open(window);
+        // Among all the commands its row may lie under the edge of the list.
+        window.simulate_input("screen");
 
         click(window, "found-window.toggle-full-screen");
 

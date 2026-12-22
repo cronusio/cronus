@@ -34,17 +34,17 @@ The name of a command is what it acts on and what it does, joined by a full stop
 
 A command declares the farthest that it changes: `nothing`, it only tells; `view`, what the window shows now; `kept`, something that stays after the command and can be set back; `final`, something that cannot be taken back, or the end of work that runs. It declares what it reaches: `device`, or `outside` when it sends anything off the device. Who offers or runs a command for the person can then decide by the declaration and not by its name.
 
-- Accept: `settings.open`, `settings.search`, `project.search`, `palette.open` and `window.toggle-full-screen` are declared `view`, `project.add` `kept` and `app.exit` `final`, all seven reach the `device`
-- Rev: 5 — C39
+- Accept: `settings.open`, `settings.search`, `project.search`, `palette.open`, `workspace.back`, `workspace.forward` and `window.toggle-full-screen` are declared `view`, `project.add` `kept` and `app.exit` `final`, all nine reach the `device`
+- Rev: 6 — C71
 
 ### commands.5 — Joining the list
 
 Commands join the list while the product runs, as a set with one owner, and Cronus itself brings its own in the same way as any other owner. A set joins whole or not at all. It is refused when a name is malformed, is in the list already or is twice in the set, or when a title is empty in one language or a word to find the command by is empty; the refusal names the command and what is wrong with it and, for a name that is taken, the owner that has it. A refused set leaves the list as it was.
 
-A combination never costs the person a command. When a combination is taken already, cannot be read or is one that typing needs, the command joins without it, the earlier command keeps its own, and the log says which command lost which combination and why. Typing needs every combination without Ctrl and without Alt, except the keys F1 to F24. Cronus brings no command that loses its combination.
+A combination never costs the person a command. When a combination is taken already, cannot be read or is one that typing needs, the command joins without it, the earlier command keeps its own, and the log says which command lost which combination and why. Typing needs every combination without Ctrl and without Alt, except the keys F1 to F24, and every combination of an arrow key without Alt. Cronus brings no command that loses its combination.
 
 - Accept: a set with one bad command adds none of its commands and the reason names that command; a command with a taken combination is in the list without one and runs by its name, and the earlier one is still reached by the combination; all commands of Cronus join and keep their combinations
-- Rev: 2 — C28
+- Rev: 3 — C71
 
 ### commands.6 — Running
 

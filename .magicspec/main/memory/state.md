@@ -145,3 +145,15 @@
 - Done: M58.T1 — The menu of a tab holds no entry for a picture
 - Done: M58.T2 — The page General of a project holds the card of its picture; pictures of the real window checked
 - Done: M58 — the person gives a project a picture and takes it back on the page `General` of the settings of the project, and the menu of a tab has no entry for it
+- Done: M59.T1 — A folder has a given name or none, the tab shows the given one, and it is kept for closed projects too; the tests give a name, take it back in each way and read it from the file
+- Done: M59.T2 — A field of one line in the shade and the size of a control; it takes words by Enter or by leaving it, not by leaving the window, and Escape gives them up
+- Done: M59.T3 — The page General of a project holds the card of its name and scrolls when it is too tall; seven tests fail when the parts they are for are taken out; the real window was checked in dark and light
+- Done: M59 — the person writes a name for a project on the page `General` of its settings and sees it on the tab, in the head of the side panel and after a restart, while the folder keeps its name, and takes it back there
+- Done: M60.T1 — The best icon or logo of a folder is found by its name and place, read under limits and given as a small picture in memory; checked on 47 real projects
+- Done: M60.T2 — The tab, the head of the panel and the card show the found picture where none is given; a black mark is not shown on a dark ground; the real window was checked in dark and light
+- Done: M60.T3 — The log no longer holds the line on the font of the system; the development and the release build were found to draw the same, in Geist
+- Done: M60 — a project that has an icon or a logo in its folder is shown with it on the tab, in the head of the side panel and on the card of its settings, which names the file, until the person gives another picture; the log of the program names no font that is not used
+- Done: M61.T1 — Alt and an arrow key make a combination of a command; an arrow alone, with Ctrl or with Shift is refused, for a text needs it
+- Done: M61.T2 — The open workspaces keep the way back and forward by folder, over closed and moved projects, 100 steps at most and empty after a start
+- Done: M61.T3 — The two buttons, Alt+Left and Alt+Right, the side buttons of a mouse and the palette go through the visited tabs; the real window was checked in dark and light
+- Done: M61 — the person goes back and forward through the visited tabs by the two buttons of the title strip, by `Alt+Left` and `Alt+Right`, by the side buttons of a mouse and from the palette; a button with nowhere to go is dimmed

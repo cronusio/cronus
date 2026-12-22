@@ -209,8 +209,8 @@ impl Render for WorkspaceView {
                     .map(|folder| folder.display().to_string())
                     .unwrap_or_default();
                 let picture = match self.tabs.read(cx).picture_of(workspaces.shown(), cx) {
-                    Some(file) => kit::given_picture(
-                        file,
+                    Some(picture) => kit::given_picture(
+                        picture.source,
                         theme::PROJECT_PICTURE,
                         theme::control_radius(cx),
                         {

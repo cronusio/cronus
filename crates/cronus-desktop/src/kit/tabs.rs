@@ -4,14 +4,13 @@
 //! their sides and a bar that always draws a line under itself.
 
 use std::cell::Cell;
-use std::path::PathBuf;
 use std::rc::Rc;
 
 use gpui::{
     Action, Anchor, AnyElement, App, AppContext as _, Axis, Bounds, BoxShadow, Context, Div,
-    ElementId, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Render,
-    RenderOnce, Rgba, ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Window, canvas, div, point, prelude::FluentBuilder as _, px, relative, rems,
+    ElementId, ImageSource, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
+    Render, RenderOnce, Rgba, ScrollHandle, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Window, canvas, div, point, prelude::FluentBuilder as _, px, relative, rems,
 };
 use gpui_kit::base::{self, GlobalState};
 use gpui_kit::component::button::{Button, ButtonRounded, ButtonVariants as _};
@@ -105,9 +104,9 @@ pub(crate) struct Tabs {
     pub(crate) names: Vec<SharedString>,
     /// The sign of each tab of the names, if it has one.
     pub(crate) signs: Vec<Option<Sign>>,
-    /// The picture file a person gave each tab of the names, if it has one. A sign takes its place
+    /// The picture of each tab of the names, if it has one. A sign takes its place
     /// while it shows.
-    pub(crate) pictures: Vec<Option<PathBuf>>,
+    pub(crate) pictures: Vec<Option<ImageSource>>,
     /// Whether each tab of the names is dimmed.
     pub(crate) dimmed: Vec<bool>,
     /// The shown tab; `None` is the pinned one.
@@ -242,8 +241,8 @@ impl Tabs {
                             (Some(sign), _) => sign_of(format!("tab-sign-{at}").into(), sign, cx)
                                 .into_any_element(),
                             // Inside a control, so rounded less than it.
-                            (None, Some(file)) => given_picture(
-                                file,
+                            (None, Some(picture)) => given_picture(
+                                picture,
                                 theme::SIDE_GLYPH,
                                 theme::detail_radius(cx),
                                 || Icon::new(IconName::Folder).small().into_any_element(),

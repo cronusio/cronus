@@ -41,13 +41,13 @@ panic = "deny"
 
 ### shell.b2 — Logging
 
-`logging::init()` installs a `tracing_subscriber` registry with one `fmt` layer that writes to the standard error stream, behind a filter of its own: it lets through `INFO` and above, and asks of each event its target and its message, leaving out those on a short list of the three reports of shell.16. The default `tracing-log` feature of the library carries the records GPUI writes through `log`, and for those the real target is in the field `log.target`, which the filter reads before the target of the event. An entry of the list names a target and the words that all stand in the message. The filter replaces the level and the target filters that `fmt()` had, so that no crate for patterns in the environment is needed. It then sets a panic hook that logs the text of `panic_report(message: &str, place: &str) -> String` with `tracing::error!`, because GPUI 0.3.0 panics on Windows when graphics cannot be initialised, before any window is requested.
+`logging::init()` installs a `tracing_subscriber` registry with one `fmt` layer that writes to the standard error stream, behind a filter of its own: it lets through `INFO` and above, and asks of each event its target and its message, leaving out those on a short list of the four reports of shell.16. The default `tracing-log` feature of the library carries the records GPUI writes through `log`, and for those the real target is in the field `log.target`, which the filter reads before the target of the event. An entry of the list names a target and the words that all stand in the message. The filter replaces the level and the target filters that `fmt()` had, so that no crate for patterns in the environment is needed. It then sets a panic hook that logs the text of `panic_report(message: &str, place: &str) -> String` with `tracing::error!`, because GPUI 0.3.0 panics on Windows when graphics cannot be initialised, before any window is requested.
 
 - Defines: init, panic_report
 - Visibility: interface
 - Realizes: shell.4, shell.16
-- Rev: 2 — C44
-- Accept: compiles; a unit test finds that `panic_report` gives one line with the message and the place; tests find the three reports of the libraries missing from what the log writes, in the forms `log` and `tracing` give them, and a font that fails for another family present, with information shown and detail not
+- Rev: 3 — C70
+- Accept: compiles; a unit test finds that `panic_report` gives one line with the message and the place; tests find the four reports of the libraries missing from what the log writes, in the forms `log` and `tracing` give them, and a font that fails for another family present, with information shown and detail not
 
 ### shell.b3 — Entry
 
@@ -100,13 +100,13 @@ The button is a view of `main_menu.rs`; groups and entries are constant tables t
 
 ### shell.b8 — Back and forward
 
-Two buttons of the title strip, built in the disabled state: dimmed, with no handler and no tab stop. They take their handlers from `Workspaces` once it keeps which tabs were visited.
+Two buttons of the title strip, each given as a `Step`: its `Way`, its focus and whether it leads anywhere. One that leads nowhere is dimmed, with no handler and no tab stop, and its description for assistive technology says so. The others dispatch the commands `workspace.back` and `workspace.forward`, as `Shell` does for `MouseButton::Navigate`. `Shell::go` closes an open menu and then the settings of the application, where they are open and the way is back, or asks `TabStrip::go`, which steps in `Workspaces` (workspaces.b1).
 
-- Defines: —
+- Defines: Step
 - Visibility: internal
 - Realizes: shell.11
-- Accept: a `#[gpui::test]` finds both buttons and that a press changes nothing
-- Rev: 2 — C29
+- Accept: `#[gpui::test]`s go through three tabs by the buttons, by the keys and by the side buttons of a mouse, find the buttons dimmed and passed over by Tab at the ends and that a press on them changes nothing, leave the settings by back and close an open menu on the way
+- Rev: 3 — C71
 
 ### shell.b9 — Version panel
 

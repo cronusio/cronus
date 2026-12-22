@@ -6,6 +6,10 @@ use std::fmt;
 /// named by it whatever the layout in use types.
 const PUNCTUATION: &str = "`-=[]\\;',./";
 
+/// The keys that move, named as GPUI names them. In a text they move the caret, alone and with Ctrl
+/// or Shift, so only Alt makes a combination of them.
+const ARROWS: [&str; 4] = ["left", "right", "up", "down"];
+
 /// One combination of keys. Two spellings of the same one are equal.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Keys {
@@ -48,11 +52,11 @@ impl Keys {
             rest = after;
         }
 
-        let function = is_function_key(rest);
-        if !function && !is_typed_key(rest) {
+        let (function, arrow) = (is_function_key(rest), ARROWS.contains(&rest));
+        if !function && !arrow && !is_typed_key(rest) {
             return Err(Unusable::Unreadable);
         }
-        if !function && !keys.ctrl && !keys.alt {
+        if (arrow && !keys.alt) || (!function && !keys.ctrl && !keys.alt) {
             return Err(Unusable::Typing);
         }
         rest.clone_into(&mut keys.key);
@@ -78,7 +82,11 @@ impl Keys {
 /// As the person reads it, `Ctrl+Shift+P`.
 impl fmt::Display for Keys {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let key = self.key.to_ascii_uppercase();
+        let key = if ARROWS.contains(&self.key.as_str()) {
+            self.key[..1].to_ascii_uppercase() + &self.key[1..]
+        } else {
+            self.key.to_ascii_uppercase()
+        };
         f.write_str(&self.joined(["Ctrl", "Alt", "Shift"], "+", &key))
     }
 }
@@ -114,6 +122,8 @@ mod tests {
             ("f1", "F1"),
             ("f11", "F11"),
             ("shift-f24", "Shift+F24"),
+            ("alt-left", "Alt+Left"),
+            ("ctrl-alt-down", "Ctrl+Alt+Down"),
         ] {
             let keys = Keys::parse(text).unwrap();
 
@@ -133,7 +143,16 @@ mod tests {
 
     #[test]
     fn what_typing_needs_is_not_taken() {
-        for text in ["a", "shift-a", "1", "-", "shift-/"] {
+        for text in [
+            "a",
+            "shift-a",
+            "1",
+            "-",
+            "shift-/",
+            "left",
+            "ctrl-left",
+            "ctrl-shift-right",
+        ] {
             assert_eq!(Keys::parse(text), Err(Unusable::Typing), "{text:?}");
         }
     }

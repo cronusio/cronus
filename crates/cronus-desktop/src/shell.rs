@@ -4,13 +4,13 @@ use std::sync::Arc;
 
 use gpui::{
     App, AppContext as _, Context, DismissEvent, Entity, FocusHandle, InteractiveElement as _,
-    IntoElement, KeyDownEvent, ParentElement as _, PathPromptOptions, Render, SharedString,
-    Styled as _, Subscription, Task, TitlebarOptions, Window, WindowBounds, WindowHandle,
-    WindowOptions, div, px, size,
+    IntoElement, KeyDownEvent, MouseButton, NavigationDirection, ParentElement as _,
+    PathPromptOptions, Render, SharedString, Styled as _, Subscription, Task, TitlebarOptions,
+    Window, WindowBounds, WindowHandle, WindowOptions, div, px, size,
 };
 
 use crate::appearance;
-use crate::commands;
+use crate::commands::{self, Run, WORKSPACE_BACK, WORKSPACE_FORWARD};
 use crate::fonts;
 use crate::interface::{self, TabsPlace};
 use crate::kept_projects;
@@ -26,10 +26,11 @@ use crate::shortcuts;
 use crate::status_bar::StatusBar;
 use crate::tab_strip::{self, TabStrip};
 use crate::theme;
-use crate::title_strip::TitleStrip;
+use crate::title_strip::{Step, TitleStrip};
 use crate::updates;
 use crate::version_panel::VersionPanel;
 use crate::workspace_view::WorkspaceView;
+use crate::workspaces::Way;
 
 /// Title of the main window.
 pub(crate) const WINDOW_TITLE: &str = "Cronus";
@@ -47,6 +48,8 @@ pub(crate) struct Shell {
     focus: FocusHandle,
     /// The focus of the gear of the title strip.
     settings_button: FocusHandle,
+    /// The focus of the buttons back and forward.
+    steps: [FocusHandle; 2],
     menu: Entity<MainMenu>,
     tabs: Entity<TabStrip>,
     workspace: Entity<WorkspaceView>,
@@ -76,6 +79,7 @@ impl Shell {
             version,
             focus,
             settings_button: cx.focus_handle().tab_index(0).tab_stop(true),
+            steps: [cx.focus_handle(), cx.focus_handle()],
             menu: cx.new(MainMenu::new),
             workspace: cx.new(|cx| WorkspaceView::new(tabs.clone(), cx)),
             tabs,
@@ -239,6 +243,40 @@ impl Shell {
         }
     }
 
+    /// Whether there is anywhere to go that way. The settings of the application lie over the tabs,
+    /// so the way back from them is to the shown one, and there is none forward.
+    fn can_go(&self, way: Way, cx: &App) -> bool {
+        match way {
+            _ if self.settings.is_none() => self.tabs.read(cx).workspaces().can_go(way),
+            Way::Back => true,
+            Way::Forward => false,
+        }
+    }
+
+    pub(crate) fn go_back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.go(Way::Back, window, cx);
+    }
+
+    pub(crate) fn go_forward(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.go(Way::Forward, window, cx);
+    }
+
+    fn go(&mut self, way: Way, window: &mut Window, cx: &mut Context<Self>) {
+        // The keys reach here with a menu still open.
+        self.menu.update(cx, |menu, cx| menu.dismiss(cx));
+        if self.tabs.update(cx, |tabs, cx| tabs.close_menu(cx)) {
+            window.focus(&self.focus, cx);
+        }
+        if !self.can_go(way, cx) {
+            return;
+        }
+        if self.settings.is_some() {
+            self.leave_settings(window, cx);
+        } else {
+            self.tabs.update(cx, |tabs, cx| tabs.go(way, cx));
+        }
+    }
+
     /// Closes the settings of the shown workspace, which lie in its place for content.
     fn leave_project_settings(&mut self, cx: &mut Context<Self>) {
         self.tabs.update(cx, |tabs, cx| {
@@ -270,6 +308,19 @@ impl Render for Shell {
             .on_action(cx.listener(Self::go_to_project_section))
             .on_action(cx.listener(Self::close_settings))
             .on_key_down(cx.listener(Self::key_down))
+            // The buttons at the side of a mouse, as in a browser.
+            .on_mouse_down(
+                MouseButton::Navigate(NavigationDirection::Back),
+                |_, window, cx| {
+                    window.dispatch_action(Box::new(Run::new(WORKSPACE_BACK.name)), cx);
+                },
+            )
+            .on_mouse_down(
+                MouseButton::Navigate(NavigationDirection::Forward),
+                |_, window, cx| {
+                    window.dispatch_action(Box::new(Run::new(WORKSPACE_FORWARD.name)), cx);
+                },
+            )
             .flex()
             .flex_col()
             .size_full()
@@ -308,6 +359,15 @@ impl Render for Shell {
         window
             .child(TitleStrip::new(
                 self.menu.clone(),
+                [Way::Back, Way::Forward]
+                    .into_iter()
+                    .zip(&self.steps)
+                    .map(|(way, focus)| Step {
+                        way,
+                        focus: focus.clone(),
+                        leads: self.can_go(way, cx),
+                    })
+                    .collect(),
                 self.settings_button.clone(),
                 self.settings.is_some(),
             ))

@@ -451,7 +451,7 @@ pub(crate) mod tests {
     }
 
     #[gpui::test]
-    fn back_and_forward_do_nothing(cx: &mut TestAppContext) {
+    fn back_and_forward_do_nothing_while_no_tab_was_visited(cx: &mut TestAppContext) {
         let window = window(cx);
 
         click(window, "Back");

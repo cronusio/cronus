@@ -79,10 +79,10 @@ The button with three horizontal dots opens a list under it of the groups `File`
 
 ### shell.11 — Back and forward
 
-Back and forward move through the tabs the person visited most recently, as those of a web browser do. While there is nowhere to go, a button is shown dimmed and does nothing. The way through the visited tabs is not kept yet, so both are always dimmed and say that they do not work yet.
+Back and forward move through the tabs the person visited most recently, as those of a web browser do. While there is nowhere to go, a button is shown dimmed and does nothing, and Tab does not stop on it. The side buttons of a mouse and the keys (shell.13) do the same as the two buttons, and both are commands (commands.1). Showing another tab in any way is a step, and ends the way forward; opening several projects at once is one step. A closed project is left out of the way, and no step leads to the tab that is shown already. An open menu closes first. While the settings of the application are open, back leaves them for the tab they lie over, and there is no way forward. The last 100 steps are kept while the program runs; a start has no way behind it.
 
-- Accept: both buttons are shown dimmed, pressing them changes nothing and Tab does not stop on them
-- Rev: 2 — C29
+- Accept: after three tabs were shown one after another, back shows the second and the first and is then dimmed, and forward shows the second and the third and is then dimmed; showing another tab after a step back dims forward; the keys and the side buttons of a mouse do the same; a closed project is not shown again; with the settings of the application open, back closes them and the same tab is shown; after a restart both are dimmed, a press on them changes nothing and Tab does not stop on them
+- Rev: 3 — C71
 
 ### shell.12 — Version panel
 
@@ -93,10 +93,10 @@ Pressing the version in the status bar opens a small panel above it with the nam
 
 ### shell.13 — Keyboard shortcuts
 
-`Ctrl+Shift+P` opens the palette, `Ctrl+O` adds a project, `Ctrl+,` opens the settings, `Ctrl+F` opens the search of the settings, `Ctrl+Q` closes the application and `F11` fills the screen with the window and gives it back. They are the combinations of the commands (commands.2). A combination follows the place of its key on the keyboard, so it works in a layout without Latin letters. The menu states beside each entry the keys it is or will be reached by; the keys of a feature that does not exist yet do nothing.
+`Ctrl+Shift+P` opens the palette, `Ctrl+O` adds a project, `Ctrl+,` opens the settings, `Ctrl+F` opens the search of the settings, `Ctrl+Q` closes the application, `Alt+Left` and `Alt+Right` go back and forward (shell.11) and `F11` fills the screen with the window and gives it back. They are the combinations of the commands (commands.2). A combination follows the place of its key on the keyboard, so it works in a layout without Latin letters. The menu states beside each entry the keys it is or will be reached by; the keys of a feature that does not exist yet do nothing.
 
-- Accept: each of the six does what it says, in a Latin and in a non-Latin layout; the menu states them beside their entries
-- Rev: 5 — C39
+- Accept: each of the eight does what it says, in a Latin and in a non-Latin layout; the menu states those of its entries beside them
+- Rev: 6 — C71
 
 ### shell.14 — The strips are always seen
 
@@ -115,7 +115,7 @@ The running application has an icon of its own in the operating system: on its b
 
 ### shell.16 — A log that tells about Cronus
 
-The log of the program holds what happened to Cronus, from information up, with its time, its level and where it came from. Reports of the libraries that only tell the state of the machine or the way a library looks at things, and that come at every start whatever the program does, are left out: that the debug layer of DirectX is missing in a development build, that the component library probes the text system with a font that cannot exist, and that the developer tools ask for a font called `monospace`. Every other report, also of the same libraries and of the same kind, such as a font that the program itself needs and does not get, stays.
+The log of the program holds what happened to Cronus, from information up, with its time, its level and where it came from. Reports of the libraries that only tell the state of the machine or the way a library looks at things, and that come at every start whatever the program does, are left out: that the debug layer of DirectX is missing in a development build, that the component library probes the text system with a font that cannot exist, that the developer tools ask for a font called `monospace`, and which font the system has for programs that carry none. Every other report, also of the same libraries and of the same kind, such as a font that the program itself needs and does not get, stays.
 
-- Accept: a test finds each of the three reports, as the libraries write them, missing from the log and another failure to load a font present; a started development build logs only information at start
-- Rev: 1 — C44
+- Accept: a test finds each of the four reports, as the libraries write them, missing from the log and another failure to load a font present; a started development build logs only information at start
+- Rev: 2 — C70

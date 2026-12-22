@@ -9,13 +9,14 @@ use gpui::{
     prelude::FluentBuilder as _, px,
 };
 
-use crate::commands::{Run, SETTINGS_OPEN};
+use crate::commands::{Run, SETTINGS_OPEN, WORKSPACE_BACK, WORKSPACE_FORWARD};
 use crate::icons::icon;
 use crate::kit::tip;
 use crate::language::{Text, text, title};
 use crate::main_menu::MainMenu;
 use crate::settings_page::CloseSettings;
 use crate::theme;
+use crate::workspaces::Way;
 
 #[derive(Clone, Copy)]
 enum WindowButton {
@@ -117,31 +118,58 @@ fn logo(cx: &App) -> impl IntoElement {
         )
 }
 
-/// Back or forward, which do not know the visited tabs yet: shown dimmed, with nothing behind it.
-fn history_button(
-    name: &'static str,
-    label: Text,
-    glyph: &'static str,
-    cx: &App,
-) -> impl IntoElement {
-    let mut colour = theme::palette(cx).text_secondary;
-    colour.a = 0.4;
+/// One of the two buttons that go through the visited workspaces.
+pub(crate) struct Step {
+    pub(crate) way: Way,
+    pub(crate) focus: FocusHandle,
+    /// Whether there is anywhere to go. Without it the button is dimmed and does nothing.
+    pub(crate) leads: bool,
+}
 
-    div()
-        .id(name)
-        .debug_selector(move || name.into())
-        .role(Role::Button)
-        .aria_label(text(cx, label))
-        .aria_description(text(cx, Text::HistoryNotBuilt))
-        .tooltip(tip(text(cx, label), None))
-        .flex()
-        .flex_none()
-        .items_center()
-        .justify_center()
-        .w(px(theme::title_strip_height(cx)))
-        .h_full()
-        .text_color(colour)
-        .child(icon(glyph, theme::STRIP_GLYPH, cx))
+impl Step {
+    fn element(self, cx: &App) -> impl IntoElement + use<> {
+        let (found_by, command, glyph) = match self.way {
+            Way::Back => ("Back", WORKSPACE_BACK, "\u{e72b}"),
+            Way::Forward => ("Forward", WORKSPACE_FORWARD, "\u{e72a}"),
+        };
+        let (name, run) = (title(cx, command.title), Run::new(command.name));
+        let palette = theme::palette(cx);
+        let hover = palette.hover;
+        let mut dimmed = palette.text_secondary;
+        dimmed.a = 0.4;
+
+        div()
+            .id(found_by)
+            .debug_selector(move || found_by.into())
+            // It keeps the keyboard when the last step is made, so that the next Tab goes on from
+            // here, and is no stop of its own then.
+            .track_focus(&self.focus.tab_index(0).tab_stop(self.leads))
+            .role(Role::Button)
+            .aria_label(name)
+            .tooltip(tip(name, Some(&run)))
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .w(px(theme::title_strip_height(cx)))
+            .h_full()
+            .map(|button| {
+                if self.leads {
+                    button
+                        .text_color(palette.text_primary)
+                        .hover(move |style| style.bg(hover))
+                        .focus_visible(move |style| style.bg(hover))
+                        .on_click(move |_, window, cx| {
+                            window.dispatch_action(Box::new(run.clone()), cx);
+                        })
+                } else {
+                    button
+                        .text_color(dimmed)
+                        .aria_description(text(cx, Text::NowhereToGo))
+                }
+            })
+            .child(icon(glyph, theme::STRIP_GLYPH, cx))
+    }
 }
 
 /// The button of the settings, a gear: pressing it asks for the command that opens them, as the
@@ -184,16 +212,23 @@ fn settings_button(focus: &FocusHandle, open: bool, cx: &App) -> impl IntoElemen
 #[derive(IntoElement)]
 pub(crate) struct TitleStrip {
     menu: Entity<MainMenu>,
+    steps: Vec<Step>,
     settings: FocusHandle,
     settings_open: bool,
 }
 
 impl TitleStrip {
-    /// `settings` is the focus of the button of the settings, which the window keeps, and
+    /// `steps` are the buttons after the menu, `settings` is the focus of the button of the settings, which the window keeps, and
     /// `settings_open` whether the settings of the application are open.
-    pub(crate) fn new(menu: Entity<MainMenu>, settings: FocusHandle, settings_open: bool) -> Self {
+    pub(crate) fn new(
+        menu: Entity<MainMenu>,
+        steps: Vec<Step>,
+        settings: FocusHandle,
+        settings_open: bool,
+    ) -> Self {
         Self {
             menu,
+            steps,
             settings,
             settings_open,
         }
@@ -216,8 +251,7 @@ impl RenderOnce for TitleStrip {
             .h(px(theme::title_strip_height(cx)))
             .child(logo(cx))
             .child(self.menu)
-            .child(history_button("Back", Text::Back, "\u{e72b}", cx))
-            .child(history_button("Forward", Text::Forward, "\u{e72a}", cx))
+            .children(self.steps.into_iter().map(|step| step.element(cx)))
             .child(
                 div()
                     .debug_selector(|| "title-drag".into())
@@ -235,13 +269,14 @@ impl RenderOnce for TitleStrip {
 #[cfg(test)]
 mod tests {
     use gpui::{
-        Bounds, KeyUpEvent, Keystroke, Modifiers, TestAppContext, VisualTestContext, point, px,
-        size,
+        Bounds, KeyUpEvent, Keystroke, Modifiers, MouseButton, NavigationDirection, TestAppContext,
+        VisualTestContext, point, px, size,
     };
 
-    use crate::commands;
+    use crate::commands::{self, Run, SETTINGS_OPEN};
     use crate::shading::{is_filled, point_at};
     use crate::shell::Shell;
+    use crate::shortcuts;
     use crate::theme;
 
     fn window(cx: &mut TestAppContext) -> &mut VisualTestContext {
@@ -282,6 +317,144 @@ mod tests {
         assert_eq!(window.debug_bounds("Minimize"), at(502.0, 46.0));
         assert_eq!(window.debug_bounds("Maximize"), at(548.0, 46.0));
         assert_eq!(window.debug_bounds("Close"), at(594.0, 46.0));
+    }
+
+    /// The window with two projects opened one after the other, the second shown.
+    fn window_with_projects(cx: &mut TestAppContext) -> &mut VisualTestContext {
+        let window = window(cx);
+        window.update(|_, cx| shortcuts::bind(cx));
+        for folder in ["c:/work/one", "c:/work/two"] {
+            window.simulate_keystrokes("ctrl-o");
+            window.simulate_path_prompt_response(|_| Some(vec![folder.into()]));
+            window.run_until_parked();
+        }
+        window
+    }
+
+    /// Whether the workspace of this name is the shown one: the head of its panel says so.
+    fn at(window: &mut VisualTestContext, workspace: &str) -> bool {
+        let line = match workspace {
+            "one" => "text:c:/work/one",
+            "two" => "text:c:/work/two",
+            _ => "text:System project",
+        };
+        shown(window, line)
+    }
+
+    fn click(window: &mut VisualTestContext, part: &'static str) {
+        let part = window.debug_bounds(part).unwrap().center();
+        window.simulate_click(part, Modifiers::default());
+        window.run_until_parked();
+    }
+
+    /// Whether a button is shaded under the pointer, as one that does something is.
+    fn answers(window: &mut VisualTestContext, part: &'static str) -> bool {
+        let hover = window.update(|_, cx| theme::palette(cx).hover);
+        let over = window.debug_bounds(part).unwrap().center();
+        point_at(window, over);
+        let answers = is_filled(window, part, hover);
+        point_at(window, point(px(300.0), px(200.0)));
+        answers
+    }
+
+    #[gpui::test]
+    fn the_buttons_go_through_the_visited_tabs_and_are_dimmed_at_the_ends(cx: &mut TestAppContext) {
+        let window = window_with_projects(cx);
+        assert!(at(window, "two"));
+        assert!(answers(window, "Back") && !answers(window, "Forward"));
+
+        click(window, "Back");
+        assert!(at(window, "one"));
+        assert!(answers(window, "Back") && answers(window, "Forward"));
+        click(window, "Back");
+        assert!(at(window, "home"));
+        assert!(!answers(window, "Back") && answers(window, "Forward"));
+        // At the end a press changes nothing.
+        click(window, "Back");
+        assert!(at(window, "home"));
+
+        click(window, "Forward");
+        click(window, "Forward");
+        assert!(at(window, "two"));
+        assert!(!answers(window, "Forward"));
+
+        // A press on a tab ends the way forward.
+        click(window, "Back");
+        click(window, "tab-pinned");
+        assert!(answers(window, "Back") && !answers(window, "Forward"));
+    }
+
+    #[gpui::test]
+    fn the_keys_and_the_side_buttons_of_a_mouse_go_the_same_way(cx: &mut TestAppContext) {
+        let window = window_with_projects(cx);
+
+        window.simulate_keystrokes("alt-left");
+        assert!(at(window, "one"));
+        window.simulate_keystrokes("alt-right");
+        assert!(at(window, "two"));
+
+        let anywhere = point(px(400.0), px(250.0));
+        for (way, workspace) in [
+            (NavigationDirection::Back, "one"),
+            (NavigationDirection::Forward, "two"),
+        ] {
+            window.simulate_mouse_down(anywhere, MouseButton::Navigate(way), Modifiers::default());
+            window.simulate_mouse_up(anywhere, MouseButton::Navigate(way), Modifiers::default());
+            window.run_until_parked();
+            assert!(at(window, workspace), "{way:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn back_leaves_the_settings_for_the_tab_they_lie_over(cx: &mut TestAppContext) {
+        let window = window_with_projects(cx);
+        click(window, "Back");
+        window.dispatch_action(Run::new(SETTINGS_OPEN.name));
+        assert!(shown(window, "settings-page"));
+        assert!(answers(window, "Back") && !answers(window, "Forward"));
+
+        // There is no way forward from here.
+        window.simulate_keystrokes("alt-right");
+        assert!(shown(window, "settings-page"));
+        window.simulate_keystrokes("alt-left");
+        assert!(!shown(window, "settings-page"));
+        assert!(at(window, "one"));
+        assert!(answers(window, "Forward"));
+    }
+
+    #[gpui::test]
+    fn the_keys_close_an_open_menu_on_the_way(cx: &mut TestAppContext) {
+        let window = window_with_projects(cx);
+
+        click(window, "menu-button");
+        assert!(shown(window, "menu-panel"));
+        window.simulate_keystrokes("alt-left");
+        assert!(!shown(window, "menu-panel"));
+        assert!(at(window, "one"));
+    }
+
+    #[gpui::test]
+    fn the_tab_key_stops_on_the_buttons_only_while_they_lead_somewhere(cx: &mut TestAppContext) {
+        let window = window_with_projects(cx);
+        let press = |window: &mut VisualTestContext| {
+            window.simulate_keystrokes("enter");
+            window.simulate_event(KeyUpEvent {
+                keystroke: Keystroke::parse("enter").unwrap(),
+            });
+            window.run_until_parked();
+        };
+
+        // After the menu comes back; two steps lead home, where it is dimmed.
+        window.simulate_keystrokes("tab tab");
+        press(window);
+        press(window);
+        assert!(at(window, "home"));
+        press(window);
+        assert!(at(window, "home"));
+        // The keyboard was not lost: the next stop is forward.
+        window.simulate_keystrokes("tab");
+        press(window);
+        assert!(at(window, "one"));
     }
 
     #[gpui::test]
