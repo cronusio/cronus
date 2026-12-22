@@ -15,7 +15,7 @@ use gpui::{
 };
 use gpui_kit::base::{self, GlobalState};
 use gpui_kit::component::button::{Button, ButtonRounded, ButtonVariants as _};
-use gpui_kit::component::menu::PopupMenuItem;
+use gpui_kit::component::menu::{PopupMenu, PopupMenuItem};
 use gpui_kit::component::{Icon, IconName, Selectable, Sizable as _};
 
 use super::drag::{DragGhost, line_along};
@@ -66,6 +66,24 @@ pub(crate) type Dropped = Rc<dyn Fn(Vec<PathBuf>, usize, &mut Window, &mut App)>
 /// the menu opens.
 pub(crate) type Actions = Rc<dyn Fn(Option<usize>, &App) -> Vec<TabAction>>;
 
+/// What asking for the menu of a tab with the other button of the mouse does; `None` is the pinned
+/// one, and the point is where in the window the menu opens.
+pub(crate) type Asked = Rc<dyn Fn(Option<usize>, Point<Pixels>, &mut Window, &mut App)>;
+
+/// What a press of the middle button on a tab does.
+pub(crate) type Closed = Rc<dyn Fn(usize, &mut Window, &mut App)>;
+
+/// The menu of a tab that was asked for with the other button of the mouse.
+pub(crate) struct AskedMenu {
+    /// Tells this opening apart from the others.
+    pub(crate) id: usize,
+    /// The tab; `None` is the pinned one.
+    pub(crate) tab: Option<usize>,
+    pub(crate) at: Point<Pixels>,
+    /// What leaving the menu does.
+    pub(crate) left: Pressed,
+}
+
 /// One entry of the menu of a tab.
 pub(crate) enum TabAction {
     Item {
@@ -92,12 +110,19 @@ pub(crate) struct Pinned {
     pub(crate) sign: Option<Sign>,
 }
 
-/// The button after the last tab.
+/// The button after the last tab, which opens a menu with the ways to add one.
 pub(crate) struct Adds {
     pub(crate) name: SharedString,
-    /// What asks for the same, so that the tip of the button shows the keys that do.
-    pub(crate) keys_of: Option<Box<dyn Action>>,
-    pub(crate) pressed: Pressed,
+    pub(crate) ways: Vec<Adding>,
+}
+
+/// One way to add a tab.
+#[derive(Clone)]
+pub(crate) struct Adding {
+    pub(crate) label: SharedString,
+    pub(crate) icon: IconName,
+    /// What the entry asks for. The entry shows the keys that ask for the same.
+    pub(crate) asks: Rc<dyn Action>,
 }
 
 pub(crate) struct Tabs {
@@ -125,6 +150,11 @@ pub(crate) struct Tabs {
     /// What assistive technology reads before the name of a tab on the button of its menu.
     pub(crate) menu_of: &'static str,
     pub(crate) actions: Actions,
+    /// What asking for the menu of a tab at the pointer does.
+    pub(crate) asked: Asked,
+    /// The menu that is open at the pointer.
+    pub(crate) menu: Option<AskedMenu>,
+    pub(crate) closed: Closed,
     /// What assistive technology reads on the button of the list of all the tabs.
     pub(crate) list: &'static str,
     /// Whether the tabs did not all fit when they were drawn last. The button of the list of them
@@ -180,6 +210,7 @@ impl Tabs {
             sign: pinned_sign,
         } = self.pinned;
         let taken = Rc::clone(&self.taken);
+        let asked = Rc::clone(&self.asked);
         // The sign takes the place of the house, as it takes that of the folder.
         let pinned_menu = format!("{} {name}", self.menu_of);
         let pinned_group = SharedString::from("tab-pinned-group");
@@ -208,6 +239,11 @@ impl Tabs {
                     .child(pinned_dots),
             )
             .on_click(move |_, window, cx| taken(None, window, cx))
+            .on_aux_click(move |click, window, cx| {
+                if click.is_right_click() {
+                    asked(None, click.position(), window, cx);
+                }
+            })
             // Nothing stands before this tab, so the whole of it is the place after it.
             .child(
                 ends.takes_files(ends.side(true).inset_0(), 0, true)
@@ -230,6 +266,7 @@ impl Tabs {
             .map(|(at, (((name, sign), dimmed), picture))| {
                 let shown = self.shown == Some(at);
                 let taken = Rc::clone(&self.taken);
+                let (asked, closed) = (Rc::clone(&self.asked), Rc::clone(&self.closed));
                 let menu = format!("{} {name}", self.menu_of);
                 let found_by = name.clone();
                 let group = SharedString::from(format!("tab-{at}"));
@@ -280,6 +317,13 @@ impl Tabs {
                             .child(dots),
                     )
                     .on_click(move |_, window, cx| taken(Some(at), window, cx))
+                    .on_aux_click(move |click, window, cx| {
+                        if click.is_right_click() {
+                            asked(Some(at), click.position(), window, cx);
+                        } else if click.is_middle_click() {
+                            closed(at, window, cx);
+                        }
+                    })
                     // After the rest, so that they lie over it.
                     .children(zones)
             });
@@ -359,10 +403,19 @@ impl Tabs {
         // At a side the button that adds is one more line of the column, with its name.
         let buttons = if column {
             buttons
-                .child(div().flex_1().min_w_0().child(adds_line(self.adds, text)))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .child(adds_line(self.adds, text, place, menus.area)),
+                )
                 .children(list.map(|list| div().flex_none().px_1().child(list)))
         } else {
-            buttons.gap_1().px_1().children(list).child(adds(self.adds))
+            buttons
+                .gap_1()
+                .px_1()
+                .children(list)
+                .child(adds(self.adds, place, menus.area))
         };
 
         // What is left of the strip after the tabs, for what is let go beside them.
@@ -381,8 +434,21 @@ impl Tabs {
             rest.flex().items_center().h(rems(HEIGHT))
         };
 
+        let menu = self.menu.map(|menu| {
+            let AskedMenu { id, tab, at, left } = menu;
+            let actions = Rc::clone(&menus.actions);
+            dropdown::open_at(
+                ("tab-asked", id),
+                at,
+                menus.anchor,
+                menus.area,
+                move |menu, _, cx| filled(menu, actions(tab, cx)),
+                move |window, cx| left(window, cx),
+            )
+        });
+
         // The space at the left edge is the strip's own, so the line under a row still runs to it.
-        let whole = div().flex().pl(px(theme::TABS_INSET));
+        let whole = div().flex().pl(px(theme::TABS_INSET)).children(menu);
         if column {
             whole
                 .flex_col()
@@ -621,27 +687,27 @@ fn entry(label: SharedString) -> PopupMenuItem {
 }
 
 /// The button after the last tab.
-fn adds(adds: Adds) -> impl IntoElement {
-    let Adds {
-        name,
-        keys_of,
-        pressed,
-    } = adds;
+fn adds(adds: Adds, place: TabsPlace, area: Bounds<Pixels>) -> impl IntoElement {
+    let Adds { name, ways } = adds;
     let button = Button::new("tab-add")
         .debug_selector(|| "tab-add".into())
         .ghost()
         .small()
         .icon(IconName::Plus)
-        .accessibility_label(name.clone())
-        .on_click(move |_, window, cx| pressed(window, cx));
-    Tipped::new("tab-add-tip", button, tip(name, keys_of.as_deref()))
+        .accessibility_label(name.clone());
+    ways_menu(
+        Tipped::new("tab-add-tip", button, tip(name, None)),
+        ways,
+        place,
+        area,
+    )
 }
 
 /// The button after the last tab of a column: its picture and its name stand where those of a tab
 /// do, and it is as high as a tab and as square.
-fn adds_line(adds: Adds, size: f32) -> Button {
-    let Adds { name, pressed, .. } = adds;
-    Button::new("tab-add")
+fn adds_line(adds: Adds, size: f32, place: TabsPlace, area: Bounds<Pixels>) -> impl IntoElement {
+    let Adds { name, ways } = adds;
+    let button = Button::new("tab-add")
         .debug_selector(|| "tab-add".into())
         .ghost()
         .small()
@@ -659,8 +725,31 @@ fn adds_line(adds: Adds, size: f32) -> Button {
                 .gap_2()
                 .child(Icon::new(IconName::Plus).small())
                 .child(named(name, size).debug_selector(|| "tab-add-name".into())),
-        )
-        .on_click(move |_, window, cx| pressed(window, cx))
+        );
+    ways_menu(button, ways, place, area)
+}
+
+/// The menu with the ways to add a tab, opened by `button` away from the edge the tabs stand at.
+fn ways_menu(
+    button: impl Selectable + RenderOnce + IntoElement + 'static,
+    ways: Vec<Adding>,
+    place: TabsPlace,
+    area: Bounds<Pixels>,
+) -> impl IntoElement {
+    let anchor = match place {
+        TabsPlace::Top | TabsPlace::Left => Anchor::TopLeft,
+        TabsPlace::Bottom => Anchor::BottomLeft,
+        TabsPlace::Right => Anchor::TopRight,
+    };
+    dropdown::within("tab-add-menu", button, anchor, area, move |menu, _, _| {
+        ways.iter().fold(menu, |menu, way| {
+            menu.item(
+                entry(way.label.clone())
+                    .icon(way.icon.clone())
+                    .action(way.asks.boxed_clone()),
+            )
+        })
+    })
 }
 
 /// The button that opens the list of all the tabs.
@@ -727,26 +816,27 @@ fn dots(
         dots,
         menus.anchor,
         menus.area,
-        move |menu, _, cx| {
-            actions(at, cx)
-                .into_iter()
-                .fold(menu, |menu, action| match action {
-                    TabAction::Separator => menu.separator(),
-                    TabAction::Item {
-                        label,
-                        icon,
-                        chosen,
-                    } => menu.item(
-                        entry(label)
-                            .when_some(icon, |item, icon| item.icon(icon))
-                            .disabled(chosen.is_none())
-                            .when_some(chosen, |item, chosen| {
-                                item.on_click(move |_, window, cx| chosen(window, cx))
-                            }),
-                    ),
-                })
-        },
+        move |menu, _, cx| filled(menu, actions(at, cx)),
     )
+}
+
+/// The menu of a tab with what it offers.
+fn filled(menu: PopupMenu, actions: Vec<TabAction>) -> PopupMenu {
+    actions.into_iter().fold(menu, |menu, action| match action {
+        TabAction::Separator => menu.separator(),
+        TabAction::Item {
+            label,
+            icon,
+            chosen,
+        } => menu.item(
+            entry(label)
+                .when_some(icon, |item, icon| item.icon(icon))
+                .disabled(chosen.is_none())
+                .when_some(chosen, |item, chosen| {
+                    item.on_click(move |_, window, cx| chosen(window, cx))
+                }),
+        ),
+    })
 }
 
 /// A button that is seen only while the pointer is over the group it belongs to, while the keyboard

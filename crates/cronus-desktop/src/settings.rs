@@ -3,10 +3,13 @@
 //! One JSON file under the user's local application data. Keys this version does not know are left
 //! as they are, so that an earlier build does not drop what a later one kept.
 
-use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
+use cronus_core::kept_choices::{self, Choices};
+use cronus_core::kept_file::{self, stamp};
+use cronus_core::kept_projects::{decode, encode};
 use gpui::{App, Global};
 use serde_json::{Map, Value};
 
@@ -14,12 +17,16 @@ use crate::appearance::{self, ColorScheme, Theme};
 use crate::features::{self, FeatureOrder};
 use crate::interface::{self, ChosenPlace, ChosenSide, DraggedWidth, Side, TabsPlace};
 use crate::language::{self, LanguageChoice, LanguageSetting};
+use crate::projects_folder;
 
-/// The version of the form of the file.
-const FORM_VERSION: u64 = 1;
+/// How often the file is looked at for a change made by another program.
+const CHECK_EVERY: Duration = Duration::from_millis(500);
+
+/// What the file holds, for the log.
+const HOLDS: &str = "the settings";
 
 /// The choices that are kept.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Settings {
     pub(crate) language: LanguageChoice,
     pub(crate) color_scheme: ColorScheme,
@@ -32,22 +39,32 @@ pub(crate) struct Settings {
     pub(crate) panel: Option<ChosenSide>,
     /// The order of the entries of the side panel of a workspace.
     pub(crate) features: FeatureOrder,
+    /// The folder the projects are kept in, when one was chosen.
+    pub(crate) projects_folder: Option<PathBuf>,
 }
 
 /// Where the file lives, or nothing when the system names no place for application data.
 pub(crate) fn default_path() -> Option<PathBuf> {
-    std::env::var_os("LOCALAPPDATA")
-        .map(|data| PathBuf::from(data).join("Cronus").join("settings.json"))
+    kept_choices::default_path()
 }
 
 /// Reads the kept choices. What cannot be read or is not known gives the default and a line in the
 /// log.
 pub(crate) fn load(path: &Path) -> Settings {
-    let stored = read(path);
+    of(&kept_file::read(path, HOLDS))
+}
+
+/// The choices that stand in the file.
+fn of(stored: &Map<String, Value>) -> Settings {
+    let Choices {
+        language,
+        color_scheme,
+        theme,
+    } = Choices::of(stored);
     Settings {
-        language: kept(&stored, "language", LanguageChoice::from_code),
-        color_scheme: kept(&stored, "appearance", ColorScheme::from_code),
-        theme: kept(&stored, "theme", Theme::from_code),
+        language,
+        color_scheme,
+        theme,
         side_panel: stored.get("side_panel").and_then(dragged_width),
         tabs: stored.get("tabs").and_then(chosen_place),
         panel: stored.get("panel").and_then(chosen_side),
@@ -55,6 +72,7 @@ pub(crate) fn load(path: &Path) -> Settings {
             .get("features")
             .map(feature_order)
             .unwrap_or_default(),
+        projects_folder: stored.get("projects_folder").and_then(folder),
     }
 }
 
@@ -77,6 +95,15 @@ fn feature_order(value: &Value) -> FeatureOrder {
     FeatureOrder::from_codes(entries.iter().filter_map(Value::as_str))
 }
 
+/// The folder of the file, when it is a whole path.
+fn folder(value: &Value) -> Option<PathBuf> {
+    let folder = decode(value).filter(|folder| folder.is_absolute());
+    if folder.is_none() {
+        tracing::warn!("the kept folder of the projects cannot be read");
+    }
+    folder
+}
+
 /// The chosen side of the side panels of the file, when it is one.
 fn chosen_side(value: &Value) -> Option<ChosenSide> {
     let side = |key| value.get(key)?.as_str().and_then(Side::from_code);
@@ -97,50 +124,15 @@ fn dragged_width(value: &Value) -> Option<DraggedWidth> {
     width.map(|(width, from)| DraggedWidth { width, from })
 }
 
-/// One choice of the file, or its default when the file names none or one that is not known.
-fn kept<T: Default>(
-    stored: &Map<String, Value>,
-    key: &str,
-    from_code: impl Fn(&str) -> Option<T>,
-) -> T {
-    let Some(value) = stored.get(key) else {
-        return T::default();
-    };
-    value.as_str().and_then(from_code).unwrap_or_else(|| {
-        tracing::warn!(key, "a kept choice is not known; using the default");
-        T::default()
-    })
-}
-
-/// The file as it stands; empty when there is none or it cannot be read.
-fn read(path: &Path) -> Map<String, Value> {
-    let text = match fs::read_to_string(path) {
-        Ok(text) => text,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Map::new(),
-        Err(error) => {
-            tracing::warn!(%error, "the settings could not be read; using the defaults");
-            return Map::new();
-        }
-    };
-    serde_json::from_str(&text).unwrap_or_else(|error| {
-        tracing::warn!(%error, "the settings file is damaged; using the defaults");
-        Map::new()
-    })
-}
-
-/// Writes the choices. The whole file is written beside the old one and then takes its place, so an
-/// interrupted save leaves one of the two.
+/// Writes the choices.
 pub(crate) fn save(path: &Path, settings: &Settings) -> io::Result<()> {
-    let mut stored = read(path);
-    // A file of a later form keeps its number.
-    let version = stored
-        .get("version")
-        .and_then(Value::as_u64)
-        .map_or(FORM_VERSION, |version| version.max(FORM_VERSION));
-    stored.insert("version".into(), version.into());
-    stored.insert("language".into(), settings.language.code().into());
-    stored.insert("appearance".into(), settings.color_scheme.code().into());
-    stored.insert("theme".into(), settings.theme.code().into());
+    let mut stored = kept_file::read(path, HOLDS);
+    let choices = Choices {
+        language: settings.language,
+        color_scheme: settings.color_scheme,
+        theme: settings.theme,
+    };
+    choices.put_into(&mut stored);
     match settings.side_panel {
         Some(DraggedWidth { width, from }) => stored.insert(
             "side_panel".into(),
@@ -162,6 +154,10 @@ pub(crate) fn save(path: &Path, settings: &Settings) -> io::Result<()> {
         ),
         None => stored.remove("panel"),
     };
+    match &settings.projects_folder {
+        Some(folder) => stored.insert("projects_folder".into(), encode(folder)),
+        None => stored.remove("projects_folder"),
+    };
     if settings.features == FeatureOrder::default() {
         stored.remove("features");
     } else {
@@ -171,26 +167,22 @@ pub(crate) fn save(path: &Path, settings: &Settings) -> io::Result<()> {
         );
     }
 
-    if let Some(folder) = path.parent() {
-        fs::create_dir_all(folder)?;
-    }
-    // Named by the process, so that two running copies do not write into one draft.
-    let draft = path.with_extension(format!("{}.tmp", std::process::id()));
-    let mut file = fs::File::create(&draft)?;
-    serde_json::to_writer_pretty(&mut file, &stored)?;
-    file.sync_all()?;
-    drop(file);
-    fs::rename(&draft, path)
+    kept_file::write(path, stored)
 }
 
 /// The file the running application keeps its choices in.
-struct Store(PathBuf);
+struct Store {
+    path: PathBuf,
+    /// What the file holds, as far as is known.
+    seen: Settings,
+}
 
 impl Global for Store {}
 
 /// Puts the kept choices in force and remembers where to keep later ones.
 pub(crate) fn start(cx: &mut App, path: Option<PathBuf>) {
     let settings = path.as_deref().map(load).unwrap_or_default();
+    let seen = settings.clone();
     cx.set_global(LanguageSetting::from_system(settings.language));
     appearance::choose_color_scheme(cx, settings.color_scheme);
     appearance::choose_theme(cx, settings.theme);
@@ -198,10 +190,88 @@ pub(crate) fn start(cx: &mut App, path: Option<PathBuf>) {
     interface::set_chosen_place(cx, settings.tabs);
     interface::set_chosen_side(cx, settings.panel);
     features::set_order(cx, settings.features);
+    projects_folder::set_chosen(cx, settings.projects_folder);
     match path {
-        Some(path) => cx.set_global(Store(path)),
+        Some(path) => {
+            cx.set_global(Store { path, seen });
+            watch(cx);
+        }
         None => tracing::warn!("no place for application data; choices will not be kept"),
     }
+}
+
+/// Goes on looking whether another program of Cronus changed the file.
+fn watch(cx: &App) {
+    cx.spawn(async move |cx| {
+        let mut seen = cx.update(|cx| cx.try_global::<Store>().map(|store| stamp(&store.path)));
+        loop {
+            cx.background_executor().timer(CHECK_EVERY).await;
+            let now = cx.update(|cx| cx.try_global::<Store>().map(|store| stamp(&store.path)));
+            if seen != now {
+                seen = now;
+                cx.update(take_up);
+            }
+        }
+    })
+    .detach();
+}
+
+/// Puts in force what another program changed in the file since it was read or written here. What
+/// was changed here in the meantime and is not kept yet holds against it.
+fn take_up(cx: &mut App) {
+    let Some(Store { path, seen }) = cx.try_global::<Store>() else {
+        return;
+    };
+    let now = match kept_file::look(path) {
+        Ok(Some(stored)) => of(&stored),
+        // A file that was taken away says nothing.
+        Ok(None) => return,
+        Err(error) => {
+            tracing::warn!(%error, "the changed settings cannot be read; the old ones hold");
+            return;
+        }
+    };
+    if now == *seen {
+        return;
+    }
+    let (seen, mine) = (seen.clone(), in_force(cx));
+
+    if let Some(language) = news(&seen.language, &mine.language, &now.language) {
+        language::choose(cx, language);
+    }
+    if let Some(scheme) = news(&seen.color_scheme, &mine.color_scheme, &now.color_scheme) {
+        appearance::choose_color_scheme(cx, scheme);
+    }
+    if let Some(theme) = news(&seen.theme, &mine.theme, &now.theme) {
+        appearance::choose_theme(cx, theme);
+    }
+    if let Some(width) = news(&seen.side_panel, &mine.side_panel, &now.side_panel) {
+        interface::set_dragged(cx, width);
+    }
+    if let Some(place) = news(&seen.tabs, &mine.tabs, &now.tabs) {
+        interface::set_chosen_place(cx, place);
+    }
+    if let Some(side) = news(&seen.panel, &mine.panel, &now.panel) {
+        interface::set_chosen_side(cx, side);
+    }
+    if let Some(order) = news(&seen.features, &mine.features, &now.features) {
+        features::set_order(cx, order);
+    }
+    let folder = news(
+        &seen.projects_folder,
+        &mine.projects_folder,
+        &now.projects_folder,
+    );
+    if let Some(folder) = folder {
+        projects_folder::set_chosen(cx, folder);
+    }
+    cx.global_mut::<Store>().seen = now;
+    cx.refresh_windows();
+}
+
+/// What the file says now, when that is new and nothing else was chosen here since.
+fn news<T: Clone + PartialEq>(seen: &T, mine: &T, now: &T) -> Option<T> {
+    (now != seen && mine == seen).then(|| now.clone())
 }
 
 /// Puts a language in force and keeps the choice.
@@ -240,18 +310,38 @@ pub(crate) fn order_features(cx: &mut App, order: FeatureOrder) {
     keep(cx);
 }
 
-/// Keeps the width the side panel was dragged to, once the drag is over.
-pub(crate) fn keep_panel_width(cx: &App) {
+/// Makes a folder the one the projects are kept in and keeps the choice.
+pub(crate) fn choose_projects_folder(cx: &mut App, folder: PathBuf) {
+    projects_folder::set_chosen(cx, Some(folder));
     keep(cx);
 }
 
-/// Writes the choices in force. A choice that cannot be kept still holds until the application
-/// closes.
-fn keep(cx: &App) {
-    let Some(Store(path)) = cx.try_global::<Store>() else {
-        return;
-    };
-    let settings = Settings {
+/// Gives the tabs of the projects back the place the interface file names, and keeps that.
+pub(crate) fn forget_tabs_place(cx: &mut App) {
+    interface::set_chosen_place(cx, None);
+    keep(cx);
+}
+
+/// Gives the side panels back the side the interface file names, and keeps that.
+pub(crate) fn forget_panel_side(cx: &mut App) {
+    interface::set_chosen_side(cx, None);
+    keep(cx);
+}
+
+/// Gives the projects back the folder they are kept in at first, and keeps that.
+pub(crate) fn forget_projects_folder(cx: &mut App) {
+    projects_folder::set_chosen(cx, None);
+    keep(cx);
+}
+
+/// Keeps the width the side panel was dragged to, once the drag is over.
+pub(crate) fn keep_panel_width(cx: &mut App) {
+    keep(cx);
+}
+
+/// The choices in force.
+fn in_force(cx: &App) -> Settings {
+    Settings {
         language: language::choice(cx),
         color_scheme: appearance::color_scheme(cx),
         theme: appearance::theme(cx),
@@ -259,10 +349,24 @@ fn keep(cx: &App) {
         tabs: interface::chosen_place(cx),
         panel: interface::chosen_side(cx),
         features: features::order(cx),
-    };
-    if let Err(error) = save(path, &settings) {
-        tracing::warn!(%error, "the choice could not be kept");
+        projects_folder: projects_folder::chosen(cx),
     }
+}
+
+/// Writes the choices in force, those another program made in the meantime among them. A choice that
+/// cannot be kept still holds until the application closes.
+fn keep(cx: &mut App) {
+    let Some(path) = cx.try_global::<Store>().map(|store| store.path.clone()) else {
+        return;
+    };
+    kept_file::alone(&path, || {
+        take_up(cx);
+        let settings = in_force(cx);
+        match save(&path, &settings) {
+            Ok(()) => cx.global_mut::<Store>().seen = settings,
+            Err(error) => tracing::warn!(%error, "the choice could not be kept"),
+        }
+    });
 }
 
 #[cfg(test)]
@@ -270,7 +374,7 @@ mod tests {
     use std::fs;
     use std::path::PathBuf;
 
-    use gpui::{Modifiers, TestAppContext, px, size};
+    use gpui::{Modifiers, TestAppContext, VisualTestContext, px, size};
 
     use super::{Settings, load, save, start};
     use crate::appearance::{self, ColorScheme, Theme};
@@ -278,6 +382,7 @@ mod tests {
     use crate::features::{Feature, FeatureOrder};
     use crate::interface::{ChosenPlace, DraggedWidth, TabsPlace};
     use crate::language::{self, LanguageChoice, LanguageSetting};
+    use crate::projects_folder;
     use crate::shell::Shell;
 
     /// A folder of one test, removed when the test ends.
@@ -318,6 +423,7 @@ mod tests {
         tabs: None,
         panel: None,
         features: FeatureOrder::STARTING,
+        projects_folder: None,
     };
 
     #[test]
@@ -336,6 +442,7 @@ mod tests {
                         tabs: None,
                         panel: None,
                         features: FeatureOrder::default(),
+                        projects_folder: None,
                     };
                     save(&file, &settings).unwrap();
                     assert_eq!(load(&file), settings);
@@ -453,6 +560,34 @@ mod tests {
     }
 
     #[test]
+    fn the_folder_of_the_projects_is_kept_and_forgotten() {
+        let folder = Folder::new("projects");
+        let file = folder.file();
+        let chosen = Settings {
+            projects_folder: Some(folder.0.join("Мои проекты")),
+            ..Settings::default()
+        };
+
+        save(&file, &chosen).unwrap();
+        assert_eq!(load(&file), chosen);
+        save(&file, &Settings::default()).unwrap();
+        assert!(
+            !fs::read_to_string(&file)
+                .unwrap()
+                .contains("projects_folder")
+        );
+
+        // Only a whole path says where the folder is.
+        for text in [
+            r#"{"projects_folder": "work"}"#,
+            r#"{"projects_folder": ""}"#,
+            r#"{"projects_folder": 7}"#,
+        ] {
+            assert_eq!(load(&folder.holding(text)).projects_folder, None, "{text}");
+        }
+    }
+
+    #[test]
     fn an_unknown_value_gives_the_default() {
         let folder = Folder::new("unknown");
 
@@ -486,6 +621,99 @@ mod tests {
                 "accent": "teal"
             })
         );
+    }
+
+    /// Lets the application look at the file again.
+    fn wait(window: &VisualTestContext) {
+        window.executor().advance_clock(super::CHECK_EVERY * 2);
+        window.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn what_another_program_changes_is_taken_up_and_not_written_over(cx: &mut TestAppContext) {
+        let folder = Folder::new("another");
+        let file = folder.holding(r#"{"theme": "nord", "language": "en"}"#);
+        cx.update(|cx| {
+            crate::kit::init(cx);
+            commands::start(cx);
+            start(cx, Some(file.clone()));
+        });
+        let (_, window) = cx.add_window_view(|window, cx| Shell::new("0.1.0", window, cx));
+        let changed = |theme, language| Settings {
+            theme,
+            language,
+            ..Settings::default()
+        };
+
+        save(&file, &changed(Theme::Gruvbox, LanguageChoice::English)).unwrap();
+        wait(window);
+        window.update(|_, cx| assert_eq!(appearance::theme(cx), Theme::Gruvbox));
+
+        // Changed there and here before the application looked: both hold.
+        save(&file, &changed(Theme::Catppuccin, LanguageChoice::English)).unwrap();
+        window.update(|_, cx| super::choose_language(cx, LanguageChoice::Russian));
+        assert_eq!(
+            load(&file),
+            changed(Theme::Catppuccin, LanguageChoice::Russian)
+        );
+        window.update(|_, cx| assert_eq!(appearance::theme(cx), Theme::Catppuccin));
+
+        // The same choice made in both: the one made last, here, holds.
+        save(&file, &changed(Theme::Cronus, LanguageChoice::Russian)).unwrap();
+        window.update(|_, cx| super::choose_theme(cx, Theme::Nord));
+        assert_eq!(load(&file).theme, Theme::Nord);
+    }
+
+    #[gpui::test]
+    fn a_file_that_goes_or_breaks_while_it_runs_changes_nothing(cx: &mut TestAppContext) {
+        let folder = Folder::new("breaks");
+        let file = folder.holding(r#"{"theme": "nord"}"#);
+        cx.update(|cx| {
+            crate::kit::init(cx);
+            start(cx, Some(file.clone()));
+        });
+        let (_, window) = cx.add_window_view(|window, cx| Shell::new("0.1.0", window, cx));
+
+        fs::write(&file, r#"{"theme": "#).unwrap();
+        wait(window);
+        window.update(|_, cx| assert_eq!(appearance::theme(cx), Theme::Nord));
+        fs::remove_file(&file).unwrap();
+        wait(window);
+        window.update(|_, cx| assert_eq!(appearance::theme(cx), Theme::Nord));
+    }
+
+    #[gpui::test]
+    fn the_folder_chosen_on_the_page_holds_in_the_next_run(cx: &mut TestAppContext) {
+        let folder = Folder::new("next-folder");
+        let file = folder.file();
+        cx.update(|cx| {
+            crate::kit::init(cx);
+            commands::start(cx);
+            start(cx, Some(file.clone()));
+        });
+        let (_, window) = cx.add_window_view(|window, cx| Shell::new("0.1.0", window, cx));
+        window.simulate_resize(size(px(1280.0), px(1000.0)));
+        window.dispatch_action(Run::new(SETTINGS_OPEN.name));
+        let choose = |window: &mut VisualTestContext, answer: Option<PathBuf>| {
+            let button = window.debug_bounds("settings-folder-choose").unwrap();
+            window.simulate_click(button.center(), Modifiers::default());
+            window.simulate_path_prompt_response(|options| {
+                assert!(options.directories && !options.multiple && !options.files);
+                Some(vec![answer?])
+            });
+            window.run_until_parked();
+        };
+
+        choose(window, None);
+        assert!(!file.exists());
+        choose(window, Some(folder.0.clone()));
+
+        assert_eq!(load(&file).projects_folder, Some(folder.0.clone()));
+        window.update(|_, cx| {
+            projects_folder::set_chosen(cx, None);
+            start(cx, Some(file.clone()));
+            assert_eq!(projects_folder::current(cx), folder.0);
+        });
     }
 
     #[gpui::test]

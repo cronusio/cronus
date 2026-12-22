@@ -8,7 +8,7 @@ Package `cronus-desktop` in `crates/cronus-desktop`, a program of the same name.
 
 ### shell.b1 — Workspace and package manifests
 
-`Cargo.toml` at the root holds the workspace, the one version, the path of the crate of commands and the lints:
+`Cargo.toml` at the root holds the workspace, the one version, the paths of the crates that others take and the lints:
 
 ```toml
 [workspace]
@@ -24,6 +24,7 @@ publish = false
 
 [workspace.dependencies]
 cronus-commands = { path = "crates/cronus-commands" }
+cronus-core = { path = "crates/cronus-core" }
 
 [workspace.lints.clippy]
 unwrap_used = "deny"
@@ -31,13 +32,13 @@ expect_used = "deny"
 panic = "deny"
 ```
 
-`crates/cronus-desktop/Cargo.toml` inherits the version, edition, licence, repository, `publish` and lints from the workspace and takes the crate of commands from it. Every other library of the program, the build dependencies and the development ones included, is named in it with its version; `gpui-devtools` is optional, behind the feature `devtools`, and the development dependencies add `gpui` with the feature `test-support`. `clippy.toml` at the root sets `allow-unwrap-in-tests`, `allow-expect-in-tests` and `allow-panic-in-tests` to `true`. `Cargo.lock` is tracked.
+`crates/cronus-desktop/Cargo.toml` inherits the version, edition, licence, repository, `publish` and lints from the workspace and takes the crates of commands and of what Cronus knows without a window from it. It is the one `cargo run` starts, by `default-run`. Every other library of the program, the build dependencies and the development ones included, is named in it with its version; `gpui-devtools` is optional, behind the feature `devtools`, and the development dependencies add `gpui` with the feature `test-support`. `clippy.toml` at the root sets `allow-unwrap-in-tests`, `allow-expect-in-tests` and `allow-panic-in-tests` to `true`. `Cargo.lock` is tracked.
 
 - Defines: —
 - Visibility: internal
 - Realizes: —
 - Accept: `cargo build` succeeds from a clean checkout and `cargo tree -d` shows no second version of `gpui` or `gpui_platform`; the locked versions are those that were locked before the libraries moved
-- Rev: 2 — C64
+- Rev: 3 — C79
 
 ### shell.b2 — Logging
 
@@ -60,13 +61,13 @@ panic = "deny"
 
 ### shell.b4 — Main window
 
-`open_main_window(cx: &mut App) -> Task<gpui::Result<WindowHandle<Shell>>>` opens the window with `window_options(cx: &App) -> WindowOptions` and activates the application. The options are: a `TitlebarOptions` with the title `Cronus` and `appears_transparent: true`, which on Windows removes the system's title strip and keeps the edges and resizing, `WindowBounds::centered(None, size(px(1280.), px(800.)), cx)`, and `window_min_size` 640 by 400. `Shell` implements `Render`: a full-size column with `theme::palette().ground` behind all of it, holding the title strip, the content area, which grows, and the status bar. The content area begins with `TabStrip` (workspaces.b2). While another view takes the content area, it covers the strip, and a line stands above and below it.
+`open_main_window(cx: &mut App) -> Task<gpui::Result<WindowHandle<Shell>>>` opens the window with `window_options(cx: &App) -> WindowOptions` and activates the application. The options are: a `TitlebarOptions` with the title `Cronus` and `appears_transparent: true`, which on Windows removes the system's title strip and keeps the edges and resizing, the display and the bounds that `window_place::kept` gives (shell.b15) or else `WindowBounds::centered(None, size(px(1280.), px(800.)), cx)`, and `window_min_size` 640 by 400. `Shell` implements `Render`: a full-size column with `theme::palette().ground` behind all of it, holding the title strip, the content area, which grows, and the status bar. The content area begins with `TabStrip` (workspaces.b2). While another view takes the content area, it covers the strip, and a line stands above and below it.
 
 - Defines: Shell, open_main_window, window_options, WINDOW_TITLE
 - Visibility: interface
 - Realizes: shell.1, shell.2, shell.5
 - Accept: a `#[gpui::test]` opens `Shell` and finds by `debug_bounds` that the content area begins where the title strip ends and ends where the status bar begins; a test of `window_options` finds the title, the transparent title bar and both sizes
-- Rev: 5 — C29
+- Rev: 6 — C75
 
 ### shell.b5 — Status bar
 
@@ -150,13 +151,13 @@ What is laid over the window stays between the strips: the main menu opens below
 
 ### shell.b13 — The commands of Cronus
 
-`crate::commands` of `cronus-desktop` holds the declarations of Cronus as constants, each beside its handler `fn(&mut Shell, &mut Window, &mut Context<Shell>)`, and registers them with the owner `cronus` when the main window opens, in a registry that is a global. Dropped combinations and a refusal go to the log as warnings. `Run` is the one GPUI action for all commands and carries the name; `Shell` handles it by `run`, which takes the handler out of the registry before it calls it, and logs a name it does not find. GPUI fixes its list of actions when the program is built, so a command that arrives later can have no action of its own. `palette.open` and `settings.search` are handled by the palette (palette.b1, settings.b9), and `project.add` as workspaces.b4 says. The development build adds `devtools.toggle-inspector` to the same set. `CloseSettings` stays an action of the settings page: it is the way out of one page and nothing the person asks for elsewhere.
+`crate::commands` of `cronus-desktop` takes the declarations of Cronus from `cronus-core` (commands.b6), gives each its `Handler`, which acts on the window or tells the value in force and puts another one in force, and registers them with the owner `cronus` when the main window opens, in a registry that is a global. Dropped combinations and a refusal go to the log as warnings. `Run` is the one GPUI action for all commands and carries the name and, where one is told, the code of the value; `Shell` handles it by `run`, which takes the handler out of the registry before it calls it, and logs a name it does not find. GPUI fixes its list of actions when the program is built, so a command that arrives later can have no action of its own. `palette.open` and `settings.search` are handled by the palette (palette.b1, settings.b9), and `project.add` as workspaces.b4 says. The development build adds `devtools.toggle-inspector` to the same set. `CloseSettings` stays an action of the settings page: it is the way out of one page and nothing the person asks for elsewhere.
 
 - Defines: Run
 - Visibility: internal
-- Realizes: commands.1, commands.3, commands.4, commands.6
+- Realizes: commands.1, commands.3, commands.4, commands.6, commands.8
 - Accept: a unit test registers the set of Cronus with no refusal and no dropped combination; a `#[gpui::test]` runs each command from the menu and by its keys, and an unknown name, and finds the same result and the line in the log
-- Rev: 4 — C39
+- Rev: 5 — C79
 
 ### shell.b14 — Icon
 
@@ -167,3 +168,13 @@ What is laid over the window stays between the strips: the main menu opens below
 - Realizes: shell.15
 - Accept: `cargo test` runs the three tests of the icon file and the resource; a started debug build answers with the large and small icons of its window class, 32 and 16 pixels, drawn as the file holds them
 - Rev: 1 — C42
+
+### shell.b15 — The place of the window
+
+`crate::window_place` keeps the bounds, whether the window is maximised and the `uuid` of its display in `window.json`, beside the kept choices and through the same `kept_file`. `start` reads it, `kept` gives the display and the `WindowBounds` to open with, and `watch` writes it: half a second after the last call of `observe_window_bounds`, in `on_window_should_close` and in `on_app_quit`, the last two because the window is gone or the timer is not awaited any more. The bounds are those of `Window::window_bounds`, which on Windows are the ones a maximised window goes back to and which GPUI gives back unchanged when it opens a window with them; `Window::bounds` differs from them by the invisible border. A minimised window reports itself as a normal one there, so nothing is written while `is_visible` is false, nor in full screen, whose bounds do not say whether the window was maximised before. The same place is not written twice.
+
+- Defines: Place
+- Visibility: internal
+- Realizes: shell.17
+- Accept: unit tests over a temporary directory of a round trip, a missing, damaged and later file; `#[gpui::test]`s of the options for a place that fits and that does not, and of when the file is written; the real window is driven through the cases of shell.17
+- Rev: 1 — C75

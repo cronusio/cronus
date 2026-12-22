@@ -2,6 +2,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod appearance;
+mod ask_folder;
+mod buttons;
 mod commands;
 #[cfg(feature = "devtools")]
 mod devtools;
@@ -10,18 +12,21 @@ mod fonts;
 mod found_pictures;
 mod icons;
 mod interface;
-mod kept_projects;
 mod kit;
 mod language;
 mod logging;
 mod main_menu;
+mod new_project;
 mod palette;
 mod palettes;
 mod player;
+mod project_dialog;
 mod project_pictures;
 mod project_settings;
 mod project_settings_index;
+mod projects_folder;
 mod scroll;
+mod setting_reset;
 mod settings;
 mod settings_index;
 mod settings_page;
@@ -38,6 +43,7 @@ mod theme;
 mod title_strip;
 mod updates;
 mod version_panel;
+mod window_place;
 mod workspace_footer;
 mod workspace_view;
 mod workspaces;

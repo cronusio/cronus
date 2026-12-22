@@ -1,13 +1,35 @@
 //! The commands of Cronus, and how one is run from the menu, by its keys or by its name.
 
-use cronus_commands::{Change, Declaration, Reach, Registry, Title};
+#[cfg(feature = "devtools")]
+use cronus_commands::{Change, Reach, Takes, Title};
+use cronus_commands::{Command, Declaration, Registry};
+pub(crate) use cronus_core::{
+    APP_EXIT, PALETTE_OPEN, PROJECT_ADD, PROJECT_CREATE, PROJECT_SEARCH, PROJECT_SEARCH_SETTINGS,
+    SETTINGS_OPEN, SETTINGS_SEARCH, WINDOW_TOGGLE_FULL_SCREEN, WORKSPACE_BACK, WORKSPACE_FORWARD,
+};
+use cronus_core::{
+    COLOR_SCHEME_CHOOSE, ColorScheme, LANGUAGE_CHOOSE, LanguageChoice, THEME_CHOOSE, Theme,
+};
 use gpui::{Action, App, Context, Global, SharedString, Window};
 
+use crate::appearance;
+use crate::language;
 use crate::palette::Scope;
+use crate::settings;
 use crate::shell::Shell;
 
 /// What a command does in the main window.
-pub(crate) type Handler = fn(&mut Shell, &mut Window, &mut Context<Shell>);
+#[derive(Clone, Copy)]
+pub(crate) enum Handler {
+    Act(fn(&mut Shell, &mut Window, &mut Context<Shell>)),
+    /// It puts one of its values in force, and the palette offers them to who names none.
+    Choose {
+        /// The code of the value in force.
+        now: fn(&App) -> &'static str,
+        /// Puts the value of a code in force; the code is one of those declared.
+        choose: fn(&str, &mut App),
+    },
+}
 
 /// Asks for the command with this name. GPUI fixes its list of actions when the program is built, so
 /// one action stands for every command, those that arrive later included.
@@ -15,11 +37,24 @@ pub(crate) type Handler = fn(&mut Shell, &mut Window, &mut Context<Shell>);
 #[action(namespace = cronus, no_json)]
 pub(crate) struct Run {
     name: SharedString,
+    /// The code of the value the command is told.
+    value: Option<SharedString>,
 }
 
 impl Run {
     pub(crate) fn new(name: impl Into<SharedString>) -> Self {
-        Self { name: name.into() }
+        Self {
+            name: name.into(),
+            value: None,
+        }
+    }
+
+    /// Asks for a command that takes a value.
+    pub(crate) fn with(name: impl Into<SharedString>, value: impl Into<SharedString>) -> Self {
+        Self {
+            name: name.into(),
+            value: Some(value.into()),
+        }
     }
 }
 
@@ -29,133 +64,6 @@ struct Commands(Registry<Handler>);
 
 impl Global for Commands {}
 
-pub(crate) const SETTINGS_OPEN: Declaration = Declaration {
-    name: "settings.open",
-    title: Title {
-        english: "Settings",
-        russian: "Настройки",
-    },
-    words: &["preferences", "options", "параметры", "опции"],
-    change: Change::View,
-    reach: Reach::Device,
-    keys: Some("ctrl-,"),
-};
-
-pub(crate) const SETTINGS_SEARCH: Declaration = Declaration {
-    name: "settings.search",
-    title: Title {
-        english: "Search Settings",
-        russian: "Поиск настроек",
-    },
-    words: &["find", "preferences", "найти", "параметры"],
-    change: Change::View,
-    reach: Reach::Device,
-    // Until the keys can depend on what the window shows, it answers wherever the window is.
-    keys: Some("ctrl-f"),
-};
-
-pub(crate) const PROJECT_SEARCH: Declaration = Declaration {
-    name: "project.search",
-    title: Title {
-        english: "Search Project",
-        russian: "Поиск по проекту",
-    },
-    words: &["find", "найти", "проект"],
-    change: Change::View,
-    reach: Reach::Device,
-    keys: Some("ctrl-shift-j"),
-};
-
-pub(crate) const PROJECT_SEARCH_SETTINGS: Declaration = Declaration {
-    name: "project.search-settings",
-    title: Title {
-        english: "Search Project Settings",
-        russian: "Поиск настроек проекта",
-    },
-    words: &["find", "preferences", "найти", "параметры", "проект"],
-    change: Change::View,
-    reach: Reach::Device,
-    keys: None,
-};
-
-pub(crate) const PROJECT_ADD: Declaration = Declaration {
-    name: "project.add",
-    title: Title {
-        english: "Add Project...",
-        russian: "Добавить проект...",
-    },
-    words: &["open", "folder", "new", "открыть", "папка", "новый"],
-    change: Change::Kept,
-    reach: Reach::Device,
-    keys: Some("ctrl-o"),
-};
-
-pub(crate) const WORKSPACE_BACK: Declaration = Declaration {
-    name: "workspace.back",
-    title: Title {
-        english: "Back",
-        russian: "Назад",
-    },
-    words: &["previous", "history", "tab", "предыдущая", "вкладка", "таб"],
-    change: Change::View,
-    reach: Reach::Device,
-    keys: Some("alt-left"),
-};
-
-pub(crate) const WORKSPACE_FORWARD: Declaration = Declaration {
-    name: "workspace.forward",
-    title: Title {
-        english: "Forward",
-        russian: "Вперёд",
-    },
-    words: &["next", "history", "tab", "следующая", "вкладка", "таб"],
-    change: Change::View,
-    reach: Reach::Device,
-    keys: Some("alt-right"),
-};
-
-pub(crate) const APP_EXIT: Declaration = Declaration {
-    name: "app.exit",
-    title: Title {
-        english: "Exit",
-        russian: "Выход",
-    },
-    words: &["quit", "close", "закрыть", "завершить"],
-    change: Change::Final,
-    reach: Reach::Device,
-    keys: Some("ctrl-q"),
-};
-
-pub(crate) const PALETTE_OPEN: Declaration = Declaration {
-    name: "palette.open",
-    title: Title {
-        english: "Command Palette",
-        russian: "Палитра команд",
-    },
-    words: &[],
-    change: Change::View,
-    reach: Reach::Device,
-    keys: Some("ctrl-shift-p"),
-};
-
-pub(crate) const WINDOW_TOGGLE_FULL_SCREEN: Declaration = Declaration {
-    name: "window.toggle-full-screen",
-    title: Title {
-        english: "Toggle Full Screen",
-        russian: "Во весь экран",
-    },
-    words: &[
-        "fullscreen",
-        "maximize",
-        "полный экран",
-        "полноэкранный",
-        "развернуть",
-    ],
-    change: Change::View,
-    reach: Reach::Device,
-    keys: Some("f11"),
-};
-
 #[cfg(feature = "devtools")]
 const DEVTOOLS_TOGGLE_INSPECTOR: Declaration = Declaration {
     name: "devtools.toggle-inspector",
@@ -164,6 +72,7 @@ const DEVTOOLS_TOGGLE_INSPECTOR: Declaration = Declaration {
         russian: "Инспектор интерфейса",
     },
     words: &["devtools"],
+    takes: Takes::Nothing,
     change: Change::View,
     reach: Reach::Device,
     keys: Some("ctrl-alt-i"),
@@ -171,23 +80,63 @@ const DEVTOOLS_TOGGLE_INSPECTOR: Declaration = Declaration {
 
 /// The commands Cronus brings, each with what it does.
 fn own() -> Vec<(Declaration<'static>, Handler)> {
+    use Handler::{Act, Choose};
+
     vec![
-        (SETTINGS_OPEN, Shell::open_settings),
-        (SETTINGS_SEARCH, Shell::search_settings),
-        (PROJECT_SEARCH, Shell::search_project),
-        (PROJECT_SEARCH_SETTINGS, Shell::search_project_settings),
-        (PROJECT_ADD, Shell::add_project),
-        (WORKSPACE_BACK, Shell::go_back),
-        (WORKSPACE_FORWARD, Shell::go_forward),
-        (APP_EXIT, |_, _, cx| cx.quit()),
-        (PALETTE_OPEN, Shell::open_palette),
-        (WINDOW_TOGGLE_FULL_SCREEN, |_, window, _| {
-            window.toggle_fullscreen();
-        }),
+        (SETTINGS_OPEN, Act(Shell::open_settings)),
+        (SETTINGS_SEARCH, Act(Shell::search_settings)),
+        (PROJECT_SEARCH, Act(Shell::search_project)),
+        (PROJECT_SEARCH_SETTINGS, Act(Shell::search_project_settings)),
+        (PROJECT_ADD, Act(Shell::add_project)),
+        (PROJECT_CREATE, Act(Shell::create_project)),
+        (WORKSPACE_BACK, Act(Shell::go_back)),
+        (WORKSPACE_FORWARD, Act(Shell::go_forward)),
+        (
+            THEME_CHOOSE,
+            Choose {
+                now: |cx| appearance::theme(cx).code(),
+                choose: |code, cx| {
+                    if let Some(theme) = Theme::from_code(code) {
+                        settings::choose_theme(cx, theme);
+                    }
+                },
+            },
+        ),
+        (
+            COLOR_SCHEME_CHOOSE,
+            Choose {
+                now: |cx| appearance::color_scheme(cx).code(),
+                choose: |code, cx| {
+                    if let Some(scheme) = ColorScheme::from_code(code) {
+                        settings::choose_color_scheme(cx, scheme);
+                    }
+                },
+            },
+        ),
+        (
+            LANGUAGE_CHOOSE,
+            Choose {
+                now: |cx| language::choice(cx).code(),
+                choose: |code, cx| {
+                    if let Some(choice) = LanguageChoice::from_code(code) {
+                        settings::choose_language(cx, choice);
+                    }
+                },
+            },
+        ),
+        (APP_EXIT, Act(|_, _, cx| cx.quit())),
+        (PALETTE_OPEN, Act(Shell::open_palette)),
+        (
+            WINDOW_TOGGLE_FULL_SCREEN,
+            Act(|_, window, _| window.toggle_fullscreen()),
+        ),
         #[cfg(feature = "devtools")]
-        (DEVTOOLS_TOGGLE_INSPECTOR, |_, window, cx| {
-            window.dispatch_action(Box::new(gpui_devtools::ToggleInspector), cx);
-        }),
+        (
+            DEVTOOLS_TOGGLE_INSPECTOR,
+            Act(|_, window, cx| {
+                window.dispatch_action(Box::new(gpui_devtools::ToggleInspector), cx);
+            }),
+        ),
     ]
 }
 
@@ -218,14 +167,26 @@ pub(crate) fn list(cx: &App) -> Option<&Registry<Handler>> {
     cx.try_global::<Commands>().map(|commands| &commands.0)
 }
 
+/// The command of this name, when it is one that offers values, with the code of the one in force.
+pub(crate) fn choice_of<'a>(
+    name: &str,
+    cx: &'a App,
+) -> Option<(&'a Command<Handler>, &'static str)> {
+    let command = list(cx)?.get(name)?;
+    match command.handler() {
+        Handler::Choose { now, .. } => Some((command, now(cx))),
+        Handler::Act(_) => None,
+    }
+}
+
 /// What the palette that this command opens looks in.
-fn opens(name: &str) -> Option<Scope> {
-    match name {
+fn opens(name: &SharedString, cx: &App) -> Option<Scope> {
+    match name.as_ref() {
         name if name == PALETTE_OPEN.name => Some(Scope::Commands),
         name if name == SETTINGS_SEARCH.name => Some(Scope::Settings),
         name if name == PROJECT_SEARCH.name => Some(Scope::Project),
         name if name == PROJECT_SEARCH_SETTINGS.name => Some(Scope::ProjectSettings),
-        _ => None,
+        _ => choice_of(name, cx).map(|_| Scope::Values(name.clone())),
     }
 }
 
@@ -233,24 +194,40 @@ fn opens(name: &str) -> Option<Scope> {
 /// window as it was; asking for the palette that is open once more does no more than that.
 pub(crate) fn run(shell: &mut Shell, asked: &Run, window: &mut Window, cx: &mut Context<Shell>) {
     let closed = shell.close_palette(window, cx);
-    if closed.is_some() && closed == opens(&asked.name) {
+    if asked.value.is_none() && closed.is_some() && closed == opens(&asked.name, cx) {
         return;
     }
-    let command = list(cx).and_then(|commands| commands.get(&asked.name));
+    // A dialog goes as well, but neither for itself nor for what only changes the window.
+    if asked.name != PROJECT_CREATE.name && asked.name != WINDOW_TOGGLE_FULL_SCREEN.name {
+        shell.close_dialog(window, cx);
+    }
+    let Some(command) = list(cx).and_then(|commands| commands.get(&asked.name)) else {
+        tracing::warn!(name = %asked.name, "there is no such command");
+        return;
+    };
     // Copied out, since the handler is given all of the application.
-    match command.map(|command| *command.handler()) {
-        Some(handler) => handler(shell, window, cx),
-        None => tracing::warn!(name = %asked.name, "there is no such command"),
+    match (*command.handler(), &asked.value) {
+        (Handler::Act(act), _) => act(shell, window, cx),
+        (Handler::Choose { .. }, None) => shell.choose_value(asked.name.clone(), window, cx),
+        (Handler::Choose { choose, .. }, Some(value)) => {
+            if command.value(value).is_some() {
+                choose(value, cx);
+            } else {
+                tracing::warn!(name = %asked.name, %value, "the command has no such value");
+            }
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use cronus_commands::{Change, Reach, Registry};
+    use cronus_core::OFFERS;
     use gpui::TestAppContext;
 
     use super::{
-        APP_EXIT, Handler, Run, SETTINGS_OPEN, WINDOW_TOGGLE_FULL_SCREEN, list, own, start,
+        APP_EXIT, Handler, Run, SETTINGS_OPEN, THEME_CHOOSE, Theme, WINDOW_TOGGLE_FULL_SCREEN,
+        appearance, list, own, start,
     };
     use crate::shell::Shell;
     use crate::tests::Log;
@@ -266,6 +243,7 @@ mod tests {
             ("settings.search", Change::View, "Ctrl+F"),
             ("project.search", Change::View, "Ctrl+Shift+J"),
             ("project.add", Change::Kept, "Ctrl+O"),
+            ("project.create", Change::Kept, "Ctrl+Shift+N"),
             ("workspace.back", Change::View, "Alt+Left"),
             ("workspace.forward", Change::View, "Alt+Right"),
             ("app.exit", Change::Final, "Ctrl+Q"),
@@ -277,6 +255,18 @@ mod tests {
             assert_eq!(command.reach(), Reach::Device, "{name}");
             assert_eq!(command.keys().unwrap().to_string(), keys, "{name}");
         }
+    }
+
+    #[test]
+    fn every_command_is_here_but_those_of_the_command_line() {
+        let here: Vec<_> = own().iter().map(|(declared, _)| declared.name).collect();
+        let elsewhere: Vec<_> = OFFERS
+            .iter()
+            .map(|offered| offered.name)
+            .filter(|name| !here.contains(name))
+            .collect();
+
+        assert_eq!(elsewhere, ["project.list", "project.close"]);
     }
 
     #[gpui::test]
@@ -303,6 +293,20 @@ mod tests {
         assert_eq!(log.matches("WARN").count(), 1, "{log}");
         assert!(log.contains("settings.burn"));
         assert!(window.debug_bounds("settings-page").is_none());
+    }
+
+    #[gpui::test]
+    fn an_unknown_value_changes_nothing_and_is_logged(cx: &mut TestAppContext) {
+        cx.update(start);
+        cx.update(crate::kit::init);
+        let (_, window) = cx.add_window_view(|window, cx| Shell::new("0.1.0", window, cx));
+
+        let log = Log::record(|| window.dispatch_action(Run::with(THEME_CHOOSE.name, "plaid")));
+
+        assert_eq!(log.matches("WARN").count(), 1, "{log}");
+        assert!(log.contains("plaid"));
+        window.update(|_, cx| assert_eq!(appearance::theme(cx), Theme::Cronus));
+        assert!(window.debug_bounds("values-palette").is_none());
     }
 
     #[gpui::test]

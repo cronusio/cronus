@@ -7,8 +7,9 @@
 use std::fs;
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
+use cronus_core::kept_file::{self, Stamp, stamp};
 use gpui::{App, Global, SharedString};
 use serde::Deserialize;
 
@@ -347,8 +348,7 @@ pub(crate) fn parse(text: &str) -> Result<(Interface, Vec<String>), String> {
 
 /// Where the file lives, or nothing when the system names no place for application data.
 pub(crate) fn default_path() -> Option<PathBuf> {
-    std::env::var_os("LOCALAPPDATA")
-        .map(|data| PathBuf::from(data).join("Cronus").join("interface.ron"))
+    kept_file::place("interface.ron")
 }
 
 /// Writes the file when there is none; one that is there is left as it is.
@@ -361,14 +361,6 @@ fn create(path: &Path) -> io::Result<()> {
         Err(error) if error.kind() == io::ErrorKind::AlreadyExists => Ok(()),
         Err(error) => Err(error),
     }
-}
-
-/// What tells one saved state of a file from another.
-type Stamp = Option<(SystemTime, u64)>;
-
-fn stamp(path: &Path) -> Stamp {
-    let data = fs::metadata(path).ok()?;
-    Some((data.modified().ok()?, data.len()))
 }
 
 /// The file the running application takes the values from.

@@ -4,42 +4,52 @@
 //! One JSON file of its own beside the kept choices. A path is stored as text; one that is not valid
 //! Unicode is stored as the numbers it is made of, so that reading it gives back the same path.
 
-use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value, json};
 
-use crate::project_pictures;
+use crate::kept_file::{self, Unreadable};
 
-/// The version of the form of the file.
-const FORM_VERSION: u64 = 1;
+/// What the file holds, for the log.
+const HOLDS: &str = "the open projects";
 
 /// What is kept of the open projects.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Kept {
+pub struct Kept {
     /// The folders of the open projects, in the order of their tabs.
-    pub(crate) open: Vec<PathBuf>,
+    pub open: Vec<PathBuf>,
     /// The folder of the shown project; none is the home workspace.
-    pub(crate) shown: Option<PathBuf>,
+    pub shown: Option<PathBuf>,
     /// The picture each project was given, by its folder: the name of the copy Cronus keeps.
     /// Projects that are closed keep theirs, for when they are opened again.
-    pub(crate) pictures: Vec<(PathBuf, String)>,
+    pub pictures: Vec<(PathBuf, String)>,
     /// The name each project was given for its tab, by its folder. Projects that are closed keep
     /// theirs, for when they are opened again.
-    pub(crate) titles: Vec<(PathBuf, String)>,
+    pub titles: Vec<(PathBuf, String)>,
 }
 
 /// Where the file lives, or nothing when the system names no place for application data.
-pub(crate) fn default_path() -> Option<PathBuf> {
-    std::env::var_os("LOCALAPPDATA")
-        .map(|data| PathBuf::from(data).join("Cronus").join("projects.json"))
+pub fn default_path() -> Option<PathBuf> {
+    kept_file::place("projects.json")
 }
 
 /// Reads what is kept. A file that is missing gives nothing, and one that cannot be read or has
 /// entries that are not paths gives what can be read and a line in the log.
-pub(crate) fn load(path: &Path) -> Kept {
-    let stored = read(path);
+pub fn load(path: &Path) -> Kept {
+    of(&kept_file::read(path, HOLDS))
+}
+
+/// What is kept as another program of Cronus left it; nothing when the file is not there or holds
+/// no list, which says nothing about the projects.
+pub fn look(path: &Path) -> Result<Option<Kept>, Unreadable> {
+    let stored = kept_file::look(path)?;
+    Ok(stored
+        .filter(|stored| stored.get("projects").is_some_and(Value::is_array))
+        .map(|stored| of(&stored)))
+}
+
+fn of(stored: &Map<String, Value>) -> Kept {
     let open = match stored.get("projects") {
         None => Vec::new(),
         Some(Value::Array(entries)) => entries
@@ -109,7 +119,7 @@ fn pictures(entry: Option<&Value>) -> Vec<(PathBuf, String)> {
                 entry
                     .get("file")
                     .and_then(Value::as_str)
-                    .filter(|name| project_pictures::is_name(name)),
+                    .filter(|name| is_picture_name(name)),
             );
             if picture.is_none() {
                 tracing::warn!("an entry of the kept pictures is not usable; it is left out");
@@ -119,8 +129,16 @@ fn pictures(entry: Option<&Value>) -> Vec<(PathBuf, String)> {
         .collect()
 }
 
+/// Whether `name` can be the name of a copy: one plain file name, which leads nowhere else.
+pub fn is_picture_name(name: &str) -> bool {
+    !name.is_empty()
+        && Path::new(name)
+            .file_name()
+            .is_some_and(|plain| plain == name)
+}
+
 /// A path of the file, or nothing when the entry is not one.
-fn decode(entry: &Value) -> Option<PathBuf> {
+pub fn decode(entry: &Value) -> Option<PathBuf> {
     match entry {
         Value::String(text) if !text.is_empty() => Some(PathBuf::from(text)),
         Value::Object(parts) => decode_wide(parts.get("wide")?),
@@ -129,7 +147,7 @@ fn decode(entry: &Value) -> Option<PathBuf> {
 }
 
 /// A path as the file holds it: text, or its numbers where the text would change it.
-fn encode(path: &Path) -> Value {
+pub fn encode(path: &Path) -> Value {
     match path.to_str() {
         Some(text) => Value::String(text.to_owned()),
         None => encode_wide(path),
@@ -171,32 +189,9 @@ fn decode_wide(_: &Value) -> Option<PathBuf> {
     None
 }
 
-/// The file as it stands; empty when there is none or it cannot be read.
-fn read(path: &Path) -> Map<String, Value> {
-    let text = match fs::read_to_string(path) {
-        Ok(text) => text,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Map::new(),
-        Err(error) => {
-            tracing::warn!(%error, "the kept projects could not be read; there are none");
-            return Map::new();
-        }
-    };
-    serde_json::from_str(&text).unwrap_or_else(|error| {
-        tracing::warn!(%error, "the file of the kept projects is damaged; there are none");
-        Map::new()
-    })
-}
-
-/// Writes what is kept. The whole file is written beside the old one and then takes its place, so
-/// an interrupted save leaves one of the two.
-pub(crate) fn save(path: &Path, kept: &Kept) -> io::Result<()> {
-    let mut stored = read(path);
-    // A file of a later form keeps its number, and what it holds that this form does not know.
-    let version = stored
-        .get("version")
-        .and_then(Value::as_u64)
-        .map_or(FORM_VERSION, |version| version.max(FORM_VERSION));
-    stored.insert("version".into(), version.into());
+/// Writes what is kept.
+pub fn save(path: &Path, kept: &Kept) -> io::Result<()> {
+    let mut stored = kept_file::read(path, HOLDS);
     stored.insert(
         "projects".into(),
         Value::Array(kept.open.iter().map(|folder| encode(folder)).collect()),
@@ -232,16 +227,7 @@ pub(crate) fn save(path: &Path, kept: &Kept) -> io::Result<()> {
         );
     }
 
-    if let Some(folder) = path.parent() {
-        fs::create_dir_all(folder)?;
-    }
-    // Named by the process, so that two running copies do not write into one draft.
-    let draft = path.with_extension(format!("{}.tmp", std::process::id()));
-    let mut file = fs::File::create(&draft)?;
-    serde_json::to_writer_pretty(&mut file, &stored)?;
-    file.sync_all()?;
-    drop(file);
-    fs::rename(&draft, path)
+    kept_file::write(path, stored)
 }
 
 #[cfg(test)]
@@ -249,7 +235,7 @@ mod tests {
     use std::fs;
     use std::path::PathBuf;
 
-    use super::{Kept, load, save};
+    use super::{Kept, is_picture_name, load, look, save};
 
     /// A folder of one test, removed when the test ends.
     struct Folder(PathBuf);
@@ -341,10 +327,24 @@ mod tests {
     }
 
     #[test]
+    fn only_a_plain_file_name_is_a_name() {
+        assert!(is_picture_name("17-1.png"));
+        for name in ["", "..", ".", "a/b.png", "a\\b.png", "../x.png", "c:/x.png"] {
+            assert!(!is_picture_name(name), "{name:?}");
+        }
+    }
+
+    #[test]
     fn a_missing_file_keeps_nothing() {
         let folder = Folder::new("missing");
 
         assert_eq!(load(&folder.file()), Kept::default());
+        assert_eq!(look(&folder.file()).unwrap(), None);
+        // One without a list says nothing about the projects, unlike one with an empty list.
+        assert_eq!(look(&folder.holding("{}")).unwrap(), None);
+        let empty = folder.holding(r#"{"projects": []}"#);
+        assert_eq!(look(&empty).unwrap(), Some(Kept::default()));
+        assert!(look(&folder.holding("[1")).is_err());
     }
 
     #[test]

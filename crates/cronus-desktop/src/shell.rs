@@ -1,24 +1,28 @@
 //! The main window: how it opens and what fills it.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 
+use cronus_core::kept_projects;
 use gpui::{
     App, AppContext as _, Context, DismissEvent, Entity, FocusHandle, InteractiveElement as _,
-    IntoElement, KeyDownEvent, MouseButton, NavigationDirection, ParentElement as _,
-    PathPromptOptions, Render, SharedString, Styled as _, Subscription, Task, TitlebarOptions,
-    Window, WindowBounds, WindowHandle, WindowOptions, div, px, size,
+    IntoElement, KeyDownEvent, MouseButton, NavigationDirection, ParentElement as _, Render,
+    SharedString, Styled as _, Subscription, Task, TitlebarOptions, Window, WindowBounds,
+    WindowHandle, WindowOptions, div, px, size,
 };
 
 use crate::appearance;
+use crate::ask_folder::ask;
 use crate::commands::{self, Run, WORKSPACE_BACK, WORKSPACE_FORWARD};
 use crate::fonts;
 use crate::interface::{self, TabsPlace};
-use crate::kept_projects;
 use crate::kit;
-use crate::language::{Text, text};
+use crate::language::Text;
 use crate::main_menu::MainMenu;
 use crate::palette::{CommandPalette, Scope};
+use crate::project_dialog::{Answer, ProjectDialog};
 use crate::project_settings_index::GoToProjectSection;
+use crate::projects_folder;
 use crate::settings;
 use crate::settings_index::{GoTo, Target};
 use crate::settings_page::{CloseSettings, SettingsPage};
@@ -29,6 +33,7 @@ use crate::theme;
 use crate::title_strip::{Step, TitleStrip};
 use crate::updates;
 use crate::version_panel::VersionPanel;
+use crate::window_place;
 use crate::workspace_view::WorkspaceView;
 use crate::workspaces::Way;
 
@@ -38,7 +43,7 @@ pub(crate) const WINDOW_TITLE: &str = "Cronus";
 /// Width and height the window opens with, where the display has the room.
 const OPENING_SIZE: (f32, f32) = (1280.0, 800.0);
 /// Width and height the window cannot be made smaller than.
-const SMALLEST_SIZE: (f32, f32) = (640.0, 400.0);
+pub(crate) const SMALLEST_SIZE: (f32, f32) = (640.0, 400.0);
 
 /// What the main window shows: the title strip, the content area, which holds the tabs of the
 /// workspaces or the settings, and the status bar.
@@ -57,6 +62,8 @@ pub(crate) struct Shell {
     settings: Option<Entity<SettingsPage>>,
     /// The command palette while it is open.
     palette: Option<(Entity<CommandPalette>, Subscription)>,
+    /// The dialog that creates a project while it is open.
+    dialog: Option<(Entity<ProjectDialog>, Subscription)>,
 }
 
 impl Shell {
@@ -85,6 +92,7 @@ impl Shell {
             tabs,
             settings: None,
             palette: None,
+            dialog: None,
         }
     }
 
@@ -123,19 +131,19 @@ impl Shell {
         self.show_palette(Scope::ProjectSettings, window, cx);
     }
 
+    /// Opens the palette with the values of a command, one of which it is told.
+    pub(crate) fn choose_value(
+        &mut self,
+        command: SharedString,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.show_palette(Scope::Values(command), window, cx);
+    }
+
     /// Opens the palette over whatever the window shows, in place of an open menu, list or panel.
     fn show_palette(&mut self, scope: Scope, window: &mut Window, cx: &mut Context<Self>) {
-        // Each gives the focus back to what opened it, and the palette remembers that.
-        self.menu.update(cx, |menu, cx| menu.close(window, cx));
-        self.version_panel
-            .update(cx, |panel, cx| panel.close(window, cx));
-        if self.tabs.update(cx, |tabs, cx| tabs.close_menu(cx)) {
-            // What had the focus goes with the menu.
-            window.focus(&self.focus, cx);
-        }
-        if let Some(page) = &self.settings {
-            page.update(cx, |page, cx| page.close_list(window, cx));
-        }
+        self.close_lists(window, cx);
         let palette = cx.new(|cx| CommandPalette::open(scope, window, cx));
         let dismissed = cx.subscribe_in(
             &palette,
@@ -148,6 +156,21 @@ impl Shell {
         cx.notify();
     }
 
+    /// Closes an open menu, list or panel before something is laid over the window.
+    fn close_lists(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // Each gives the focus back to what opened it, and what is laid over remembers that.
+        self.menu.update(cx, |menu, cx| menu.close(window, cx));
+        self.version_panel
+            .update(cx, |panel, cx| panel.close(window, cx));
+        if self.tabs.update(cx, |tabs, cx| tabs.close_menu(cx)) {
+            // What had the focus goes with the menu.
+            window.focus(&self.focus, cx);
+        }
+        if let Some(page) = &self.settings {
+            page.update(cx, |page, cx| page.close_list(window, cx));
+        }
+    }
+
     /// Closes the palette and gives the focus back. Says what it looked in, when it was open.
     pub(crate) fn close_palette(
         &mut self,
@@ -158,7 +181,7 @@ impl Shell {
         let before = palette.read(cx).before().unwrap_or(&self.focus).clone();
         window.focus(&before, cx);
         cx.notify();
-        Some(palette.read(cx).scope())
+        Some(palette.read(cx).scope().clone())
     }
 
     /// Goes to what the search of the settings found: the page of it, and the card.
@@ -193,32 +216,60 @@ impl Shell {
     pub(crate) fn add_project(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         // The keys reach here with the menu still open.
         self.menu.update(cx, |menu, cx| menu.dismiss(cx));
-        let asked = cx.prompt_for_paths(PathPromptOptions {
-            files: false,
-            directories: true,
-            multiple: true,
-            prompt: Some(text(cx, Text::AddProjects).into()),
-        });
+        let start = projects_folder::start(cx);
+        let asked = ask(Text::OpenProjectPrompt, start, true, window, cx);
         cx.spawn_in(window, async move |shell, cx| {
-            let folders = match asked.await {
-                Ok(Ok(Some(folders))) => folders,
+            let folders = asked.await;
+            if folders.is_empty() {
                 // The person left the dialog, or it went with the window.
-                Ok(Ok(None)) | Err(_) => return,
-                Ok(Err(error)) => {
-                    tracing::warn!(%error, "the folder of a project could not be asked for");
-                    return;
-                }
-            };
+                return;
+            }
             let opened = shell.update_in(cx, |shell, window, cx| {
-                // The tabs are in the main view.
-                shell.leave_settings(window, cx);
-                shell.tabs.update(cx, |tabs, cx| tabs.open(folders, cx));
+                shell.open_projects(folders, window, cx);
             });
             if let Err(error) = opened {
                 tracing::warn!(%error, "the window closed before its project opened");
             }
         })
         .detach();
+    }
+
+    /// Opens a tab for each folder and shows the last one.
+    fn open_projects(
+        &mut self,
+        folders: Vec<PathBuf>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        // The tabs are in the main view.
+        self.leave_settings(window, cx);
+        self.tabs.update(cx, |tabs, cx| tabs.open(folders, cx));
+    }
+
+    /// Opens the dialog that creates a project; one that is open stays as it is.
+    pub(crate) fn create_project(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.dialog.is_some() {
+            return;
+        }
+        self.close_lists(window, cx);
+        let dialog = cx.new(|cx| ProjectDialog::open(window, cx));
+        let answered = cx.subscribe_in(&dialog, window, |shell, _, answer, window, cx| {
+            shell.close_dialog(window, cx);
+            if let Answer::Created(folder) = answer {
+                shell.open_projects(vec![folder.clone()], window, cx);
+            }
+        });
+        self.dialog = Some((dialog, answered));
+        cx.notify();
+    }
+
+    /// Closes the dialog, if there is one, and gives the focus back.
+    pub(crate) fn close_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some((dialog, _)) = self.dialog.take() {
+            let before = dialog.read(cx).before().unwrap_or(&self.focus).clone();
+            window.focus(&before, cx);
+            cx.notify();
+        }
     }
 
     pub(crate) fn open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -356,6 +407,9 @@ impl Render for Shell {
         if let Some((palette, _)) = &self.palette {
             content = content.child(palette.clone());
         }
+        if let Some((dialog, _)) = &self.dialog {
+            content = content.child(dialog.clone());
+        }
         window
             .child(TitleStrip::new(
                 self.menu.clone(),
@@ -405,10 +459,15 @@ fn separator(name: &'static str, cx: &App) -> impl IntoElement + use<> {
         .bg(theme::palette(cx).line)
 }
 
-/// How the main window opens: without the system's title bar, in the middle of the display.
+/// How the main window opens: without the system's title bar, as it was left the last time, or in
+/// the middle of the main display.
 pub(crate) fn window_options(cx: &App) -> WindowOptions {
     let (width, height) = OPENING_SIZE;
     let (min_width, min_height) = SMALLEST_SIZE;
+    let (display_id, window_bounds) = window_place::kept(cx).unwrap_or_else(|| {
+        let opening = size(px(width), px(height));
+        (None, WindowBounds::centered(None, opening, cx))
+    });
     WindowOptions {
         titlebar: Some(TitlebarOptions {
             title: Some(WINDOW_TITLE.into()),
@@ -416,11 +475,8 @@ pub(crate) fn window_options(cx: &App) -> WindowOptions {
             appears_transparent: true,
             ..Default::default()
         }),
-        window_bounds: Some(WindowBounds::centered(
-            None,
-            size(px(width), px(height)),
-            cx,
-        )),
+        window_bounds: Some(window_bounds),
+        display_id,
         window_min_size: Some(size(px(min_width), px(min_height))),
         ..Default::default()
     }
@@ -440,7 +496,9 @@ pub(crate) fn open_main_window(cx: &mut App) -> Task<gpui::Result<WindowHandle<S
     tab_strip::keep_projects_in(cx, kept_projects::default_path());
     interface::start(cx, interface::default_path());
     updates::start(cx, Arc::new(updates::GitHub));
+    window_place::start(cx, window_place::default_path());
     let opening = cx.open_window(window_options(cx), |window, cx| {
+        window_place::watch(window, cx);
         cx.new(|cx| Shell::new(env!("CARGO_PKG_VERSION"), window, cx))
     });
     cx.spawn(async move |cx| {
@@ -452,7 +510,7 @@ pub(crate) fn open_main_window(cx: &mut App) -> Task<gpui::Result<WindowHandle<S
 
 #[cfg(test)]
 mod tests {
-    use gpui::{Bounds, TestAppContext, point, px, size};
+    use gpui::{Bounds, TestAppContext, WindowBounds, point, px, size};
 
     use super::{Shell, WINDOW_TITLE, window_options};
     use crate::commands::{self, Run, SETTINGS_OPEN};
@@ -601,6 +659,30 @@ mod tests {
             options.window_bounds.map(|bounds| bounds.get_bounds().size),
             Some(size(px(1280.0), px(800.0)))
         );
+        assert_eq!(options.window_min_size, Some(size(px(640.0), px(400.0))));
+    }
+
+    #[gpui::test]
+    fn the_window_opens_where_it_was_left(cx: &mut TestAppContext) {
+        let file = std::env::temp_dir().join(format!("cronus-shell-{}.json", std::process::id()));
+        let (display, name) = cx.update(|cx| {
+            let display = &cx.displays()[0];
+            (display.id(), display.uuid().unwrap())
+        });
+        let text = format!(
+            r#"{{"x": 10, "y": 20, "width": 900, "height": 700, "maximized": true, "display": "{name}"}}"#
+        );
+        std::fs::write(&file, text).unwrap();
+
+        let options = cx.update(|cx| {
+            crate::window_place::start(cx, Some(file.clone()));
+            window_options(cx)
+        });
+        std::fs::remove_file(&file).unwrap();
+
+        let left = Bounds::new(point(px(10.0), px(20.0)), size(px(900.0), px(700.0)));
+        assert_eq!(options.window_bounds, Some(WindowBounds::Maximized(left)));
+        assert_eq!(options.display_id, Some(display));
         assert_eq!(options.window_min_size, Some(size(px(640.0), px(400.0))));
     }
 }

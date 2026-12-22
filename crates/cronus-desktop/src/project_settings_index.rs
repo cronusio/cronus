@@ -1,7 +1,7 @@
 //! What the search of the settings of a project finds: the sections of their page, by name in
 //! either language.
 
-use cronus_commands::{Change, Declaration, Reach, Registry, Title};
+use cronus_commands::{Change, Declaration, Reach, Registry, Takes, Title};
 use gpui::{Action, SharedString};
 
 use crate::language::{Language, Text};
@@ -55,6 +55,7 @@ impl ProjectSection {
                 russian: title.in_language(Language::Russian),
             },
             words: &[],
+            takes: Takes::Nothing,
             change: Change::View,
             reach: Reach::Device,
             keys: None,

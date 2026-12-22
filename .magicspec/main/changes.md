@@ -857,3 +857,75 @@
 - Evidence: unit tests of the order, of what is pinned and of an order that is read back with mistakes in it; tests of the window for the line, the order, the pinned entries, the copy at either side, a restart and the keyboard; five parts were broken and the tests found each; the real window was driven by messages of the pointer in both variants, with the panel at the left and at the right, and kept the order over a restart; its pictures showed the copy in the font of the system, which was put right
 - Why: the person puts what is used most where it is wanted, and the entries of plugins to come will need the same
 - Layer: neutral
+
+## C74 — A project can be created
+
+- Source: request of the user, 2026-12-22: beside opening a project, create one, from the menu of the title strip and from a menu of the button with a plus; and a folder in the global settings where projects are kept, in which a new one is offered to be created and from which one is opened
+- Kind: addition
+- Status: built
+- Affects: P31, workspaces.1, workspaces.4, workspaces.22, workspaces.b3, workspaces.b4, workspaces.b22, settings.6, settings.11, settings.b4, settings.b11, shell.10, shell.13, commands.4, design.13, design.b6
+- Changes: P31 — new; workspaces.22, workspaces.b22, settings.11, settings.b11 — new; workspaces.1 — the plus opens a menu; workspaces.4 — the choice of a folder starts where projects are kept; workspaces.b3 — the menu of the plus; workspaces.b4 — the dialog is asked for by a library that can be told where to start; settings.6 — `General` holds the folder; settings.b4 — the folder is among the kept choices; shell.10, shell.13, commands.4 — the new command, and `project.add` is called `Open Project...`; design.13 — the tip of the plus names no keys; design.b6 — a dialog
+- Built by: M64
+- Evidence: unit tests of the names Windows takes and refuses and of the making of the folder; tests of the window for the dialog by the keys, by the pointer and by the menu of the plus at each place of the strip, for a taken name, a folder that cannot be made, another folder, each way of leaving, the keyboard and three sizes; parts were broken and the tests found them; the real window was driven in both variants: a project was made, and the dialog of the system opened in the folder of the projects
+- Why: a new project is the first thing a person does here, and leaving for the file manager to make a folder breaks it
+- Layer: neutral
+
+## C75 — The window opens as it was left
+
+- Source: request of the user, 2026-12-22: at the start the window has the state it had before, filling the screen or not
+- Kind: addition
+- Status: built
+- Affects: P32, shell.1, shell.17, shell.b4, shell.b15, settings.b4
+- Changes: P32 — new; shell.17, shell.b15 — new; shell.1 — the size and the middle of the display are those of the first start; shell.b4 — the options take the kept place; settings.b4 — the reading and writing of the file is shared by all that is kept
+- Built by: M65
+- Evidence: unit tests of the file and of what fits a display; tests of the window for a change that settles, for closing, for leaving the program and for a window that is minimised or in full screen; parts were broken and the tests found them; the real window was placed, maximised, minimised, put in full screen, closed at once after a change, ended from outside and left mostly outside the display, and opened again to the pixel where it was meant to
+- Why: a person arranges the windows of their desk once, and a program that forgets it has to be arranged at every start
+- Layer: neutral
+
+## C76 — A sign that gives a changed setting back
+
+- Source: request of the user, 2026-12-22: a setting that was changed gets a circle with an arrow against the clock, which sets it back; its tip names the first value where that is more than on or off; not every setting needs one
+- Kind: addition
+- Status: built
+- Affects: P33, settings.12, settings.b12, design.b6
+- Changes: P33 — new; settings.12, settings.b12 — new; design.b6 — the sign, and a source of its own for the pictures that the default set of the library leaves out
+- Built by: M66
+- Evidence: a test of the window presses the sign of each setting, finds the first value in force and kept, the sign gone and the keyboard on the setting; a test finds every picture the program names in the program; parts were broken and the tests found them; pictures of the real window in both variants show the sign and its tip, and pressing it gave the theme back
+- Why: a person tries a setting out more freely when one press takes it back, and need not remember what it was
+- Layer: neutral
+
+## C77 — The other buttons of the mouse on a tab
+
+- Source: the backlog, taken up on the request of the user to go on with the plan without stops, 2026-12-22
+- Kind: addition
+- Status: built
+- Affects: P34, workspaces.3, workspaces.5, workspaces.23, workspaces.b3, workspaces.b23
+- Changes: P34 — new; workspaces.23, workspaces.b23 — new; workspaces.3, workspaces.5 — the menu and the closing have a second way; workspaces.b3 — the menu of a tab is made in one place for both
+- Built by: M67
+- Evidence: tests of the window close by the middle button and not the home tab, open the menu by the right button at every place of the strip inside the content area, and find the keyboard where it was; parts were broken and the tests found them; the real window was driven in both variants and at its smallest size
+- Why: the two gestures are what people know from the tabs of a browser, and the button with three dots is a small target
+- Layer: neutral
+
+## C78 — Commands with a value to choose
+
+- Source: the backlog, taken up on the request of the user to go on with the plan without stops, 2026-12-22
+- Kind: addition
+- Status: built
+- Affects: P35, commands.2, commands.3, commands.4, commands.5, commands.7, commands.8, commands.b2, commands.b4, commands.b5, commands.b6, palette.1, palette.3, palette.4, palette.7, palette.b1, palette.b2, language.b2, shell.b1, shell.b13
+- Changes: P35 — new; commands.8 — new; commands.2 — a command declares what it takes; commands.3, commands.4 — three new commands; commands.5 — a value that cannot be used refuses the set; commands.7 — a command is found by its values; commands.b6 — the crate of what Cronus knows without a window; palette.7 — new; palette.1, palette.3, palette.4 — the values of a command are a fourth thing the palette looks in; language.b2 — the choice stands in that crate; shell.b1 — its path
+- Built by: M68
+- Evidence: unit tests of the values and their refusals; tests of the window choose a value by its name and by the arrows, find the one in force marked and chosen first, and leave without a change; parts were broken and the tests found them; the real window was driven in both variants
+- Why: looks and language are changed from the keyboard where everything else is asked for, and a value is what a command line cannot do without
+- Layer: neutral
+
+## C79 — Cronus on the command line
+
+- Source: the backlog and P5, taken up on the request of the user to go on with the plan without stops, 2026-12-22
+- Kind: addition
+- Status: built
+- Affects: P36, commands.3, commands.4, commands.9, commands.10, commands.b7, commands.b8, shell.b1, shell.b13, settings.b4, workspaces.9, workspaces.b6
+- Changes: P36 — new; commands.9, commands.10, commands.b7, commands.b8 — new; commands.3, commands.4 — two commands that only the command line has; shell.b13 — the declarations stand where both programs read them; settings.b4, workspaces.b6, workspaces.9 — a running window takes up what another program changed, and neither writes over the other
+- Built by: M69
+- Evidence: unit tests of the reading of a line, of every command and of a damaged file; tests of the window follow a change of the file, merge it with one made here at the same moment and stay with a file that goes or breaks; four writers at once lose nothing; parts were broken and the tests found them; the program was run beside the real window, which showed the project it opened, the theme and the language it chose
+- Why: what the product does has to be reachable by scripts and agents, and the command line proves that it can be done without the interface
+- Layer: neutral

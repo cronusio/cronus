@@ -41,7 +41,7 @@ impl fmt::Display for CommandName {
     }
 }
 
-fn is_half(text: &str) -> bool {
+pub(crate) fn is_half(text: &str) -> bool {
     text.starts_with(|first: char| first.is_ascii_lowercase())
         && !text.ends_with('-')
         && text

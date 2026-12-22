@@ -30,7 +30,19 @@ _No releases yet._ To try the current state, build it from source as described i
 
 ## Usage
 
-_To be written. Every feature of the desktop application is also planned as a `cronus` command._
+Every feature of the desktop application is also planned as a `cronus` command, and a window that is open follows what the command changes:
+
+```sh
+cronus project add .        # open the current folder as a project
+cronus project list         # the folders of the open projects
+cronus project close .      # close it; the folder stays as it is
+cronus theme choose nord
+cronus color-scheme choose dark
+cronus language choose en
+cronus help                 # everything that can be asked for
+```
+
+From the source, put `cargo run -p cronus-cli --` in place of `cronus`.
 
 ## Plugins
 

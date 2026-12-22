@@ -90,6 +90,8 @@
     preview_height: 64,
     // Thickness of a bar in that picture that stands for a line of text.
     preview_bar: 4,
+    // Width and height of the sign that gives a changed setting back its first value.
+    reset_sign: 20,
     // Width of a field that opens a list, and of the list.
     select_width: 220,
 
@@ -102,6 +104,10 @@
     submenu_width: 220,
     // Width of the panel the version opens.
     version_panel_width: 260,
+
+    // ---- Dialogs.
+    // Width of a dialog.
+    dialog_width: 460,
 
     // ---- Command palette.
     // Width of the command palette.

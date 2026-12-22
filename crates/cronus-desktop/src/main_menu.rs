@@ -12,7 +12,8 @@ use gpui::{
 };
 
 use crate::commands::{
-    self, APP_EXIT, PALETTE_OPEN, PROJECT_ADD, Run, SETTINGS_OPEN, WINDOW_TOGGLE_FULL_SCREEN,
+    self, APP_EXIT, PALETTE_OPEN, PROJECT_ADD, PROJECT_CREATE, Run, SETTINGS_OPEN,
+    WINDOW_TOGGLE_FULL_SCREEN,
 };
 use crate::icons::icon;
 use crate::kit::{Group, Menu, Row, tip};
@@ -46,6 +47,7 @@ const SECTIONS: &[Section] = &[
         title: Text::File,
         entries: &[
             Entry::Command(PROJECT_ADD.name),
+            Entry::Command(PROJECT_CREATE.name),
             Entry::Separator,
             Entry::Command(SETTINGS_OPEN.name),
             Entry::Separator,
@@ -337,7 +339,15 @@ pub(crate) mod tests {
         let window = window(cx);
         click(window, "menu-button");
         press_group(window, FILE);
-        for text in ["text:Settings", "text:Ctrl+,", "text:Exit", "text:Ctrl+Q"] {
+        for text in [
+            "text:Open Project...",
+            "text:Create Project...",
+            "text:Ctrl+Shift+N",
+            "text:Settings",
+            "text:Ctrl+,",
+            "text:Exit",
+            "text:Ctrl+Q",
+        ] {
             assert!(shown(window, text), "{text}");
         }
 
@@ -417,7 +427,7 @@ pub(crate) mod tests {
         press_enter(window);
         assert!(shown(window, "menu-panel"));
         // Tab stays in the menu. Down goes around the list of the group and past its line.
-        window.simulate_keystrokes("tab down right down down down down");
+        window.simulate_keystrokes("tab down right down down down down down down");
         press_enter(window);
 
         assert!(!shown(window, "menu-panel"));
@@ -429,8 +439,8 @@ pub(crate) mod tests {
         let window = window(cx);
         click(window, "menu-button");
 
-        // Into the list of View, back out, up to File and into its list to its second row.
-        window.simulate_keystrokes("down down down right left up up right down");
+        // Into the list of View, back out, up to File and into its list to its third row.
+        window.simulate_keystrokes("down down down right left up up right down down");
         press_enter(window);
 
         assert!(shown(window, "settings-page"));

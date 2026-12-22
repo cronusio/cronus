@@ -6,8 +6,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use gpui::{
-    App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, SharedString, Styled, Subscription, Window, div, px,
+    App, AppContext as _, Context, Entity, FocusHandle, Focusable as _, InteractiveElement as _,
+    IntoElement, ParentElement as _, SharedString, Styled, Subscription, Window, div, px,
 };
 use gpui_kit::component::input::{Escape, Input, InputEvent, InputState};
 
@@ -17,7 +17,7 @@ pub(crate) struct Field {
     state: Entity<InputState>,
     /// The words the owner last put in, which Escape brings back.
     given: Rc<RefCell<SharedString>>,
-    _done: Subscription,
+    _heard: Subscription,
 }
 
 impl Field {
@@ -29,22 +29,48 @@ impl Field {
         cx: &mut Context<V>,
         done: impl Fn(&mut V, &mut Context<V>) + 'static,
     ) -> Self {
+        let ends = |event: &InputEvent, window: &Window| match event {
+            InputEvent::PressEnter { .. } => true,
+            InputEvent::Blur => window.is_window_active(),
+            InputEvent::Change | InputEvent::Focus => false,
+        };
+        Self::with(window, cx, ends, done)
+    }
+
+    /// An empty field whose words are the owner's as they are typed. `changed` is called at every
+    /// change of them.
+    pub(crate) fn heard<V: 'static>(
+        window: &mut Window,
+        cx: &mut Context<V>,
+        changed: impl Fn(&mut V, &mut Context<V>) + 'static,
+    ) -> Self {
+        let changes = |event: &InputEvent, _: &Window| matches!(event, InputEvent::Change);
+        Self::with(window, cx, changes, changed)
+    }
+
+    /// A field that calls `then` at the events that `counts`.
+    fn with<V: 'static>(
+        window: &mut Window,
+        cx: &mut Context<V>,
+        counts: impl Fn(&InputEvent, &Window) -> bool + 'static,
+        then: impl Fn(&mut V, &mut Context<V>) + 'static,
+    ) -> Self {
         let state = cx.new(|cx| InputState::new(window, cx));
-        let _done = cx.subscribe_in(&state, window, move |view, _, event, window, cx| {
-            let is_done = match event {
-                InputEvent::PressEnter { .. } => true,
-                InputEvent::Blur => window.is_window_active(),
-                InputEvent::Change | InputEvent::Focus => false,
-            };
-            if is_done {
-                done(view, cx);
+        let _heard = cx.subscribe_in(&state, window, move |view, _, event, window, cx| {
+            if counts(event, window) {
+                then(view, cx);
             }
         });
         Self {
             state,
             given: Rc::default(),
-            _done,
+            _heard,
         }
+    }
+
+    /// What has the focus while the person types.
+    pub(crate) fn focus(&self, cx: &App) -> FocusHandle {
+        self.state.focus_handle(cx)
     }
 
     /// The words as they stand, taken or not.

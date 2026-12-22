@@ -293,6 +293,27 @@ impl Workspaces {
         self.forget_visits(&closed);
     }
 
+    /// Opens and closes what another program opened and closed, without showing what is opened: the
+    /// person is somewhere else. Says whether anything was closed.
+    pub(crate) fn follow(&mut self, opened: &[PathBuf], closed: &[PathBuf]) -> bool {
+        let before = self.projects.len();
+        for folder in closed {
+            if let Some(at) = self.projects.iter().position(|open| open == folder) {
+                self.close(at);
+            }
+        }
+        let is_closed = self.projects.len() < before;
+        for folder in opened {
+            self.add(folder.clone(), self.projects.len());
+        }
+        is_closed
+    }
+
+    /// Takes the names from another program.
+    pub(crate) fn set_titles(&mut self, titles: Vec<(PathBuf, String)>) {
+        self.titles = titles;
+    }
+
     /// Puts the project at `from` where `to` stands among the others, the ones between moving over
     /// by one. What the project is doing and which of its pages are open go with it, and the shown
     /// workspace stays the one it was. A place that is not there, or the same place, changes
@@ -435,6 +456,19 @@ mod tests {
         workspaces.close(0);
         workspaces.show(Workspace::Project(0));
         assert_eq!(workspaces.shown(), Workspace::Home);
+    }
+
+    #[test]
+    fn what_another_program_opens_and_closes_leaves_the_shown_one() {
+        let mut workspaces = open(&["c:/a", "c:/b", "c:/c"]);
+        let folders = |names: &[&str]| names.iter().map(PathBuf::from).collect::<Vec<_>>();
+
+        assert!(workspaces.follow(&folders(&["c:/d", "c:/b"]), &folders(&["c:/a", "c:/gone"])));
+
+        assert_eq!(workspaces.projects(), folders(&["c:/b", "c:/c", "c:/d"]));
+        assert_eq!(workspaces.shown(), Workspace::Project(1));
+        assert!(!workspaces.follow(&folders(&["c:/e"]), &[]));
+        assert_eq!(workspaces.shown(), Workspace::Project(1));
     }
 
     #[test]

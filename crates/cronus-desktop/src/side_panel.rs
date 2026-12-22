@@ -221,7 +221,7 @@ fn width_at(side: Side, pointer: Pixels, row: Bounds<Pixels>) -> f32 {
 }
 
 /// Keeps the dragged width once the button is let go.
-fn release(resizing: &Cell<bool>, cx: &App) {
+fn release(resizing: &Cell<bool>, cx: &mut App) {
     if resizing.take() {
         keep_panel_width(cx);
     }

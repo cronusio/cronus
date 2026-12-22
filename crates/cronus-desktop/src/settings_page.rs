@@ -12,14 +12,19 @@ use gpui::{
 };
 
 use crate::appearance::{self, ColorScheme, Theme, Variant};
+use crate::ask_folder::ask;
+use crate::buttons::button;
 use crate::commands::SETTINGS_SEARCH;
 use crate::icons::icon;
 use crate::interface::{self, Side, TabsPlace};
-use crate::kit::{Choice, Select};
-use crate::language::{self, LanguageChoice, Text, fitting, shown, text};
+use crate::kit::{Choice, Select, reset_sign};
+use crate::language::{self, LanguageChoice, Text, fitting, shown, text, title};
+use crate::projects_folder;
 use crate::scroll::Scrolling;
+use crate::setting_reset;
 use crate::settings::{
-    choose_color_scheme, choose_language, choose_panel_side, choose_tabs_place, choose_theme,
+    choose_color_scheme, choose_language, choose_panel_side, choose_projects_folder,
+    choose_tabs_place, choose_theme,
 };
 use crate::settings_index::{Card, Target};
 use crate::settings_sections::{GROUPS, Section, sections};
@@ -47,10 +52,14 @@ pub(crate) struct SettingsPage {
     /// The stops of the side panel, one for each section.
     entries: Vec<(Section, FocusHandle)>,
     language: Entity<Select<LanguageChoice>>,
+    /// The button that chooses the folder of the projects.
+    folder: FocusHandle,
     tabs: Entity<Select<TabsPlace>>,
     panel: Entity<Select<Side>>,
     schemes: [FocusHandle; ColorScheme::ALL.len()],
     themes: [FocusHandle; Theme::ALL.len()],
+    /// The signs that give a changed setting back its first value, in the order of the cards.
+    resets: [FocusHandle; Card::ALL.len()],
     side: SidePanel,
     open: Section,
     /// The scrolling of the sections and of the page beside them.
@@ -72,10 +81,12 @@ impl SettingsPage {
                 .map(|section| (section, cx.focus_handle().tab_index(2).tab_stop(true)))
                 .collect(),
             language: cx.new(|cx| Select::new(3, cx)),
+            folder: cx.focus_handle().tab_index(3).tab_stop(true),
             tabs: cx.new(|cx| Select::new(3, cx)),
             panel: cx.new(|cx| Select::new(3, cx)),
             schemes: ColorScheme::ALL.map(|_| cx.focus_handle().tab_index(3).tab_stop(true)),
             themes: Theme::ALL.map(|_| cx.focus_handle().tab_index(3).tab_stop(true)),
+            resets: Card::ALL.map(|_| cx.focus_handle().tab_index(3).tab_stop(true)),
             side: SidePanel::new("settings-panel"),
             open: Section::default(),
             section_list: Scrolling::default(),
@@ -247,6 +258,46 @@ impl SettingsPage {
             )
     }
 
+    /// The sign beside the name of the setting of a card, while it is not what it was at first.
+    fn reset(&self, card: Card, cx: &Context<Self>) -> Option<Stateful<Div>> {
+        let first = setting_reset::first_value(card, cx)?;
+        let name = format!("{} {first}", text(cx, Text::ResetTo));
+        let (_, focus) = Card::ALL
+            .iter()
+            .zip(&self.resets)
+            .find(|(one, _)| **one == card)?;
+        let id = match card {
+            Card::Language => "reset-language",
+            Card::ProjectsFolder => "reset-folder",
+            Card::ColorScheme => "reset-scheme",
+            Card::Themes => "reset-theme",
+            Card::TabsPlace => "reset-tabs",
+            Card::PanelSide => "reset-panel",
+        };
+
+        Some(reset_sign(id, name.into(), focus, cx).on_click(cx.listener(
+            move |page, _, window, cx| {
+                setting_reset::reset(card, cx);
+                page.focus_setting(card, window, cx);
+                cx.notify();
+            },
+        )))
+    }
+
+    /// Gives the keyboard to what the setting of a card is chosen with: the sign that had it goes
+    /// away when it is pressed. Of the pictures the first stands for the first value.
+    fn focus_setting(&self, card: Card, window: &mut Window, cx: &mut App) {
+        match card {
+            Card::Language => self.language.read(cx).field().clone(),
+            Card::ProjectsFolder => self.folder.clone(),
+            Card::ColorScheme => self.schemes[0].clone(),
+            Card::Themes => self.themes[0].clone(),
+            Card::TabsPlace => self.tabs.read(cx).field().clone(),
+            Card::PanelSide => self.panel.read(cx).field().clone(),
+        }
+        .focus(window, cx);
+    }
+
     /// One colour scheme to choose: a small picture of the window in it, and its name.
     fn scheme_choice(
         choice: ColorScheme,
@@ -254,7 +305,7 @@ impl SettingsPage {
         cx: &Context<Self>,
     ) -> impl IntoElement + use<> {
         let theme = appearance::theme(cx);
-        let name = text(cx, choice.name());
+        let name = title(cx, choice.title());
         let is_chosen = choice == appearance::color_scheme(cx);
         // The system scheme is shown half in each variant.
         let (left, right) = match choice {
@@ -273,7 +324,7 @@ impl SettingsPage {
 
     /// The card of the appearance page that holds the colour scheme.
     fn scheme_card(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
-        card(Text::ColorScheme, cx)
+        card_with(Text::ColorScheme, self.reset(Card::ColorScheme, cx), cx)
             .debug_selector(|| "settings-card".into())
             .child(note(Text::SchemeFollows, cx))
             .child(
@@ -320,7 +371,7 @@ impl SettingsPage {
             4
         };
 
-        card(Text::Themes, cx)
+        card_with(Text::Themes, self.reset(Card::Themes, cx), cx)
             .debug_selector(|| "themes-card".into())
             .child(note(Text::ThemesAbout, cx))
             .child(
@@ -354,15 +405,64 @@ impl SettingsPage {
                     .gap(px(theme::SPACE_WIDE))
                     .child(
                         div()
-                            .child(
+                            .child(named(
                                 shown(text(cx, Text::InterfaceLanguage))
                                     .text_size(px(theme::text_large(cx)))
                                     .font_weight(FontWeight::MEDIUM),
-                            )
+                                self.reset(Card::Language, cx),
+                            ))
                             .child(note(Text::SystemFollows, cx)),
                     )
                     .child(self.language.clone()),
             )
+    }
+
+    /// The card of the folder the projects are kept in: where it is, and the button that chooses
+    /// another.
+    fn folder_card(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        card_with(
+            Text::ProjectsFolder,
+            self.reset(Card::ProjectsFolder, cx),
+            cx,
+        )
+        .debug_selector(|| "settings-folder-card".into())
+        .child(note(Text::ProjectsFolderNote, cx))
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap(px(theme::SPACE_WIDE))
+                .child(
+                    fitting(projects_folder::current(cx).display().to_string())
+                        .debug_selector(|| "settings-folder".into())
+                        .flex_1(),
+                )
+                .child(
+                    button(
+                        "settings-folder-choose",
+                        Text::ChooseFolder,
+                        &self.folder,
+                        cx,
+                    )
+                    .on_click(cx.listener(|_, _, window, cx| {
+                        Self::choose_folder(window, cx);
+                    })),
+                ),
+        )
+    }
+
+    fn choose_folder(window: &mut Window, cx: &mut Context<Self>) {
+        let start = projects_folder::start(cx);
+        let asked = ask(Text::ChooseFolderPrompt, start, false, window, cx);
+        cx.spawn(async move |page, cx| {
+            let Some(folder) = asked.await.pop() else {
+                return;
+            };
+            // The choice stands even if the page was left in the meantime.
+            cx.update(|cx| choose_projects_folder(cx, folder));
+            _ = page.update(cx, |_, cx| cx.notify());
+        })
+        .detach();
     }
 
     fn tabs_card(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
@@ -377,11 +477,12 @@ impl SettingsPage {
                     .gap(px(theme::SPACE_WIDE))
                     .child(
                         div()
-                            .child(
+                            .child(named(
                                 shown(text(cx, Text::TabsPlace))
                                     .text_size(px(theme::text_large(cx)))
                                     .font_weight(FontWeight::MEDIUM),
-                            )
+                                self.reset(Card::TabsPlace, cx),
+                            ))
                             .child(note(Text::TabsAbout, cx)),
                     )
                     .child(self.tabs.clone()),
@@ -400,11 +501,12 @@ impl SettingsPage {
                     .gap(px(theme::SPACE_WIDE))
                     .child(
                         div()
-                            .child(
+                            .child(named(
                                 shown(text(cx, Text::PanelSide))
                                     .text_size(px(theme::text_large(cx)))
                                     .font_weight(FontWeight::MEDIUM),
-                            )
+                                self.reset(Card::PanelSide, cx),
+                            ))
                             .child(note(Text::PanelAbout, cx)),
                     )
                     .child(self.panel.clone()),
@@ -487,7 +589,9 @@ impl SettingsPage {
             .items_center()
             .text_size(px(theme::text_body(cx)))
             .child(match self.open {
-                Section::General => column.child(self.language_card(cx)),
+                Section::General => column
+                    .child(self.language_card(cx))
+                    .child(self.folder_card(cx)),
                 Section::Appearance => column
                     .child(self.scheme_card(cx))
                     .child(self.themes_card(window, cx))
@@ -502,6 +606,21 @@ impl SettingsPage {
 
 /// A block of a page under its heading.
 pub(crate) fn card(heading: Text, cx: &App) -> Div {
+    card_with(heading, None, cx)
+}
+
+/// The name of a setting and, when it was changed, the sign that takes the change back.
+fn named(name: Div, reset: Option<Stateful<Div>>) -> Div {
+    div()
+        .flex()
+        .items_center()
+        .gap(px(theme::SPACE))
+        .child(name)
+        .children(reset)
+}
+
+/// A card whose heading is the name of its one setting.
+fn card_with(heading: Text, reset: Option<Stateful<Div>>, cx: &App) -> Div {
     let palette = theme::palette(cx);
 
     div()
@@ -513,11 +632,12 @@ pub(crate) fn card(heading: Text, cx: &App) -> Div {
         .bg(palette.card)
         .border(px(theme::LINE_THICKNESS))
         .border_color(palette.line)
-        .child(
+        .child(named(
             shown(text(cx, heading))
                 .text_size(px(theme::text_card_heading(cx)))
                 .font_weight(FontWeight::SEMIBOLD),
-        )
+            reset,
+        ))
 }
 
 /// A line under a heading or a label that says more about it.
@@ -666,7 +786,7 @@ impl Choice for LanguageChoice {
     }
 
     fn caption(self, cx: &App) -> &'static str {
-        text(cx, self.name())
+        title(cx, self.title())
     }
 
     fn current(cx: &App) -> Self {

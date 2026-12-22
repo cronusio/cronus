@@ -27,6 +27,8 @@ pub(crate) struct FinderRow {
     /// Why the row is there, when its label does not say it.
     pub(crate) note: Option<SharedString>,
     pub(crate) keys: Option<SharedString>,
+    /// Marks the row that is in force already; what assistive technology reads of the mark.
+    pub(crate) in_force: Option<SharedString>,
     /// What choosing the row asks for.
     pub(crate) action: Box<dyn Action>,
 }
@@ -41,6 +43,8 @@ pub(crate) struct FinderTexts {
 pub(crate) struct Finder {
     field: Entity<InputState>,
     list: Entity<CommandState>,
+    /// The row chosen when the list appears, when that is not the first.
+    start: Option<usize>,
     /// The words last written into the empty field.
     hint: SharedString,
     _typed: Subscription,
@@ -67,9 +71,16 @@ impl Finder {
         Self {
             field,
             list,
+            start: None,
             hint: SharedString::default(),
             _typed,
         }
+    }
+
+    /// Makes the row at this place, not the first, the chosen one when the list appears.
+    pub(crate) fn starting_at(mut self, row: Option<usize>) -> Self {
+        self.start = row;
+        self
     }
 
     pub(crate) fn text(&self, cx: &App) -> SharedString {
@@ -100,6 +111,15 @@ impl Finder {
             self.hint = hint.clone();
             self.field
                 .update(cx, |field, cx| field.set_placeholder(hint, window, cx));
+        }
+        // The list knows its rows only after it has been drawn with them.
+        if let Some(row) = self.start.take() {
+            let list = self.list.clone();
+            window.defer(cx, move |window, cx| {
+                list.update(cx, |list, cx| {
+                    list.set_selected_index(Some(IndexPath::new(row)), window, cx);
+                });
+            });
         }
         let field = self.field.clone();
         let row_height =
@@ -161,13 +181,17 @@ fn item(row: FinderRow, height: f32) -> CommandItem {
         label,
         note,
         keys,
+        in_force,
         action,
     } = row;
     // What assistive technology reads of the row.
-    let read = match &keys {
-        Some(keys) => format!("{label}, {keys}").into(),
-        None => label.clone(),
-    };
+    let read = [Some(&label), keys.as_ref(), in_force.as_ref()]
+        .into_iter()
+        .flatten()
+        .map(SharedString::as_ref)
+        .collect::<Vec<_>>()
+        .join(", ");
+    let marked = in_force.is_some();
     CommandItem::new()
         .label(read)
         .action(action)
@@ -195,6 +219,15 @@ fn item(row: FinderRow, height: f32) -> CommandItem {
                             .flex_none()
                             .text_size(px(theme::text_small(cx)))
                             .text_color(palette.text_secondary),
+                    )
+                })
+                .when(marked, |row| {
+                    row.child(
+                        div()
+                            .debug_selector(|| "found-in-force".into())
+                            .ml_auto()
+                            .flex_none()
+                            .child(Icon::new(IconName::Check).size(px(theme::SIDE_GLYPH))),
                     )
                 })
         })

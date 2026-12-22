@@ -102,6 +102,11 @@ fn fit<H>(
     let others: Vec<(&str, String)> = [command.title().hidden(shown)]
         .into_iter()
         .chain(command.words())
+        .chain(
+            command
+                .values()
+                .flat_map(|value| [value.title.shown(shown), value.title.hidden(shown)]),
+        )
         .chain([name.as_str()])
         .map(|other| (other, fold(other)))
         .collect();
@@ -164,7 +169,7 @@ fn in_other_layout(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::{LATIN, RUSSIAN, Shown};
-    use crate::{Change, Declaration, Reach, Registry, Title};
+    use crate::{Change, Declaration, Reach, Registry, Takes, Title, Value};
 
     const fn declared(
         name: &'static str,
@@ -177,6 +182,7 @@ mod tests {
             name,
             title: Title { english, russian },
             words,
+            takes: Takes::Nothing,
             change: Change::View,
             reach: Reach::Device,
             keys,
@@ -313,6 +319,28 @@ mod tests {
         for text in ["вперед", "вперёд", "ВПЕРЁД", "dgth`l"] {
             assert_eq!(registry.find(text, Shown::Russian).len(), 1, "{text}");
         }
+    }
+
+    #[test]
+    fn a_command_is_found_by_the_titles_of_its_values() {
+        const NIGHT: Title<'static> = Title {
+            english: "Night",
+            russian: "Ночь",
+        };
+        let mut command = declared("theme.choose", "Choose Theme", "Выбрать тему", &[], None);
+        command.takes = Takes::OneOf(&[Value {
+            code: "n1",
+            title: NIGHT,
+        }]);
+        let mut registry = Registry::default();
+        registry.register("test", [(command, ())]).unwrap();
+
+        for (text, by) in [("nig", "Night"), ("ноч", "Ночь")] {
+            let found = registry.find(text, Shown::English);
+            assert_eq!(found[0].by.as_deref(), Some(by), "{text}");
+        }
+        // The code is not something a person reads.
+        assert!(registry.find("n1", Shown::English).is_empty());
     }
 
     #[test]

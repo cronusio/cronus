@@ -10,10 +10,10 @@ The second layer of the interface. Inside the one window the person keeps a home
 
 ### workspaces.1 — Strip of tabs
 
-A strip of tabs runs along the top of the content area, under the title strip and as wide as the window, in the ground colour and with a thin line under it; the person can put it at another edge (workspaces.8). It keeps 4 units of room at its left edge, before the first tab, at every place; the line under a row still runs to the edge. The tabs stand side by side with no line between or around them: the shown one is told by its shade alone, with its two corners away from the line rounded (design.10) and its foot on the line. They are in the colours of the theme, with their names in ordinary text (design.2). It holds, from the left: the tab of the home workspace, a tab for each open project in the order they were opened, and after the last one the button of the list (workspaces.6) and a button with a plus that adds a project (workspaces.4). What is under the strip belongs to the shown workspace. Pressing a tab shows its workspace. The settings of the application belong to no workspace and cover the strip while they are open.
+A strip of tabs runs along the top of the content area, under the title strip and as wide as the window, in the ground colour and with a thin line under it; the person can put it at another edge (workspaces.8). It keeps 4 units of room at its left edge, before the first tab, at every place; the line under a row still runs to the edge. The tabs stand side by side with no line between or around them: the shown one is told by its shade alone, with its two corners away from the line rounded (design.10) and its foot on the line. They are in the colours of the theme, with their names in ordinary text (design.2). It holds, from the left: the tab of the home workspace, a tab for each open project in the order they were opened, and after the last one the button of the list (workspaces.6) and a button with a plus, `Add project`, whose menu offers to open a project (workspaces.4) and to create one (workspaces.22). What is under the strip belongs to the shown workspace. Pressing a tab shows its workspace. The settings of the application belong to no workspace and cover the strip while they are open.
 
 - Accept: in a started product the strip begins where the title strip ends and holds the home tab and the button; with two projects both buttons stand right after the second tab; with the settings open the strip is not seen, and after them it is as before; the home tab starts 4 units in from the left edge of the strip at each of the four places
-- Rev: 6 — C43
+- Rev: 7 — C74
 
 ### workspaces.2 — Home workspace
 
@@ -27,24 +27,24 @@ The home workspace is always open and its tab is always the first. It shows a pi
 
 The tab of a project shows its picture, its name 8 units after it, and a button with three dots, one above another, that opens the menu of the tab. It is a circle 20 units across, as far from the end of the tab as from its top and bottom, 6 units, and round also when the roundings are set to none. The button is seen while the pointer is over the tab, while its menu is open and while the keyboard is on it; the tab is as wide without it as with it. The picture is the one the person gave the project (workspaces.10), or else the one found in its folder (workspaces.19), or else the symbol of a folder, and is replaced by the sign of the project while it runs or is paused (workspaces.15). The name is the one the person gave the project (workspaces.18), or else the name of the folder; when the folders of two open projects have one name, a project without a given name adds the folder that holds it, as in `app — client`. A name too long for its tab ends with `…`, and runs along under the pointer (design.12). The tab of the shown workspace has the shade of what is chosen.
 
-The menu holds, in this order: `Project settings`, which opens the settings of the project (workspaces.16); `Show in folder`, which shows the folder in the file manager of the system; `Copy path`; the player (workspaces.14) as two entries of the kind the others are, each with a symbol before its words: `Run`, which reads `Pause` while the project runs and `Resume` while it is paused and has a triangle or two bars, and `Stop`, with a square, which is dimmed and passed over by the keys while there is nothing to stop; a press on an entry does what it says to the project of the tab and closes the menu; and `Close`. Lines set apart the settings, the two folder entries, the player and the closing. The menu of a tab that is not shown opens without showing its workspace.
+The menu holds, in this order: `Project settings`, which opens the settings of the project (workspaces.16); `Show in folder`, which shows the folder in the file manager of the system; `Copy path`; the player (workspaces.14) as two entries of the kind the others are, each with a symbol before its words: `Run`, which reads `Pause` while the project runs and `Resume` while it is paused and has a triangle or two bars, and `Stop`, with a square, which is dimmed and passed over by the keys while there is nothing to stop; a press on an entry does what it says to the project of the tab and closes the menu; and `Close`. Lines set apart the settings, the two folder entries, the player and the closing. The menu of a tab that is not shown opens without showing its workspace. The right button of the mouse opens it as well (workspaces.23).
 
 - Accept: the dots are seen only in the three cases, and the tabs do not move when they appear; two folders named `app` in `one` and `two` are told apart; exactly one tab has the shade of what is chosen; each entry that is not dimmed does what its name says to the project of its own tab; the player entries have their symbols and the words of the others, and the first changes its words and symbol with the state
-- Rev: 9 — C69
+- Rev: 10 — C77
 
 ### workspaces.4 — Adding a project
 
-The command `project.add` asks for folders in the dialog of the operating system, where several can be chosen at once. Each becomes a project with a tab after the last one, and the last of them is shown. A folder that is open already is not opened twice: its tab is shown. Leaving the dialog changes nothing. When the settings are open they are left, so that the new tab is seen. Nothing is written into the folder, and the folder is not read.
+The command `project.add` asks for folders in the dialog of the operating system, where several can be chosen at once. The dialog starts in the folder where projects are kept (settings.11), once that folder is there; until then it starts where the system would. Each becomes a project with a tab after the last one, and the last of them is shown. A folder that is open already is not opened twice: its tab is shown. Leaving the dialog changes nothing. When the settings are open they are left, so that the new tab is seen. Nothing is written into the folder, and the folder is not read.
 
-- Accept: two folders chosen at once give two tabs, the second shown; the same folder chosen again adds none; a dialog that is left adds none; the folders are as they were
-- Rev: 1 — C29
+- Accept: the dialog starts in the folder of the settings; two folders chosen at once give two tabs, the second shown; the same folder chosen again adds none; a dialog that is left adds none; the folders are as they were
+- Rev: 2 — C74
 
 ### workspaces.5 — Closing a project
 
-Closing a tab from its menu takes the project out of the window and touches nothing on the device. When it was the shown one, the next tab is shown, or the one before it when there is none after, or the home one. Closing another tab leaves the shown one as it is.
+Closing a tab from its menu, or by the middle button of the mouse (workspaces.23), takes the project out of the window and touches nothing on the device. When it was the shown one, the next tab is shown, or the one before it when there is none after, or the home one. Closing another tab leaves the shown one as it is.
 
 - Accept: each of the three neighbours is shown in its case; the folder of a closed project is as it was and can be added again
-- Rev: 3 — C38
+- Rev: 4 — C77
 
 ### workspaces.6 — More tabs than fit
 
@@ -77,10 +77,10 @@ The place is the key `tabs` of the interface file (settings.7), one of `Top`, `B
 
 ### workspaces.9 — Projects are kept
 
-The open projects, their order and the shown workspace are kept on the device, under the rules of settings.4, and are there again after a restart. A project whose folder is not found keeps its tab, which is dimmed and says so, because the folder may lie on a disk that comes back; it can be closed. What is kept holds paths, the names the projects were given for their tabs (workspaces.18) and the names of the pictures they were given (workspaces.10), and nothing of what the folders contain.
+The open projects, their order and the shown workspace are kept on the device, under the rules of settings.4, and are there again after a restart. A project that another program of Cronus opens or closes meanwhile is followed (commands.10). A project whose folder is not found keeps its tab, which is dimmed and says so, because the folder may lie on a disk that comes back; it can be closed. What is kept holds paths, the names the projects were given for their tabs (workspaces.18) and the names of the pictures they were given (workspaces.10), and nothing of what the folders contain.
 
 - Accept: after the program is closed and started again the same tabs stand in the same order with the same one shown; with one folder moved away its tab is dimmed and the others work; with a damaged store the program starts with the home workspace alone and the log says why; a picture that is named in the store with a name that leads out of the folder of the copies is not used
-- Rev: 3 — C68
+- Rev: 4 — C79
 
 ### workspaces.10 — A picture of one's own
 
@@ -179,3 +179,18 @@ An entry of the side panel is either fastened to its place or can be moved. `Das
 - Rev: 1 — C73
 - Assumption: one order for all workspaces, as the open feature is one for the window — if wrong: each project keeps its own
 - Assumption: which entries are fastened is a choice for the trial, made by the user — if wrong: every feature says it for itself once features are plugins
+
+### workspaces.22 — Creating a project
+
+The command `project.create` opens a dialog over the content area: a panel of the colour popup in the middle of the width, as far under the title strip as the palette (palette.2), with the content dimmed under it and both strips in sight. It holds the name, which has the keyboard, the folder the project is made in, which is that of the settings (settings.11) until another is chosen for this project alone, a line that says what will be made or why it cannot be, and the buttons `Cancel` and `Create`. Enter in the name does what `Create` does: it makes a folder with that name, and the folders it lies in where they are missing, leaves the settings when they are open, and opens the project after the last tab and shows it. The new folder is empty. Spaces around a name are dropped. A name is refused, and the line says why, when it holds a sign Windows does not take, ends with a dot, is the name of a device, is longer than 255 units, or is taken in that folder; what is there is never touched, also when the name was taken after it was typed. While there is no name or it is refused, `Create` is faint and does nothing. A folder that cannot be made is said on the line, and the dialog stays with the name. Escape, `Cancel` and a press outside leave the dialog, make nothing and give the keyboard back; any other command but the one that fills the screen leaves it too. The Tab key goes round inside it.
+
+- Accept: from the keys, the main menu and the menu of the plus at each of the four places the dialog opens with the keyboard in the name; a name and Enter make the folder, and its tab is shown; each refused name shows its reason and makes nothing; a folder with a file in it whose name is typed stays as it was; another folder holds for this project and the settings keep theirs; each way of leaving makes nothing and the keyboard is where it was; what lies under the dialog does not feel the pointer; the dialog fits the smallest window with the longest path; pictures of the real window show it in both variants
+- Rev: 1 — C74
+- Assumption: a new project is an empty folder, with no repository and no files of Cronus — if wrong: the dialog offers what to put in it
+
+### workspaces.23 — The other buttons of the mouse on a tab
+
+The middle button on the tab of a project closes it as the entry `Close` of its menu does, also when it is not shown and without showing it. On the home tab it does nothing, for that one cannot be closed. The right button on a tab opens its menu, the same as the button with three dots does, with its corner at the pointer, and shows no other workspace; the home tab opens its own. The menu stays inside the content area at every place of the strip and at every size of the window. When it is left without a choice, the keyboard goes back to what had it before.
+
+- Accept: at each place of the strip both buttons do what this unit says to the tab under the pointer; the menu lies between the title strip and the status bar at 640 by 400; the shown workspace stays shown
+- Rev: 1 — C77

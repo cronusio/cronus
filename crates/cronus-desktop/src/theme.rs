@@ -4,7 +4,7 @@
 //! style table (`style`). Sizes are in logical pixels, so they grow with the display scaling. Those
 //! a person may set are read from the interface file over what the table says.
 
-use gpui::{App, Rgba, rgb};
+use gpui::{App, Bounds, Pixels, Rgba, Window, point, px, rgb};
 
 pub(crate) use crate::palettes::{Palette, of};
 use crate::{appearance, found_pictures, interface};
@@ -14,6 +14,14 @@ pub(crate) use crate::style::*;
 
 /// Height of a capital letter or a digit as a part of the text size.
 const CAP_HEIGHT: f32 = 0.71;
+
+/// The window between the title strip and the status bar.
+pub(crate) fn content_area(window: &Window, cx: &App) -> Bounds<Pixels> {
+    let whole = window.viewport_size();
+    let top = px(title_strip_height(cx));
+    let bottom = whole.height - px(status_bar_height(cx));
+    Bounds::from_corners(point(px(0.0), top), point(whole.width, bottom))
+}
 
 /// Space at the sides of an element `height` high that holds a line of text of the size `text`: as
 /// much as is left above and below its capitals, so that the text stands as far from every edge.

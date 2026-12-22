@@ -126,8 +126,8 @@ Wherever a name is given less room than it needs, it stays on one line and ends 
 
 A button that shows a symbol and no words has a tip. When the pointer has rested on the button for half a second, a small popup in the colour of popups says, in the language in use, what the button does, in small text, and after it, in text secondary, the combination of the command that does the same where there is one. The tip goes when the pointer leaves, when the button is pressed and while a menu of the button is open. It holds for the buttons of the title strip (the window buttons, back and forward, the main menu), and for the buttons of the strip of tabs (the three dots of a tab, the plus, the list). A tab has none, nor has any button that has words.
 
-- Accept: a test finds a tip drawn after the pointer rests on each of these buttons and none over a tab; the tip of the plus holds `Ctrl+O`; pictures of the real window show the tips in both variants
-- Rev: 2 — C41
+- Accept: a test finds a tip drawn after the pointer rests on each of these buttons and none over a tab; the tip of the button of the settings holds `Ctrl+,`, and that of the plus, which opens a menu, names no keys, for the entries of the menu do; pictures of the real window show the tips in both variants
+- Rev: 3 — C74
 
 ### design.14 — Reading direction
 

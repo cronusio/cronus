@@ -38,13 +38,13 @@ The page shows a card for each `appearance::Theme`, with a picture of the window
 
 ### settings.b4 — Kept choices
 
-`Settings` is a struct with the language choice, the colour scheme, the theme, the width the side panel was dragged to, the place of the tabs, the side of the panels of a project and the order of their entries, read and written without GPUI with the version of its form as one file under the user's local application data, through a temporary file and a rename. The serialisation library is chosen, and listed with the libraries, when this unit is built.
+`Settings` is a struct with the language choice, the colour scheme, the theme, the width the side panel was dragged to, the place of the tabs, the side of the panels of a project, the order of their entries and the folder of the projects, read and written without GPUI with the version of its form as one file under the user's local application data, through a temporary file and a rename, by `cronus_core::kept_file`, which every kept file is read and written by. The language, the scheme and the theme are read and written there by `Choices`, which the command line uses too, and what another program changed is taken up as commands.b7 says. The serialisation library is chosen, and listed with the libraries, when this unit is built.
 
 - Defines: Settings
 - Visibility: interface
 - Realizes: settings.4
 - Accept: unit tests over a temporary directory: a round trip, a missing file, a damaged file, an unknown value
-- Rev: 5 — C73
+- Rev: 8 — C79
 
 ### settings.b5 — Language
 
@@ -105,3 +105,23 @@ The page shows a card for each `appearance::Theme`, with a picture of the window
 - Realizes: settings.10, settings.6
 - Accept: unit tests keep, read, forget and ignore a bad `panel` key and give the side in force over a change of the file; `#[gpui::test]`s choose each side by the card and find the panel of a project at it, its settings at the left and the panel of the settings of the application where it was; the search finds the card by a word
 - Rev: 2 — C61
+
+### settings.b11 — Folder of the projects
+
+`crate::projects_folder` holds the chosen folder as a global: `current` gives it, or `Projects` under `std::env::home_dir`, and `start` gives it only when it is there. `settings::choose_projects_folder` puts a folder in force and keeps it under the key `projects_folder` of the file of choices, a path that is not Unicode as `kept_projects` writes one; a value that is not a whole path is left out with a line in the log. The page has the card `Projects folder`, and `settings_index::Card::ProjectsFolder` makes it found by the search.
+
+- Defines: —
+- Visibility: internal
+- Realizes: settings.11, settings.6
+- Accept: unit tests keep, read, forget and ignore a bad key and give the folder in force; a `#[gpui::test]` chooses a folder on the page, leaves the dialog once, and finds the folder in the next run
+- Rev: 1 — C74
+
+### settings.b12 — Giving a setting back
+
+`crate::setting_reset` says, for each `settings_index::Card`, the name of its first value when another one is in force, and puts it back: `first_value(card)` and `reset(card)`. Both go through the enum, so a new card does not compile without an answer. For the folder, the place of the tabs and the side of the panels giving back means forgetting the choice, so that a later change of the interface file is followed. The page draws `kit::reset_sign` in the heading of the card and keeps one focus handle for each.
+
+- Defines: —
+- Visibility: internal
+- Realizes: settings.12
+- Accept: a `#[gpui::test]` goes through every card, by the pointer and by Enter, and finds the first value in force, kept in the file, and the keyboard on the setting
+- Rev: 1 — C76

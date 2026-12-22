@@ -2,6 +2,7 @@
 //! that it can be replaced, and its controls are dressed here in the colours and sizes of the
 //! theme.
 
+mod dialog;
 mod drag;
 mod dropdown;
 mod field;
@@ -10,28 +11,37 @@ mod keycaps;
 mod menu;
 mod picture;
 mod popup;
+mod reset;
 mod running;
 mod select;
 mod tabs;
 mod tip;
 
+pub(crate) use dialog::{Asked, dialog};
 pub(crate) use drag::{DROP_LINE, DragGhost, line_along};
 pub(crate) use field::Field;
 pub(crate) use finder::{Finder, FinderRow, FinderTexts};
 pub(crate) use keycaps::Keycaps;
 pub(crate) use menu::{Group, Menu, Row};
 pub(crate) use picture::{given_picture, home_picture, project_picture, project_picture_rounded};
+pub(crate) use reset::reset_sign;
 pub(crate) use running::running;
 pub(crate) use select::{Choice, Select};
 pub(crate) use tabs::{
-    Adds, Pinned, Pressed, Sign, TabAction, Tabs, WIDEST as TABS_COLUMN, is_menu_open,
+    Adding, Adds, AskedMenu, Pinned, Pressed, Sign, TabAction, Tabs, WIDEST as TABS_COLUMN,
+    is_menu_open,
 };
 pub(crate) use tip::{Tipped, tip};
 
 /// Escape, as the fields and lists of the library hear it.
 pub(crate) use gpui_kit::base::actions::Cancel;
 
-use gpui::{App, AssetSource, Hsla, IntoElement, ScrollHandle, px, transparent_black};
+use std::borrow::Cow;
+
+use gpui::{
+    App, AssetSource, Hsla, IntoElement, ScrollHandle, SharedString, px, transparent_black,
+};
+use gpui_kit::assets::{Assets, icon_assets};
 use gpui_kit::base::LayoutDirection;
 use gpui_kit::component::scroll::{Scrollbar, ScrollbarMode};
 use gpui_kit::component::{Theme, ThemeMode};
@@ -52,9 +62,30 @@ pub(crate) fn init(cx: &mut App) {
     interface::observe(cx, dress);
 }
 
-/// The pictures the controls of the library are drawn with.
+icon_assets!(OwnIcons, [RotateCcw]);
+
+/// The pictures the controls of the library are drawn with, and those of its catalog that only we
+/// use.
+struct Icons;
+
+impl AssetSource for Icons {
+    fn load(&self, path: &str) -> gpui::Result<Option<Cow<'static, [u8]>>> {
+        match OwnIcons.load(path)? {
+            Some(icon) => Ok(Some(icon)),
+            None => Assets.load(path),
+        }
+    }
+
+    fn list(&self, path: &str) -> gpui::Result<Vec<SharedString>> {
+        let mut paths = Assets.list(path)?;
+        paths.extend(OwnIcons.list(path)?);
+        Ok(paths)
+    }
+}
+
+/// The pictures of the interface that are not signs of a font.
 pub(crate) fn icons() -> impl AssetSource {
-    gpui_kit::assets::Assets
+    Icons
 }
 
 /// Gives the theme of the library the colours, roundings and fonts of ours.
@@ -149,12 +180,27 @@ pub(crate) fn scrollbar(name: &'static str, handle: &ScrollHandle, cx: &App) -> 
 
 #[cfg(test)]
 mod tests {
-    use gpui::{Hsla, TestAppContext, WindowAppearance, px};
+    use gpui::{AssetSource as _, Hsla, TestAppContext, WindowAppearance, px};
+    use gpui_kit::assets::IconName;
     use gpui_kit::base::LayoutDirection;
     use gpui_kit::component::{Theme, ThemeMode};
 
     use crate::appearance::{self, ColorScheme};
     use crate::theme;
+
+    #[test]
+    fn the_pictures_of_the_library_and_ours_are_in_the_program() {
+        for icon in [IconName::RotateCcw, IconName::Folder, IconName::Search] {
+            let path = icon.path();
+            let picture = super::icons().load(&path).unwrap();
+            assert!(
+                picture.is_some_and(|picture| picture.starts_with(b"<svg")),
+                "{path}"
+            );
+        }
+        assert!(!super::icons().list("icons/rotate-ccw").unwrap().is_empty());
+        assert!(super::icons().load("icons/none.svg").is_err());
+    }
 
     #[gpui::test]
     fn the_library_reads_left_to_right_whatever_the_system_language(cx: &mut TestAppContext) {

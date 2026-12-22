@@ -10,10 +10,10 @@ The window the person sees when Cronus starts. It is a surface to operate: a tit
 
 ### shell.1 — One window on start
 
-Starting the program opens one window, titled `Cronus`, in the middle of the main display and in front of other windows. It is 1280 by 800 units, or as large as the free area of the display allows when that is smaller. The window draws its own title strip (shell.9) in place of the one of the operating system; its edges stay those of the operating system.
+Starting the program opens one window, titled `Cronus`, in front of other windows. It stands as it was left (shell.17); the first time it is in the middle of the main display and 1280 by 800 units, or as large as the free area of the display allows when that is smaller. The window draws its own title strip (shell.9) in place of the one of the operating system; its edges stay those of the operating system.
 
-- Accept: after a start exactly one window is open; the system knows it by the name `Cronus`, its size is 1280 by 800 on a display that has the room, and there is one title strip, the one of the product
-- Rev: 2 — C1
+- Accept: after the first start exactly one window is open; the system knows it by the name `Cronus`, its size is 1280 by 800 on a display that has the room, and there is one title strip, the one of the product
+- Rev: 3 — C75
 
 ### shell.2 — Resizing
 
@@ -72,10 +72,10 @@ A strip runs along the whole top edge of the window in the ground colour, with n
 
 ### shell.10 — Main menu
 
-The button with three horizontal dots opens a list under it of the groups `File`, `Edit`, `View`, `Window` and `Help`, each opening a list of its entries beside it. `File` begins with `Add Project...`, which adds a project (workspaces.4), and holds `Settings`, which opens the settings (settings.1), and `Exit`, which closes the application. `View` begins with `Command palette`, which opens the palette (palette.1), and holds `Full screen`, which fills the screen with the window and gives it back. Every other entry stands for a feature that does not exist yet: choosing it closes the menu and does nothing else. An entry that does something is a command and shows its title and, at its right, its combination (commands.1). An entry of a missing feature states the keys it will have, where it will have any (shell.13). While the lists are open the button is shaded as under the pointer (design.11). Escape, a press outside the menu or a second press on the button closes it and does nothing else. The arrow keys move through the groups and entries, Enter or the right arrow enters a group, the left arrow leaves it, Enter chooses an entry, and the focus returns to the button.
+The button with three horizontal dots opens a list under it of the groups `File`, `Edit`, `View`, `Window` and `Help`, each opening a list of its entries beside it. `File` begins with `Open Project...`, which opens a project (workspaces.4), and `Create Project...`, which makes a new one (workspaces.22), and holds `Settings`, which opens the settings (settings.1), and `Exit`, which closes the application. `View` begins with `Command palette`, which opens the palette (palette.1), and holds `Full screen`, which fills the screen with the window and gives it back. Every other entry stands for a feature that does not exist yet: choosing it closes the menu and does nothing else. An entry that does something is a command and shows its title and, at its right, its combination (commands.1). An entry of a missing feature states the keys it will have, where it will have any (shell.13). While the lists are open the button is shaded as under the pointer (design.11). Escape, a press outside the menu or a second press on the button closes it and does nothing else. The arrow keys move through the groups and entries, Enter or the right arrow enters a group, the left arrow leaves it, Enter chooses an entry, and the focus returns to the button.
 
-- Accept: the menu opens with its five groups; `File` then `Add Project...` asks for a folder, `File` then `Settings` shows the settings, `File` then `Exit` closes the application, `View` then `Command palette` opens the palette and `View` then `Full screen` fills the screen; any other entry and each way of closing leave the content area as it was; the button is shaded with the pointer elsewhere while the menu is open and not after it is closed
-- Rev: 7 — C66
+- Accept: the menu opens with its five groups; `File` then `Open Project...` asks for a folder, `File` then `Create Project...` shows the dialog, `File` then `Settings` shows the settings, `File` then `Exit` closes the application, `View` then `Command palette` opens the palette and `View` then `Full screen` fills the screen; any other entry and each way of closing leave the content area as it was; the button is shaded with the pointer elsewhere while the menu is open and not after it is closed
+- Rev: 8 — C74
 
 ### shell.11 — Back and forward
 
@@ -93,10 +93,10 @@ Pressing the version in the status bar opens a small panel above it with the nam
 
 ### shell.13 — Keyboard shortcuts
 
-`Ctrl+Shift+P` opens the palette, `Ctrl+O` adds a project, `Ctrl+,` opens the settings, `Ctrl+F` opens the search of the settings, `Ctrl+Q` closes the application, `Alt+Left` and `Alt+Right` go back and forward (shell.11) and `F11` fills the screen with the window and gives it back. They are the combinations of the commands (commands.2). A combination follows the place of its key on the keyboard, so it works in a layout without Latin letters. The menu states beside each entry the keys it is or will be reached by; the keys of a feature that does not exist yet do nothing.
+`Ctrl+Shift+P` opens the palette, `Ctrl+O` opens a project, `Ctrl+Shift+N` creates one, `Ctrl+,` opens the settings, `Ctrl+F` opens the search of the settings, `Ctrl+Q` closes the application, `Alt+Left` and `Alt+Right` go back and forward (shell.11) and `F11` fills the screen with the window and gives it back. They are the combinations of the commands (commands.2). A combination follows the place of its key on the keyboard, so it works in a layout without Latin letters. The menu states beside each entry the keys it is or will be reached by; the keys of a feature that does not exist yet do nothing.
 
-- Accept: each of the eight does what it says, in a Latin and in a non-Latin layout; the menu states those of its entries beside them
-- Rev: 6 — C71
+- Accept: each of the nine does what it says, in a Latin and in a non-Latin layout; the menu states those of its entries beside them
+- Rev: 7 — C74
 
 ### shell.14 — The strips are always seen
 
@@ -119,3 +119,13 @@ The log of the program holds what happened to Cronus, from information up, with 
 
 - Accept: a test finds each of the four reports, as the libraries write them, missing from the log and another failure to load a font present; a started development build logs only information at start
 - Rev: 2 — C70
+
+### shell.17 — The window opens as it was left
+
+The window opens with the size and at the place it had when it was closed, on the same display, and fills the display when it did. A window that fills the display goes back, when it is restored, to the size and the place it had before. One that is closed while it is minimised opens as it was before that, and so does one that is closed in full screen: neither is a state to start in. The place is kept on the device a moment after each change and at the end, so that a program that is ended from outside does not lose it.
+
+A place is used only where the window can be reached: its display is there, the window is no larger than it, and its middle and its top edge are on it. Otherwise the window opens in the middle of the display it was on, or of the main one when that is gone, with its size as far as there is room. A stored place that cannot be read counts as none, with a line in the log.
+
+- Accept: after moving, resizing, maximising, minimising from the maximised state and full screen, the window opened again stands to the pixel where this unit says; three starts in a row do not move it; it is kept when the window is closed at once after a change, when the program is left by its command, and when it is ended from outside a second after a change; a place mostly outside the display or on a display that is gone gives the middle; the window is not seen in another size before it fills the display
+- Rev: 1 — C75
+- Assumption: a window that Windows holds at a half of the display opens with the size and the place it had before that, as the programs of Windows do — if wrong: the place it is seen at is kept instead

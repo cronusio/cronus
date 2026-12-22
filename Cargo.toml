@@ -11,6 +11,7 @@ publish = false
 
 [workspace.dependencies]
 cronus-commands = { path = "crates/cronus-commands" }
+cronus-core = { path = "crates/cronus-core" }
 
 [workspace.lints.clippy]
 unwrap_used = "deny"

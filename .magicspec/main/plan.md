@@ -609,19 +609,72 @@
 - Revises: workspaces — the features in the side panel, the copy of a carried tab; settings — the kept choices
 - Closes: —
 
+## M64 — Creating a project
+
+- Priority: must
+- Works after it: the person makes a new project from the menu, the plus or the keys, by typing its name, sees it opened, and says in the settings in which folder projects are kept
+- Observed by: the checks of workspaces on creating and adding a project and of settings on the folder of the projects pass; then the program is started, a project is created, and pictures show the dialog in both variants
+- Needs: M63
+- Observed after: M63
+- Revises: workspaces — the strip of tabs, adding a project, the tabs of the library; settings — the sections, the kept choices; shell — the main menu, the keyboard shortcuts; commands — what a command changes; design — the tips, what is taken from the kit
+- Closes: —
+
+## M65 — The window opens as it was left
+
+- Priority: must
+- Works after it: the person closes the program and finds the window at the next start with the size, at the place and as full as it was
+- Observed by: the checks of shell on the opening of the window pass; then the program is started, its window is moved, maximised, minimised and closed, and it stands as it was left when it is started again
+- Needs: M64
+- Observed after: M64
+- Revises: shell — one window on start; settings — the kept choices
+- Closes: —
+
+## M66 — A sign that gives a changed setting back
+
+- Priority: must
+- Works after it: the person sees in the settings what is not as it was at first, reads what it was, and gives it back with one press
+- Observed by: the checks of settings on giving a setting back pass; then pictures of the real window show the sign and its tip in both variants
+- Needs: M65
+- Observed after: M65
+- Revises: settings — settings of the application; design — what is taken from the kit
+- Closes: —
+
+## M67 — The other buttons of the mouse on a tab
+
+- Priority: must
+- Works after it: the person closes a project with the middle button and opens the menu of a tab with the right one
+- Observed by: the checks of workspaces on the other buttons of the mouse pass; then the real window is driven by both buttons at two sizes
+- Needs: M21
+- Observed after: M66
+- Revises: workspaces — what a tab shows, closing a project, the tabs of the library
+- Closes: —
+
+## M68 — Commands with a value to choose
+
+- Priority: must
+- Works after it: the person finds the theme, the colour scheme and the language in the palette and chooses among them there
+- Observed by: the checks of commands on what a command has to be told and of palette on the values pass; then the real window is driven through a choice in both variants
+- Needs: M1, M6, M19, M20
+- Observed after: M67
+- Revises: commands — what a command declares, joining the list, finding; palette — opening, what is listed, choosing; language — the language in use; shell — the manifests, the commands of Cronus
+- Closes: —
+
+## M69 — Cronus on the command line
+
+- Priority: must
+- Works after it: the person, a script or an agent opens, lists and closes projects and chooses the theme, the colour scheme and the language by `cronus`, and an open window follows
+- Observed by: the checks of commands on the command line and on programs that run at the same time pass; then the program is run beside the real window, which follows each change
+- Needs: M1, M2, M19, M21, M68
+- Observed after: M68
+- Revises: commands — the names, what a command changes; settings — the kept choices; workspaces — the kept projects; shell — the manifests, the commands of Cronus
+- Closes: —
+
 ## Backlog
 
 - The features behind the entries of the side panel: Dashboard, Chat, which holds the sessions, Kanban and Schedule, as plugins that come with Cronus. Plugins are installed, removed, switched off and updated on a page of the global settings; the settings of a project can only switch them off and update them. The model of a plugin is not thought out yet; the way the harness the person named does it is looked at then — must — after the look of the panel is approved
 - What the buttons of the foot do: the settings of the project and help open their pages, and the player runs, pauses and stops the work of the project — must — waits for work that Cronus can run
 - Sub-levels under a feature in the side panel, such as the sessions under Chat, one system for all such cases — must — decided with the user when Chat is built
 - A sign on a tab for a project that waits for the person, and signs that tell the truth about work that really runs — must — waits for work that Cronus can run; the signs of running and paused are drawn already and follow the buttons of the foot
-- Closing a tab by the middle button, the menu of a tab by the right button — should — wait for the reaction of the user to the strip
-- Creating a project beside opening one: an entry of the menu `File`, and the button that adds on the strip opens a menu with both; the global settings hold the folder where projects are kept, which is offered for a new project and is where the dialog for an existing one starts — must — asked for by the user on 2026-12-22; next after M63
-- The window opens as it was left: filling the screen or not, with its size and its place — must — asked for by the user on 2026-12-22; after the creating of projects
-- A sign beside a setting that was changed, a circle with an arrow against the clock, which sets it back to what it was at first; its tip names that value where it is more than on or off; only for the settings where it helps — must — asked for by the user on 2026-12-22; after the state of the window
-- Adding, listing and closing projects from the command line — must — waits for the command-line program and for M23, which keeps the projects where both can read them
-- Theme, colour scheme and language as commands with a value to choose — must — waits for the palette, the first place where a value is chosen
-- The command-line program that reads the same list — must — waits for commands with values, the first that do something without the window
 - A drop-down whose list outgrows the window has no scroll bar, against design.7 — must — waits for a set of choices that long; the only set has three
 
 - The interface for a language that reads from right to left: every layout with logical edges, a mirrored side panel, strip and menus, and a translation to read it — should — waits for the first such translation, and the text of the chat and the editor (caret, selection, the direction of each paragraph) waits for them (design.14, D43)

@@ -7,27 +7,32 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::Duration;
 
+use cronus_core::kept_file;
+use cronus_core::kept_projects::{self, Kept};
 use gpui::{
-    App, Bounds, ClipboardItem, Context, DragMoveEvent, ExternalPaths, Global, Image, ImageFormat,
-    ImageSource, InteractiveElement as _, IntoElement, ParentElement as _, PathPromptOptions,
-    Pixels, PromptButton, PromptLevel, Render, ScrollHandle, SharedString, Styled as _, WeakEntity,
-    Window, div, point, prelude::FluentBuilder as _, px,
+    App, ClipboardItem, Context, DragMoveEvent, ExternalPaths, FocusHandle, Global, Image,
+    ImageFormat, ImageSource, InteractiveElement as _, IntoElement, ParentElement as _,
+    PathPromptOptions, Pixels, Point, PromptButton, PromptLevel, Render, ScrollHandle,
+    SharedString, Styled as _, WeakEntity, Window, div, prelude::FluentBuilder as _, px,
 };
 
 use gpui_kit::component::IconName;
 
-use crate::commands::{PROJECT_ADD, Run};
+use crate::commands::{PROJECT_ADD, PROJECT_CREATE, Run};
 use crate::found_pictures;
 use crate::icons::icon;
 use crate::interface::{self, TabsPlace};
-use crate::kept_projects::{self, Kept};
-use crate::kit::{self, Adds, Pinned, Pressed, Sign, TabAction, Tabs};
+use crate::kit::{self, Adding, Adds, AskedMenu, Pinned, Pressed, Sign, TabAction, Tabs};
 use crate::language::{Text, text, title};
 use crate::project_pictures::{self, Error as PictureError};
 use crate::scroll::Scrolling;
 use crate::theme;
 use crate::workspaces::{RunState, Way, Workspace, Workspaces};
+
+/// How often the file is looked at for a change made by another program.
+const CHECK_EVERY: Duration = Duration::from_millis(500);
 
 /// The file the running application keeps its open projects in.
 struct ProjectsFile(PathBuf);
@@ -79,6 +84,21 @@ pub(crate) struct TabStrip {
     carried: (Vec<PathBuf>, bool),
     /// How often the open menus were closed from outside. Each time the tabs are made anew.
     closed: usize,
+    /// The menu of a tab that is open at the pointer.
+    asked: Option<Asked>,
+    /// How often such a menu was asked for.
+    asks: usize,
+}
+
+/// The menu of a tab that was asked for with the other button of the mouse.
+struct Asked {
+    /// Which of the menus asked for it is.
+    id: usize,
+    /// The tab; `None` is the home workspace.
+    tab: Option<usize>,
+    at: Point<Pixels>,
+    /// What had the keyboard.
+    before: Option<FocusHandle>,
 }
 
 impl TabStrip {
@@ -103,10 +123,87 @@ impl TabStrip {
             drawn: Cell::default(),
             carried: Default::default(),
             closed: 0,
+            asked: None,
+            asks: 0,
         };
+        Self::watch(cx);
         strip.look_for_folders(cx);
         strip.look_for_pictures(strip.workspaces.projects().to_vec(), cx);
         strip
+    }
+
+    /// Goes on looking, while the window is there, whether another program of Cronus changed the
+    /// file of the projects.
+    fn watch(cx: &mut Context<Self>) {
+        let stamp = |cx: &mut Context<Self>| {
+            let file = cx.try_global::<ProjectsFile>()?;
+            Some(kept_file::stamp(&file.0))
+        };
+        let mut seen = stamp(cx);
+        cx.spawn(async move |strip, cx| {
+            loop {
+                cx.background_executor().timer(CHECK_EVERY).await;
+                let looked = strip.update(cx, |strip, cx| {
+                    let now = stamp(cx);
+                    if seen != now {
+                        seen = now;
+                        strip.take_up(true, cx);
+                    }
+                });
+                // The window is gone.
+                if looked.is_err() {
+                    return;
+                }
+            }
+        })
+        .detach();
+    }
+
+    /// Opens and closes the projects that another program opened and closed in the file since it was
+    /// read or written here. With `showing` the one it opened to be shown is shown.
+    fn take_up(&mut self, showing: bool, cx: &mut Context<Self>) {
+        let Some(ProjectsFile(path)) = cx.try_global::<ProjectsFile>() else {
+            return;
+        };
+        let now = match kept_projects::look(path) {
+            Ok(Some(now)) => now,
+            // A file that was taken away does not close what is open.
+            Ok(None) => return,
+            Err(error) => {
+                tracing::warn!(%error, "the changed projects cannot be read; the open ones stay");
+                return;
+            }
+        };
+        if now == self.kept {
+            return;
+        }
+        let missing_in = |list: &[PathBuf], from: &[PathBuf]| -> Vec<PathBuf> {
+            let left_out = from.iter().filter(|folder| !list.contains(folder));
+            left_out.cloned().collect()
+        };
+        let closed = missing_in(&now.open, &self.kept.open);
+        let opened = missing_in(&self.kept.open, &now.open);
+
+        if self.workspaces.follow(&opened, &closed) {
+            // An open menu knows its tab by its place, which may be that of another one now.
+            self.close_menu(cx);
+        }
+        if let Some(shown) = now.shown.as_ref().filter(|shown| opened.contains(shown))
+            && showing
+        {
+            self.workspaces.open([shown.clone()]);
+            self.reveal();
+        }
+        if self.workspaces.titles() == self.kept.titles {
+            self.workspaces.set_titles(now.titles.clone());
+        }
+        if self.pictures == self.kept.pictures {
+            self.pictures.clone_from(&now.pictures);
+        }
+        self.kept = now;
+        self.look_for_folders(cx);
+        self.look_for_pictures(opened, cx);
+        cx.notify();
     }
 
     /// Looks, away from the window, for the pictures that lie in these folders, one after another.
@@ -284,6 +381,11 @@ impl TabStrip {
         self.change(cx, |workspaces| workspaces.go(way));
     }
 
+    /// Closes the project at this place among the tabs. Its folder stays as it is.
+    pub(crate) fn close(&mut self, at: usize, cx: &mut Context<Self>) {
+        self.change(cx, |workspaces| workspaces.close(at));
+    }
+
     /// Puts the project at `from` where `to` stands among the tabs of the projects.
     pub(crate) fn move_project(&mut self, from: usize, to: usize, cx: &mut Context<Self>) {
         self.change(cx, |workspaces| {
@@ -305,9 +407,41 @@ impl TabStrip {
         let is_open = kit::is_menu_open(cx);
         if is_open {
             self.closed += 1;
+            self.asked = None;
             cx.notify();
         }
         is_open
+    }
+
+    /// Opens the menu of a tab at a point of the window.
+    fn ask_menu(
+        &mut self,
+        tab: Option<usize>,
+        at: Point<Pixels>,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.asks += 1;
+        self.asked = Some(Asked {
+            id: self.asks,
+            tab,
+            at,
+            before: window.focused(cx),
+        });
+        cx.notify();
+    }
+
+    /// Lets the menu that was asked for as `id` go, and gives the keyboard back when nothing else
+    /// took it. Another menu may be open at the pointer by now.
+    fn leave_menu(&mut self, id: usize, window: &mut Window, cx: &mut Context<Self>) {
+        if self.asked.as_ref().is_none_or(|asked| asked.id != id) {
+            return;
+        }
+        let before = self.asked.take().and_then(|asked| asked.before);
+        if let (Some(before), None) = (before, window.focused(cx)) {
+            before.focus(window, cx);
+        }
+        cx.notify();
     }
 
     fn change(&mut self, cx: &mut Context<Self>, change: impl FnOnce(&mut Workspaces)) {
@@ -317,25 +451,33 @@ impl TabStrip {
         cx.notify();
     }
 
-    /// Writes the open projects when they are not what the file holds. One that cannot be written
-    /// is tried again at the next change.
-    fn keep_projects(&mut self, cx: &App) {
-        let Some(ProjectsFile(path)) = cx.try_global::<ProjectsFile>() else {
-            return;
-        };
-        let now = Kept {
+    /// What is kept of the projects as they are now.
+    fn to_keep(&self) -> Kept {
+        Kept {
             open: self.workspaces.projects().to_vec(),
             shown: self.workspaces.shown_folder().map(PathBuf::from),
             pictures: self.pictures.clone(),
             titles: self.workspaces.titles().to_vec(),
-        };
-        if now == self.kept {
+        }
+    }
+
+    /// Writes the open projects when they are not what the file holds, those another program opened
+    /// in the meantime among them. What cannot be written is tried again at the next change.
+    fn keep_projects(&mut self, cx: &mut Context<Self>) {
+        if self.to_keep() == self.kept {
             return;
         }
-        match kept_projects::save(path, &now) {
-            Ok(()) => self.kept = now,
-            Err(error) => tracing::warn!(%error, "the open projects could not be kept"),
-        }
+        let Some(path) = cx.try_global::<ProjectsFile>().map(|file| file.0.clone()) else {
+            return;
+        };
+        kept_file::alone(&path, || {
+            self.take_up(false, cx);
+            let now = self.to_keep();
+            match kept_projects::save(&path, &now) {
+                Ok(()) => self.kept = now,
+                Err(error) => tracing::warn!(%error, "the open projects could not be kept"),
+            }
+        });
     }
 
     /// Where the copies of the pictures are kept: beside the file of the projects. Without it
@@ -534,9 +676,7 @@ impl TabStrip {
             let strip = strip.clone();
             Some(Rc::new(move |_: &mut _, cx: &mut App| {
                 if let Some(strip) = strip.upgrade() {
-                    strip.update(cx, |strip, cx| {
-                        strip.change(cx, |workspaces| workspaces.close(at));
-                    });
+                    strip.update(cx, |strip, cx| strip.close(at, cx));
                 }
             }) as Pressed)
         };
@@ -591,14 +731,6 @@ fn folders_of(paths: Vec<PathBuf>) -> Vec<PathBuf> {
     paths.into_iter().filter(|path| path.is_dir()).collect()
 }
 
-/// The window between the title strip and the status bar.
-fn content_area(window: &Window, cx: &App) -> Bounds<Pixels> {
-    let whole = window.viewport_size();
-    let top = px(theme::title_strip_height(cx));
-    let bottom = whole.height - px(theme::status_bar_height(cx));
-    Bounds::from_corners(point(px(0.0), top), point(whole.width, bottom))
-}
-
 impl Render for TabStrip {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let size = window.viewport_size();
@@ -632,7 +764,21 @@ impl Render for TabStrip {
             .map(|at| Some(self.picture_of(Workspace::Project(at), cx)?.source))
             .collect();
         let (taking, asked, moving) = (cx.weak_entity(), cx.weak_entity(), cx.weak_entity());
-        let dropping = cx.weak_entity();
+        let (dropping, menus) = (cx.weak_entity(), cx.weak_entity());
+        let closing = cx.weak_entity();
+        let menu = self.asked.as_ref().map(|asked| {
+            let (strip, id) = (cx.weak_entity(), asked.id);
+            AskedMenu {
+                id,
+                tab: asked.tab,
+                at: asked.at,
+                left: Rc::new(move |window, cx| {
+                    if let Some(strip) = strip.upgrade() {
+                        strip.update(cx, |strip, cx| strip.leave_menu(id, window, cx));
+                    }
+                }),
+            }
+        });
 
         let tabs = Tabs {
             id: self.closed,
@@ -682,15 +828,32 @@ impl Render for TabStrip {
                     .map(|strip| strip.read(cx).actions(at, &asked, cx))
                     .unwrap_or_default()
             }),
+            asked: Rc::new(move |tab, at, window, cx| {
+                if let Some(strip) = menus.upgrade() {
+                    strip.update(cx, |strip, cx| strip.ask_menu(tab, at, window, cx));
+                }
+            }),
+            menu,
+            closed: Rc::new(move |at, _, cx| {
+                if let Some(strip) = closing.upgrade() {
+                    strip.update(cx, |strip, cx| strip.close(at, cx));
+                }
+            }),
             list: text(cx, Text::AllProjects),
             listed: Rc::clone(&self.listed),
-            area: content_area(window, cx),
+            area: theme::content_area(window, cx),
             adds: Adds {
-                name: title(cx, PROJECT_ADD.title).into(),
-                keys_of: Some(Box::new(Run::new(PROJECT_ADD.name))),
-                pressed: Rc::new(|window, cx| {
-                    window.dispatch_action(Box::new(Run::new(PROJECT_ADD.name)), cx);
-                }),
+                name: text(cx, Text::AddProject).into(),
+                ways: [
+                    (PROJECT_ADD, IconName::FolderOpen),
+                    (PROJECT_CREATE, IconName::Plus),
+                ]
+                .map(|(command, icon)| Adding {
+                    label: title(cx, command.title).to_owned().into(),
+                    icon,
+                    asks: Rc::new(Run::new(command.name)),
+                })
+                .into(),
             },
         };
 
@@ -730,15 +893,15 @@ mod tests {
 
     use super::{TabStrip, keep_projects_in};
     use crate::appearance::{self, ColorScheme};
-    use crate::commands::{self, PALETTE_OPEN, Run, SETTINGS_OPEN};
+    use crate::commands::{self, PALETTE_OPEN, PROJECT_ADD, Run, SETTINGS_OPEN};
     use crate::interface::{self, TabsPlace};
-    use crate::kept_projects::{self, Kept};
     use crate::project_pictures;
     use crate::shading::{is_filled, point_at};
     use crate::shell::Shell;
     use crate::theme;
     use crate::workspaces::{RunState, Workspace};
     use crate::{kit, shortcuts};
+    use cronus_core::kept_projects::{self, Kept};
 
     fn window(cx: &mut TestAppContext) -> &mut VisualTestContext {
         cx.update(|cx| {
@@ -760,9 +923,9 @@ mod tests {
         window.debug_bounds(part).is_some()
     }
 
-    /// Adds the projects of these folders by the button.
+    /// Opens the projects of these folders.
     fn add(window: &mut VisualTestContext, folders: &[&str]) {
-        click(window, "tab-add");
+        window.dispatch_action(Run::new(PROJECT_ADD.name));
         let folders = folders.iter().map(PathBuf::from).collect();
         window.simulate_path_prompt_response(|options| {
             assert!(options.directories && options.multiple && !options.files);
@@ -881,6 +1044,108 @@ mod tests {
         window.simulate_keystrokes("down down down down down enter");
         assert!(!shown(window, "tab-two"));
         assert!(shown(window, "tab-three") && shown(window, "tab-pinned"));
+    }
+
+    /// Presses and lets go a button of the mouse over the middle of a part.
+    fn press_with(window: &mut VisualTestContext, button: MouseButton, part: &'static str) {
+        let at = bounds(window, part).center();
+        window.simulate_mouse_move(at, None, Modifiers::default());
+        window.simulate_mouse_down(at, button, Modifiers::default());
+        window.simulate_mouse_up(at, button, Modifiers::default());
+        // A menu at the pointer learns its place in one frame and is drawn in the next.
+        window.update(|window, _| window.refresh());
+        window.run_until_parked();
+    }
+
+    fn is_menu_open(window: &mut VisualTestContext) -> bool {
+        window.update(|_, cx| kit::is_menu_open(cx))
+    }
+
+    #[gpui::test]
+    fn the_middle_button_closes_the_tab_of_a_project_and_not_the_home_one(cx: &mut TestAppContext) {
+        let window = window(cx);
+        add(window, &["c:/a/one", "c:/a/two", "c:/a/three"]);
+        click(window, "tab-one");
+
+        press_with(window, MouseButton::Middle, "tab-two");
+        assert!(!shown(window, "tab-two"));
+        assert!(shown(window, "tab-one") && shown(window, "tab-three"));
+
+        // Pressed on one tab and let go on another, it closes neither.
+        let (from, to) = (bounds(window, "tab-one"), bounds(window, "tab-three"));
+        window.simulate_mouse_down(from.center(), MouseButton::Middle, Modifiers::default());
+        window.simulate_mouse_up(to.center(), MouseButton::Middle, Modifiers::default());
+        assert!(shown(window, "tab-one") && shown(window, "tab-three"));
+
+        press_with(window, MouseButton::Middle, "tab-pinned");
+        assert!(shown(window, "tab-pinned") && shown(window, "tab-one"));
+        assert!(!is_menu_open(window));
+    }
+
+    #[gpui::test]
+    fn the_right_button_opens_the_menu_of_a_tab_and_does_not_show_it(cx: &mut TestAppContext) {
+        cx.update(kit::init);
+        let (strip, window) = cx.add_window_view(|_, cx| TabStrip::new(cx));
+        let folders = ["c:/a/one", "c:/a/two", "c:/a/three"].map(PathBuf::from);
+        strip.update(window, |strip, cx| strip.open(folders.to_vec(), cx));
+
+        press_with(window, MouseButton::Right, "tab-one");
+        assert!(is_menu_open(window));
+        // Another tab takes the menu over.
+        press_with(window, MouseButton::Right, "tab-two");
+        assert!(is_menu_open(window));
+        strip.read_with(window, |strip, _| {
+            assert_eq!(strip.workspaces.shown(), Workspace::Project(2));
+        });
+
+        // It has the keyboard and the entries of the dots.
+        window.simulate_keystrokes("down down down enter");
+        let copied = window.read_from_clipboard().and_then(|item| item.text());
+        assert_eq!(copied.as_deref(), Some("c:/a/two"));
+        assert!(!is_menu_open(window));
+
+        press_with(window, MouseButton::Right, "tab-pinned");
+        assert!(is_menu_open(window));
+        // The home one runs by its second entry and has none that closes it.
+        window.simulate_keystrokes("down down enter");
+        strip.read_with(window, |strip, _| {
+            assert_eq!(
+                strip.workspaces.run_state(Workspace::Home),
+                RunState::Running
+            );
+        });
+        assert!(shown(window, "tab-pinned"));
+    }
+
+    #[gpui::test]
+    fn leaving_the_menu_of_the_right_button_gives_the_keyboard_back(cx: &mut TestAppContext) {
+        let window = window(cx);
+        add(window, &["c:/a/one", "c:/a/two"]);
+        click(window, "tab-two");
+        let had = window.update(|window, cx| window.focused(cx));
+        assert!(had.is_some());
+
+        press_with(window, MouseButton::Right, "tab-two");
+        assert!(is_menu_open(window));
+        assert_ne!(window.update(|window, cx| window.focused(cx)), had);
+        window.simulate_keystrokes("escape");
+
+        assert!(!is_menu_open(window));
+        assert_eq!(window.update(|window, cx| window.focused(cx)), had);
+
+        // A press elsewhere leaves it as well, and so does the palette.
+        for leave in [
+            |window: &mut VisualTestContext| {
+                window.simulate_click(point(px(700.0), px(500.0)), Modifiers::default());
+            },
+            |window: &mut VisualTestContext| window.dispatch_action(Run::new(PALETTE_OPEN.name)),
+        ] {
+            press_with(window, MouseButton::Right, "tab-one");
+            assert!(is_menu_open(window));
+            leave(window);
+            window.run_until_parked();
+            assert!(!is_menu_open(window));
+        }
     }
 
     #[gpui::test]
@@ -1210,9 +1475,14 @@ mod tests {
             place(window, side);
             let scale = window.update(|window, _| window.scale_factor());
             let (top, bottom) = (content.top().scale(scale), content.bottom().scale(scale));
-            for opener in ["tab-menu-13", "tab-list"] {
+            for (opener, button) in [
+                ("tab-menu-13", MouseButton::Left),
+                ("tab-list", MouseButton::Left),
+                ("tab-add", MouseButton::Left),
+                ("tab-project-14", MouseButton::Right),
+            ] {
                 let before = window.update(|window, _| window.painted_quads());
-                click(window, opener);
+                press_with(window, button, opener);
                 assert!(window.update(|_, cx| kit::is_menu_open(cx)), "{side:?}");
                 let after = window.update(|window, _| window.painted_quads());
 
@@ -1377,6 +1647,59 @@ mod tests {
             strip.change(cx, |workspaces| workspaces.close(0))
         });
         assert_eq!(kept_projects::load(&file), kept(&[&two], None));
+    }
+
+    /// Lets the strip look at the file again.
+    fn wait(window: &VisualTestContext) {
+        window.executor().advance_clock(super::CHECK_EVERY * 2);
+        window.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn what_another_program_opens_and_closes_is_followed(cx: &mut TestAppContext) {
+        let place = Place::new("followed");
+        let file = place.file();
+        let [a, b, c, d] = ["a", "b", "c", "d"].map(|name| place.folder(name));
+        let (strip, window) = strip_keeping(cx, &file);
+        strip.update(window, |strip, cx| {
+            strip.open(vec![a.clone(), b.clone()], cx)
+        });
+
+        // Opened to be shown there: shown here too.
+        kept_projects::save(&file, &kept(&[&a, &b, &c], Some(&c))).unwrap();
+        wait(window);
+        assert!(shown(window, "tab-c"));
+        assert_eq!(shown_workspace(&strip, window), Workspace::Project(2));
+
+        // Closed there while a menu of a tab is open: the menu goes with it.
+        click(window, "tab-menu-1");
+        assert!(window.update(|_, cx| kit::is_menu_open(cx)));
+        kept_projects::save(&file, &kept(&[&b, &c], Some(&b))).unwrap();
+        wait(window);
+        assert!(!shown(window, "tab-a"));
+        assert!(!window.update(|_, cx| kit::is_menu_open(cx)));
+        // Another one shown there is that window's own matter.
+        assert_eq!(shown_workspace(&strip, window), Workspace::Project(1));
+
+        // Opened there and closed here before the strip looked: both hold.
+        kept_projects::save(&file, &kept(&[&b, &c, &d], Some(&d))).unwrap();
+        strip.update(window, |strip, cx| strip.close(0, cx));
+        assert_eq!(kept_projects::load(&file), kept(&[&c, &d], Some(&c)));
+    }
+
+    #[gpui::test]
+    fn a_file_that_goes_or_breaks_closes_nothing(cx: &mut TestAppContext) {
+        let place = Place::new("breaks");
+        let (file, a) = (place.file(), place.folder("a"));
+        let (strip, window) = strip_keeping(cx, &file);
+        strip.update(window, |strip, cx| strip.open(vec![a.clone()], cx));
+
+        fs::write(&file, "{\"projects\": [").unwrap();
+        wait(window);
+        assert!(shown(window, "tab-a"));
+        fs::remove_file(&file).unwrap();
+        wait(window);
+        assert!(shown(window, "tab-a"));
     }
 
     #[gpui::test]

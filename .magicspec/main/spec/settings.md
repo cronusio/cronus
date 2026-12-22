@@ -46,10 +46,10 @@ The general section has a field that shows the chosen language. Pressing it open
 
 ### settings.6 — Sections
 
-The side panel lists the sections under their groups, after the way back and the search button (settings.9): `Onboarding checklist`; under `Agents`: `Agent roster`, `Providers / ACP`, `Orchestration`, `Computer use`, `Voice`; under `Set up`: `General`, `Integrations`, `Process monitor`; under `Workflows`: `Git & source control`, `Task sources`, `Terminal`, `Quick commands`, `Scheduler`; under `Interface`: `Appearance`, `Input & editing`, `Notifications`. The open one is marked, and beside the panel is its page under its name. `General` holds the language and `Appearance` the colour scheme, the themes, the place of the strip of tabs (workspaces.8) and the side of the panel of a project (settings.10); every other page says that it is not built yet. The way back and the search stand still above the sections, which scroll (design.7), as the page does.
+The side panel lists the sections under their groups, after the way back and the search button (settings.9): `Onboarding checklist`; under `Agents`: `Agent roster`, `Providers / ACP`, `Orchestration`, `Computer use`, `Voice`; under `Set up`: `General`, `Integrations`, `Process monitor`; under `Workflows`: `Git & source control`, `Task sources`, `Terminal`, `Quick commands`, `Scheduler`; under `Interface`: `Appearance`, `Input & editing`, `Notifications`. The open one is marked, and beside the panel is its page under its name. `General` holds the language and the folder of the projects (settings.11), and `Appearance` the colour scheme, the themes, the place of the strip of tabs (workspaces.8) and the side of the panel of a project (settings.10); every other page says that it is not built yet. The way back and the search stand still above the sections, which scroll (design.7), as the page does.
 
 - Accept: each section can be opened by pointer and by keys and its page carries its name; the panel and the page lie inside the window at its smallest size
-- Rev: 7 — C58
+- Rev: 8 — C74
 
 ### settings.7 — Interface file
 
@@ -79,3 +79,18 @@ The side panel of a project stands at the left or at the right of its place; unt
 
 - Accept: choosing each side moves the panel of the project, with its content beside it; the panel of its settings stays at the left; the side holds after a restart; the sections of the settings of the application do not move; `sidebar` finds the card and Enter brings it in sight; the card fits the smallest window
 - Rev: 2 — C61
+
+### settings.11 — Folder of the projects
+
+The section `General` has a card `Projects folder` with the folder the person keeps projects in and a button that chooses another in the dialog of the operating system, which starts in the present one. A new project is offered to be made there (workspaces.22), and the choice of a project to open starts there (workspaces.4). Until the person chooses, it is `Projects` in the folder of the person; Cronus makes it only with the first project that is created in it. The choice is kept (settings.4). It moves nothing: the projects that are open stay where they are.
+
+- Accept: the card says the folder and is found by `folder` and by `папка`; a chosen folder shows at once, is offered for a new project and holds after a restart; leaving the dialog changes nothing; a stored value that is not a whole path gives the first folder and a line in the log; no folder is made by looking at the card or by starting the program
+- Rev: 1 — C74
+- Assumption: the first folder is `Projects` in that of the person, for a name in the language of the interface would change with it — if wrong: the person is asked at the first start
+
+### settings.12 — Giving a setting back
+
+A setting that is not what it was at first has a sign after its name: an open circle with an arrow against the clock, in text secondary. Resting on it tells `Reset to:` and the first value by its name; pressing it, or Enter or the space bar on it, puts that value in force and keeps it, the sign goes, and the keyboard is on what the setting is chosen with. A setting that is as at first has no sign, and a card is as high with it as without it. The language, the folder of the projects, the colour scheme, the theme, the place of the tabs and the side of the panels have one. The first value of the last two is the one the interface file names (settings.7). What is not chosen on a page has none: the width of the panel, which goes back by a double click on its edge, and the order of the entries of the side panel. What a person gave one project, its name and its picture, has its own way back there.
+
+- Accept: each of the six gets the sign when it is changed and loses it when it is given back by the sign or by choosing; the tip and what assistive technology reads name the first value in the language in use; the value holds after a restart
+- Rev: 1 — C76

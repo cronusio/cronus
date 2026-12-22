@@ -1,8 +1,8 @@
 //! The palette: a field that finds by words what a scope holds, and goes to one of them. The scope
-//! is the commands, which it runs, the settings, which it opens, the settings of the shown project
-//! or what the shown project holds.
+//! is the commands, which it runs, the values of one of them, the settings, which it opens, the
+//! settings of the shown project or what the shown project holds.
 
-use cronus_commands::Registry;
+use cronus_commands::{Declaration, Registry, Takes};
 use gpui::{
     App, Context, DismissEvent, EventEmitter, FocusHandle, InteractiveElement as _, IntoElement,
     KeyDownEvent, ParentElement as _, Render, Role, SharedString, StatefulInteractiveElement as _,
@@ -11,13 +11,13 @@ use gpui::{
 
 use crate::commands::{self, PALETTE_OPEN, Run};
 use crate::kit::{Cancel, Finder, FinderRow, FinderTexts};
-use crate::language::{Text, text, title, titles};
+use crate::language::{Text, in_use, text, title};
 use crate::project_settings_index::{self, GoToProjectSection, ProjectSection};
 use crate::settings_index::{self, GoTo, Target};
 use crate::theme;
 
 /// What the palette looks in.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Scope {
     Commands,
     Settings,
@@ -25,26 +25,39 @@ pub(crate) enum Scope {
     ProjectSettings,
     /// What the shown project holds. It holds nothing to find yet.
     Project,
+    /// The values of the command of this name, one of which it is told.
+    Values(SharedString),
 }
 
 impl Scope {
     /// What assistive technology reads of the palette, and what it says in an empty field.
-    fn texts(self) -> (Text, Text) {
-        match self {
+    fn texts(&self, cx: &App) -> (SharedString, SharedString) {
+        let (name, hint) = match self {
             Self::Commands => (Text::CommandPalette, Text::TypeCommand),
             Self::Settings => (Text::SearchSettings, Text::TypeSetting),
             Self::ProjectSettings => (Text::SearchProjectSettings, Text::TypeSetting),
             Self::Project => (Text::SearchProject, Text::TypeProject),
-        }
+            Self::Values(name) => {
+                let command = commands::choice_of(name, cx).map(|(command, _)| command.title());
+                let name: SharedString = command
+                    .map_or("", |command| title(cx, command))
+                    .to_owned()
+                    .into();
+                // The empty field says what is chosen here.
+                return (name.clone(), name);
+            }
+        };
+        (text(cx, name).into(), text(cx, hint).into())
     }
 
     /// What tests find the palette by.
-    fn found_by(self) -> &'static str {
+    fn found_by(&self) -> &'static str {
         match self {
             Self::Commands => "command-palette",
             Self::Settings => "settings-palette",
             Self::ProjectSettings => "project-settings-palette",
             Self::Project => "project-palette",
+            Self::Values(_) => "values-palette",
         }
     }
 }
@@ -57,6 +70,8 @@ pub(crate) struct CommandPalette {
     settings: Registry<Target>,
     /// What the settings of the shown project hold, when that is what the palette looks in.
     project_settings: Registry<ProjectSection>,
+    /// The values of a command, when they are what the palette looks in.
+    values: Registry<Run>,
     /// What had the focus when the palette opened.
     before: Option<FocusHandle>,
 }
@@ -67,10 +82,20 @@ impl CommandPalette {
     /// Opens with an empty field, which takes the focus.
     pub(crate) fn open(scope: Scope, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let before = window.focused(cx);
-        let finder = Finder::new(window, cx);
+        // A list of values opens at the one in force, so that taking it at once changes nothing.
+        let start = match &scope {
+            Scope::Values(name) => commands::choice_of(name, cx)
+                .and_then(|(command, now)| command.values().position(|value| value.code == now)),
+            _ => None,
+        };
+        let finder = Finder::new(window, cx).starting_at(start);
         window.focus(&finder.focus(cx), cx);
         let settings = match scope {
             Scope::Settings => settings_index::index(),
+            _ => Registry::default(),
+        };
+        let values = match &scope {
+            Scope::Values(name) => values_of(name, cx),
             _ => Registry::default(),
         };
         let project_settings = match scope {
@@ -82,12 +107,13 @@ impl CommandPalette {
             finder,
             settings,
             project_settings,
+            values,
             before,
         }
     }
 
-    pub(crate) fn scope(&self) -> Scope {
-        self.scope
+    pub(crate) fn scope(&self) -> &Scope {
+        &self.scope
     }
 
     /// What the focus goes back to.
@@ -97,19 +123,40 @@ impl CommandPalette {
 
     /// What the text of the field finds in the scope.
     fn rows(&self, cx: &App) -> Vec<FinderRow> {
-        match self.scope {
+        match &self.scope {
             Scope::Commands => self.commands(cx),
             Scope::Settings => self.settings(cx),
             Scope::ProjectSettings => self.project_settings(cx),
             // The features of a project are not there yet.
             Scope::Project => Vec::new(),
+            Scope::Values(command) => self.values(command, cx),
         }
+    }
+
+    /// The values of the command that the text finds, the one in force marked.
+    fn values(&self, command: &str, cx: &App) -> Vec<FinderRow> {
+        let now = commands::choice_of(command, cx).map(|(_, now)| now);
+        self.values
+            .find(&self.finder.text(cx), in_use(cx))
+            .into_iter()
+            .map(|found| {
+                let code = found.command.name().verb();
+                FinderRow {
+                    name: code.to_owned().into(),
+                    label: title(cx, found.command.title()).to_owned().into(),
+                    note: None,
+                    keys: None,
+                    in_force: (now == Some(code)).then(|| text(cx, Text::InForce).into()),
+                    action: Box::new(found.command.handler().clone()),
+                }
+            })
+            .collect()
     }
 
     /// The pages and cards of the settings that the text finds. A card says whose page it is on.
     fn settings(&self, cx: &App) -> Vec<FinderRow> {
         self.settings
-            .find(&self.finder.text(cx), titles(cx))
+            .find(&self.finder.text(cx), in_use(cx))
             .into_iter()
             .map(|found| {
                 let target = *found.command.handler();
@@ -121,6 +168,7 @@ impl CommandPalette {
                         Target::Section(_) => None,
                     },
                     keys: None,
+                    in_force: None,
                     action: Box::new(GoTo::new(target)),
                 }
             })
@@ -130,7 +178,7 @@ impl CommandPalette {
     /// The sections of the settings of the project that the text finds.
     fn project_settings(&self, cx: &App) -> Vec<FinderRow> {
         self.project_settings
-            .find(&self.finder.text(cx), titles(cx))
+            .find(&self.finder.text(cx), in_use(cx))
             .into_iter()
             .map(|found| {
                 let section = *found.command.handler();
@@ -139,6 +187,7 @@ impl CommandPalette {
                     label: title(cx, found.command.title()).to_owned().into(),
                     note: None,
                     keys: None,
+                    in_force: None,
                     action: Box::new(GoToProjectSection::new(section)),
                 }
             })
@@ -151,7 +200,7 @@ impl CommandPalette {
             return Vec::new();
         };
         commands
-            .find(&self.finder.text(cx), titles(cx))
+            .find(&self.finder.text(cx), in_use(cx))
             .into_iter()
             .map(|found| (found.command, found.by))
             .filter(|(command, _)| command.name().to_string() != PALETTE_OPEN.name)
@@ -161,6 +210,7 @@ impl CommandPalette {
                     label: title(cx, command.title()).to_owned().into(),
                     note: by.map(Into::into),
                     keys: command.keys().map(|keys| keys.to_string().into()),
+                    in_force: None,
                     action: Box::new(Run::new(name.clone())),
                     name,
                 }
@@ -183,12 +233,11 @@ impl Render for CommandPalette {
         let height = most.min(floor - top - around - theme::SPACE_WIDE);
 
         let palette = theme::palette(cx);
-        let (name, hint) = self.scope.texts();
-        let name = text(cx, name);
+        let (name, hint) = self.scope.texts(cx);
         let rows = self.rows(cx);
         let texts = FinderTexts {
-            name: name.into(),
-            hint: text(cx, hint).into(),
+            name: name.clone(),
+            hint,
             nothing: text(cx, Text::NothingFound).into(),
         };
 
@@ -240,13 +289,45 @@ impl Render for CommandPalette {
     }
 }
 
+/// The values of a command, as a list to find them in by their titles. What stands behind each is
+/// asking for the command with it.
+fn values_of(name: &SharedString, cx: &App) -> Registry<Run> {
+    let mut registry = Registry::default();
+    let Some((command, _)) = commands::choice_of(name, cx) else {
+        return registry;
+    };
+    let names: Vec<_> = command
+        .values()
+        .map(|value| (format!("value.{}", value.code), value))
+        .collect();
+    let set = names.iter().map(|(own, value)| {
+        let declaration = Declaration {
+            name: own,
+            title: value.title,
+            words: &[],
+            takes: Takes::Nothing,
+            change: command.change(),
+            reach: command.reach(),
+            keys: None,
+        };
+        (declaration, Run::with(name.clone(), value.code.to_owned()))
+    });
+    if let Err(refusal) = registry.register(command.owner(), set) {
+        tracing::warn!(%refusal, "the values of a command cannot be offered");
+    }
+    registry
+}
+
 #[cfg(test)]
 mod tests {
-    use cronus_commands::{Change, Declaration, Reach, Title};
+    use cronus_commands::{Change, Declaration, Reach, Takes, Title};
     use gpui::{
         KeyUpEvent, Keystroke, Modifiers, TestAppContext, VisualTestContext, point, px, size,
     };
 
+    use cronus_core::{COLOR_SCHEME_CHOOSE, LANGUAGE_CHOOSE, THEME_CHOOSE};
+
+    use crate::appearance::{self, ColorScheme, Theme};
     use crate::commands::{self, PALETTE_OPEN, Run, SETTINGS_OPEN};
     use crate::language::{self, LanguageChoice};
     use crate::shell::Shell;
@@ -280,14 +361,23 @@ mod tests {
     #[gpui::test]
     fn it_lists_the_commands_without_itself(cx: &mut TestAppContext) {
         let window = window(cx);
+        // High enough for as many rows as are ever in sight.
+        window.simulate_resize(size(px(1280.0), px(1000.0)));
         open(window);
 
         for part in [
             "found-settings.open",
-            "found-app.exit",
-            "found-window.toggle-full-screen",
+            "found-project.create",
             "text:Settings",
             "text:Ctrl+,",
+        ] {
+            assert!(shown(window, part), "{part}");
+        }
+        window.simulate_keystrokes("up");
+        for part in [
+            "found-theme.choose",
+            "found-app.exit",
+            "found-window.toggle-full-screen",
         ] {
             assert!(shown(window, part), "{part}");
         }
@@ -425,6 +515,107 @@ mod tests {
         assert!(shown(window, "settings-page"));
     }
 
+    /// Finds the command of the theme and asks for it.
+    fn ask_for_a_theme(window: &mut VisualTestContext) {
+        open(window);
+        window.simulate_input("choose theme");
+        window.simulate_keystrokes("enter");
+        window.run_until_parked();
+        assert!(!shown(window, "command-palette"));
+        assert!(shown(window, "values-palette"));
+    }
+
+    fn theme_of(window: &mut VisualTestContext) -> Theme {
+        window.update(|_, cx| appearance::theme(cx))
+    }
+
+    #[gpui::test]
+    fn a_command_that_takes_a_value_offers_them_all(cx: &mut TestAppContext) {
+        let window = window(cx);
+        ask_for_a_theme(window);
+        for theme in Theme::ALL {
+            let row: &'static str = match theme {
+                Theme::Cronus => "found-cronus",
+                Theme::Nord => "found-nord",
+                Theme::Catppuccin => "found-catppuccin",
+                Theme::Gruvbox => "found-gruvbox",
+            };
+            assert!(shown(window, row), "{row}");
+        }
+
+        window.simulate_input("nor");
+        assert!(!shown(window, "found-cronus"));
+        window.simulate_keystrokes("enter");
+
+        assert!(!shown(window, "values-palette"));
+        assert_eq!(theme_of(window), Theme::Nord);
+    }
+
+    #[gpui::test]
+    fn the_value_in_force_is_marked_and_chosen_first(cx: &mut TestAppContext) {
+        let window = window(cx);
+        window.dispatch_action(Run::with(THEME_CHOOSE.name, "catppuccin"));
+        assert_eq!(theme_of(window), Theme::Catppuccin);
+
+        ask_for_a_theme(window);
+        let row = window.debug_bounds("found-catppuccin").unwrap();
+        let mark = window.debug_bounds("found-in-force").unwrap();
+        assert!(row.contains(&mark.center()), "{row:?} {mark:?}");
+
+        // Taking it at once changes nothing.
+        window.simulate_keystrokes("enter");
+        assert_eq!(theme_of(window), Theme::Catppuccin);
+
+        // The next one stands right after it.
+        ask_for_a_theme(window);
+        window.simulate_keystrokes("down enter");
+        assert_eq!(theme_of(window), Theme::Gruvbox);
+    }
+
+    #[gpui::test]
+    fn asking_once_more_for_the_values_that_are_open_closes_them(cx: &mut TestAppContext) {
+        let window = window(cx);
+        window.dispatch_action(Run::new(THEME_CHOOSE.name));
+        assert!(shown(window, "values-palette"));
+        window.dispatch_action(Run::new(THEME_CHOOSE.name));
+        assert!(!shown(window, "values-palette"));
+    }
+
+    #[gpui::test]
+    fn leaving_the_values_changes_nothing(cx: &mut TestAppContext) {
+        let window = window(cx);
+        ask_for_a_theme(window);
+        window.simulate_keystrokes("down escape");
+        assert!(!shown(window, "values-palette"));
+        assert_eq!(theme_of(window), Theme::Cronus);
+    }
+
+    #[gpui::test]
+    fn a_command_is_found_by_its_values(cx: &mut TestAppContext) {
+        let window = window(cx);
+        open(window);
+        window.simulate_input("gruv");
+        assert!(shown(window, "found-theme.choose"));
+        // What it was found by stands beside its title.
+        assert!(shown(window, "text:Gruvbox"));
+    }
+
+    #[gpui::test]
+    fn the_language_is_chosen_from_the_palette(cx: &mut TestAppContext) {
+        let window = window(cx);
+        window.dispatch_action(Run::new(LANGUAGE_CHOOSE.name));
+        window.simulate_input("рус");
+        window.simulate_keystrokes("enter");
+        window.update(|_, cx| assert_eq!(language::choice(cx), LanguageChoice::Russian));
+
+        // The values of another command take the place of these.
+        window.dispatch_action(Run::new(COLOR_SCHEME_CHOOSE.name));
+        assert!(shown(window, "text:Тёмная"));
+        window.simulate_input("тем");
+        window.simulate_keystrokes("enter");
+        window.update(|_, cx| assert_eq!(appearance::color_scheme(cx), ColorScheme::Dark));
+    }
+
     #[gpui::test]
     fn the_shortcuts_of_the_window_work_and_close_it(cx: &mut TestAppContext) {
         let window = window(cx);
@@ -494,11 +685,16 @@ mod tests {
                     russian: title,
                 },
                 words: &[],
+                takes: Takes::Nothing,
                 change: Change::View,
                 reach: Reach::Device,
                 keys: None,
             });
-            commands::join(cx, set, |_, window, _| window.toggle_fullscreen());
+            commands::join(
+                cx,
+                set,
+                commands::Handler::Act(|_, window, _| window.toggle_fullscreen()),
+            );
             window.refresh();
         });
         window.run_until_parked();

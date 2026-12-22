@@ -1,0 +1,22 @@
+[package]
+name = "cronus-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "cronus"
+path = "src/main.rs"
+
+[dependencies]
+cronus-commands.workspace = true
+cronus-core.workspace = true
+sys-locale = "0.3.2"
+
+[dev-dependencies]
+serde_json = "1.0.157"
+
+[lints]
+workspace = true

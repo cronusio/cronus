@@ -3,7 +3,8 @@
 use std::{error, fmt};
 
 use crate::keys::Unusable;
-use crate::{Change, CommandName, Declaration, Keys, Reach, Title};
+use crate::name::is_half;
+use crate::{Change, CommandName, Declaration, Keys, Reach, Takes, Title, Value};
 
 /// A command of the list: what it declared, checked, with its owner and its handler.
 #[derive(Clone, Debug)]
@@ -13,10 +14,20 @@ pub struct Command<H> {
     english: String,
     russian: String,
     words: Vec<String>,
+    values: Vec<OwnValue>,
+    takes_folder: bool,
     change: Change,
     reach: Reach,
     keys: Option<Keys>,
     handler: H,
+}
+
+/// A value of a command, as the list keeps it.
+#[derive(Clone, Debug)]
+struct OwnValue {
+    code: String,
+    english: String,
+    russian: String,
 }
 
 impl<H> Command<H> {
@@ -39,6 +50,27 @@ impl<H> Command<H> {
     /// What it is found by besides its titles and its name.
     pub fn words(&self) -> impl Iterator<Item = &str> {
         self.words.iter().map(String::as_str)
+    }
+
+    /// The values one of which it has to be told; none when it does its work without.
+    pub fn values(&self) -> impl Iterator<Item = Value<'_>> {
+        self.values.iter().map(|value| Value {
+            code: &value.code,
+            title: Title {
+                english: &value.english,
+                russian: &value.russian,
+            },
+        })
+    }
+
+    /// The value of this code.
+    pub fn value(&self, code: &str) -> Option<Value<'_>> {
+        self.values().find(|value| value.code == code)
+    }
+
+    /// Whether it has to be told a folder.
+    pub fn takes_folder(&self) -> bool {
+        self.takes_folder
     }
 
     pub fn change(&self) -> Change {
@@ -103,6 +135,15 @@ impl<H> Registry<H> {
             if declared.words.iter().any(|word| word.trim().is_empty()) {
                 return Err(Refusal::EmptyWord { command: command() });
             }
+            let values = match declared.takes {
+                Takes::Nothing | Takes::Folder => Vec::new(),
+                Takes::OneOf(values) => {
+                    own_values(values).map_err(|value| Refusal::UnusableValue {
+                        command: command(),
+                        value,
+                    })?
+                }
+            };
             let known = || self.commands.iter().chain(&joining);
             if let Some(holder) = known().find(|other| other.name == name) {
                 return Err(Refusal::NameTaken {
@@ -146,6 +187,8 @@ impl<H> Registry<H> {
                 english: english.to_owned(),
                 russian: russian.to_owned(),
                 words: declared.words.iter().copied().map(str::to_owned).collect(),
+                values,
+                takes_folder: declared.takes == Takes::Folder,
                 change: declared.change,
                 reach: declared.reach,
                 keys,
@@ -167,6 +210,31 @@ impl<H> Registry<H> {
     }
 }
 
+/// The values as the list keeps them, or the code of the first that cannot be used: it is written
+/// in no usable way, comes twice, or has no title in one of the languages. A choice of nothing is
+/// none either, and has an empty code.
+fn own_values(values: &[Value<'_>]) -> Result<Vec<OwnValue>, String> {
+    if values.is_empty() {
+        return Err(String::new());
+    }
+    let mut own: Vec<OwnValue> = Vec::new();
+    for Value { code, title } in values {
+        let Title { english, russian } = title;
+        let is_titled = ![english, russian]
+            .iter()
+            .any(|title| title.trim().is_empty());
+        if !is_half(code) || !is_titled || own.iter().any(|other| other.code == *code) {
+            return Err((*code).to_owned());
+        }
+        own.push(OwnValue {
+            code: (*code).to_owned(),
+            english: (*english).to_owned(),
+            russian: (*russian).to_owned(),
+        });
+    }
+    Ok(own)
+}
+
 /// Why a set of commands did not join the list.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Refusal {
@@ -180,6 +248,12 @@ pub enum Refusal {
     /// One of the words to find it by is empty.
     EmptyWord {
         command: String,
+    },
+    /// One of its values has a malformed code, a code that another one has or no title in one of the
+    /// languages; the code is empty when there is no value at all.
+    UnusableValue {
+        command: String,
+        value: String,
     },
     /// The command of `owner`, which may be in the same set, has the name.
     NameTaken {
@@ -200,6 +274,9 @@ impl fmt::Display for Refusal {
             }
             Self::EmptyWord { command } => {
                 write!(f, "`{command}` has an empty word to find it by")
+            }
+            Self::UnusableValue { command, value } => {
+                write!(f, "`{command}` cannot offer the value `{value}`")
             }
             Self::NameTaken { command, owner } => {
                 write!(f, "`{command}` is already a command of `{owner}`")
@@ -250,7 +327,7 @@ impl fmt::Display for DroppedKeys {
 #[cfg(test)]
 mod tests {
     use super::{DroppedKeys, Refusal, Registry};
-    use crate::{Change, Declaration, Reach, Title};
+    use crate::{Change, Declaration, Reach, Takes, Title, Value};
 
     const fn declared(name: &'static str, keys: Option<&'static str>) -> Declaration<'static> {
         Declaration {
@@ -260,6 +337,7 @@ mod tests {
                 russian: "Открыть",
             },
             words: &[],
+            takes: Takes::Nothing,
             change: Change::View,
             reach: Reach::Device,
             keys,
@@ -280,6 +358,18 @@ mod tests {
     }
 
     #[test]
+    fn a_command_says_whether_it_takes_a_folder() {
+        let mut registry = Registry::default();
+        let mut add = declared("project.add", None);
+        add.takes = Takes::Folder;
+        let set = [(add, ()), (declared("app.exit", None), ())];
+        registry.register("test", set).unwrap();
+
+        assert!(registry.get("project.add").unwrap().takes_folder());
+        assert!(!registry.get("app.exit").unwrap().takes_folder());
+    }
+
+    #[test]
     fn a_command_is_found_by_its_name_as_it_was_declared() {
         let mut registry = list();
         let sending = Declaration {
@@ -289,6 +379,7 @@ mod tests {
                 russian: "Отправить",
             },
             words: &["share", "поделиться"],
+            takes: Takes::Nothing,
             change: Change::Final,
             reach: Reach::Outside,
             keys: Some("shift-ctrl-s"),
@@ -307,6 +398,63 @@ mod tests {
         assert_eq!(*command.handler(), 7);
         assert!(registry.get("notes.read").is_none());
         assert!(registry.get("notes").is_none());
+    }
+
+    const fn value(code: &'static str, russian: &'static str) -> Value<'static> {
+        Value {
+            code,
+            title: Title {
+                english: "Quiet",
+                russian,
+            },
+        }
+    }
+
+    #[test]
+    fn a_command_gives_back_the_values_it_can_be_told() {
+        let mut registry = list();
+        let values = [value("quiet", "Тихо"), value("loud-2", "Громко")];
+        let choosing = Declaration {
+            takes: Takes::OneOf(&values),
+            ..declared("sound.choose", None)
+        };
+
+        assert_eq!(registry.register("sound", [(choosing, 2)]), Ok(Vec::new()));
+
+        let command = registry.get("sound.choose").unwrap();
+        assert!(command.values().eq(values));
+        assert_eq!(command.value("loud-2"), Some(values[1]));
+        assert_eq!(command.value("Quiet"), None);
+        assert_eq!(registry.get("settings.open").unwrap().values().count(), 0);
+    }
+
+    #[test]
+    fn a_command_that_offers_a_value_nobody_can_ask_for_is_refused() {
+        let good = value("quiet", "Тихо");
+        for (values, unusable) in [
+            (vec![], ""),
+            (vec![good, value("Very Loud", "Громко")], "Very Loud"),
+            (vec![good, value("quiet", "Громко")], "quiet"),
+            (vec![good, value("loud", " ")], "loud"),
+        ] {
+            let mut registry = list();
+            let choosing = Declaration {
+                takes: Takes::OneOf(&values),
+                ..declared("sound.choose", None)
+            };
+
+            let refusal = registry.register("sound", [(choosing, 2)]).unwrap_err();
+
+            assert_eq!(
+                refusal,
+                Refusal::UnusableValue {
+                    command: "sound.choose".to_owned(),
+                    value: unusable.to_owned(),
+                }
+            );
+            assert!(refusal.to_string().contains("sound.choose"));
+            assert_eq!(names(&registry), ["settings.open"]);
+        }
     }
 
     #[test]

@@ -10,9 +10,10 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use cronus_core::kept_projects::is_picture_name;
 use image::{DynamicImage, ImageFormat, ImageReader, Limits, RgbaImage};
 use resvg::tiny_skia::{Pixmap, Transform};
-use resvg::usvg::{ImageHrefResolver, Options, Tree};
+use resvg::usvg::{ImageHrefResolver, Options, Resolvers, Tree};
 
 /// The longest side of the copy that is kept, in pixels: more than the largest place a picture is
 /// shown in, at the largest scaling of a screen.
@@ -51,14 +52,6 @@ pub(crate) fn folder_beside(projects_file: &Path) -> PathBuf {
         .parent()
         .unwrap_or(Path::new(""))
         .join("pictures")
-}
-
-/// Whether `name` can be the name of a copy: one plain file name, which leads nowhere else.
-pub(crate) fn is_name(name: &str) -> bool {
-    !name.is_empty()
-        && Path::new(name)
-            .file_name()
-            .is_some_and(|plain| plain == name)
 }
 
 /// Reads the picture at `source` and keeps a small copy of it in `folder`, with its proportions.
@@ -118,14 +111,13 @@ fn guarded<T>(read: impl FnOnce() -> Option<T>) -> Option<T> {
 /// The drawing, an SVG, as large as a copy may be. Pictures it names by a path are left out: it
 /// must not reach for other files.
 fn drawn(drawing: &str) -> Option<DynamicImage> {
-    let options = Options {
-        image_href_resolver: ImageHrefResolver {
-            resolve_string: Box::new(|_, _| None),
+    let resolvers = Resolvers {
+        image_href: ImageHrefResolver {
+            resolve_string: Box::new(|_, _, _| None),
             ..ImageHrefResolver::default()
         },
-        ..Options::default()
     };
-    let tree = Tree::from_str(drawing, &options).ok()?;
+    let tree = Tree::from_str(drawing, &Options::default(), &resolvers).ok()?;
     let (width, height) = (tree.size().width(), tree.size().height());
     let scale = LONGEST_SIDE as f32 / width.max(height);
     let side = |length: f32| (length * scale).round().max(1.0) as u32;
@@ -141,7 +133,7 @@ fn drawn(drawing: &str) -> Option<DynamicImage> {
 
 /// Takes the copy `name` out of `folder`. One that is not there is already gone.
 pub(crate) fn forget(folder: &Path, name: &str) {
-    if !is_name(name) {
+    if !is_picture_name(name) {
         return;
     }
     match fs::remove_file(folder.join(name)) {
@@ -177,7 +169,7 @@ mod tests {
 
     use image::{Rgba, RgbaImage};
 
-    use super::{Error, folder_beside, forget, is_name, keep, read};
+    use super::{Error, folder_beside, forget, keep, read};
 
     /// A folder of one test, removed when the test ends.
     struct Folder(PathBuf);
@@ -363,14 +355,6 @@ mod tests {
         forget(&folder.copies(), "..");
         assert!(folder.copies().join(&second).exists());
         assert!(folder.0.join("one.png").exists());
-    }
-
-    #[test]
-    fn only_a_plain_file_name_is_a_name() {
-        assert!(is_name("17-1.png"));
-        for name in ["", "..", ".", "a/b.png", "a\\b.png", "../x.png", "c:/x.png"] {
-            assert!(!is_name(name), "{name:?}");
-        }
     }
 
     #[test]

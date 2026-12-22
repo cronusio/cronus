@@ -31,6 +31,12 @@ This version holds the first visible part of the base: the main window with its 
 - P28 In (should): recognise a project by the icon or the logo it already has in its folder → workspaces (rev 1, C69)
 - P29 In (must): add a project by dropping its folder on the strip of tabs → workspaces (rev 1, C72)
 - P30 In (must): put the features in the side panel in the order one likes by dragging them, those that Cronus fastens staying in their places → workspaces (rev 1, C73)
+- P31 In (must): create a project by its name in the folder where one keeps projects, and say in the settings which folder that is → workspaces, settings (rev 1, C74)
+- P32 In (must): find the window at the next start as it was left: its size, its place and whether it filled the display → shell (rev 1, C75)
+- P33 In (must): see which setting is not what it was at first and give it back with one press → settings (rev 1, C76)
+- P34 In (should): close a project with the middle button of the mouse on its tab, and open the menu of a tab with the right one → workspaces (rev 1, C77)
+- P35 In (must): choose the theme, the colour scheme and the language from the palette → commands, palette (rev 1, C78)
+- P36 In (must): open, list and close projects and choose the theme, the colour scheme and the language from the command line, with a running window following → commands, settings, workspaces (rev 1, C79)
 
 ## Glossary
 

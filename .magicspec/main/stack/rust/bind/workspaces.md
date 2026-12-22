@@ -28,23 +28,23 @@ Modules `crate::workspaces` (what is open and shown, callable without GPUI) and 
 
 ### workspaces.b3 — The tabs of the library
 
-`kit::Tabs` is made of the parts of GPUI Kit. A tab is `gpui_kit::base::Tab`, which gives the keys, the chosen state and what assistive technology reads, with a look of the product: an `Icon`, the name, and after it a ghost `Button` with `EllipsisVertical`, clear until the tab's group is hovered, its menu is open or the keyboard is on it. `Tab` of the component library is not used: it sets square corners and a line at each side on itself, over whatever it is given. The tabs stand in `gpui_kit::base::Tabs`, which moves the keyboard by the arrows of its axis: side by side above and below, in a row that scrolls across and draws one line on the side of the workspace, under the tabs; one under another at a side, scrolling in `Scrolling`. The row and the column take `theme::TABS_INSET` of room at their left edge, inside their own line, so that the line under a row reaches the edge. `TabBar` of the library is not used: it always draws a line under itself. The button with three dots is rounded to a circle by `ButtonRounded::Size`, whatever the roundings. The three buttons that have no words, the dots, the plus in a row and the list, are wrapped in `kit::Tipped`, and the plus is given the action of `project.add` so that its tip tells the keys. At a side the button that adds is a square ghost `Button` of the height of a tab, its picture and its name laid out as those of a tab. A `canvas` after the tabs reads how far their `ScrollHandle` goes past its place; in a row the room of the button of the list is taken off while the button is there, so that the answer does not turn with every drawing. The name is `kit::running` with the size of ordinary text, and an entry of a menu is a `PopupMenuItem::element` with `kit::running` in the text of a menu, no wider than 280 units. The button of a tab and the button of the list open a `PopupMenu` in a `Popover` given the content area as its boundary, because `DropdownMenu` of the library keeps a menu inside the whole window only. The theme of the library takes the colours of a tab from ours.
+`kit::Tabs` is made of the parts of GPUI Kit. A tab is `gpui_kit::base::Tab`, which gives the keys, the chosen state and what assistive technology reads, with a look of the product: an `Icon`, the name, and after it a ghost `Button` with `EllipsisVertical`, clear until the tab's group is hovered, its menu is open or the keyboard is on it. `Tab` of the component library is not used: it sets square corners and a line at each side on itself, over whatever it is given. The tabs stand in `gpui_kit::base::Tabs`, which moves the keyboard by the arrows of its axis: side by side above and below, in a row that scrolls across and draws one line on the side of the workspace, under the tabs; one under another at a side, scrolling in `Scrolling`. The row and the column take `theme::TABS_INSET` of room at their left edge, inside their own line, so that the line under a row reaches the edge. `TabBar` of the library is not used: it always draws a line under itself. The button with three dots is rounded to a circle by `ButtonRounded::Size`, whatever the roundings. The three buttons that have no words, the dots, the plus in a row and the list, are wrapped in `kit::Tipped`. The plus opens a menu of `Adding`s, each a name, a symbol and the action it asks for, by which the library writes the keys beside it. At a side the button that adds is a square ghost `Button` of the height of a tab, its picture and its name laid out as those of a tab. A `canvas` after the tabs reads how far their `ScrollHandle` goes past its place; in a row the room of the button of the list is taken off while the button is there, so that the answer does not turn with every drawing. The name is `kit::running` with the size of ordinary text, and an entry of a menu is a `PopupMenuItem::element` with `kit::running` in the text of a menu, no wider than 280 units. The button of a tab and the button of the list open a `PopupMenu` in a `Popover` given the content area as its boundary, because `DropdownMenu` of the library keeps a menu inside the whole window only. The menu that the right button opens is the same one, made by the same function (workspaces.b23). The theme of the library takes the colours of a tab from ours.
 
-- Defines: Tabs, TabAction, Pinned, Adds
+- Defines: Tabs, TabAction, Pinned, Adds, Adding
 - Visibility: interface
 - Realizes: workspaces.1, workspaces.3, workspaces.6, workspaces.7
 - Accept: the tests of workspaces.b2; a `#[gpui::test]` finds the button of the list only while the tabs do not fit, also at a window that fits them to the pixel, and a tab between its two widths; a unit test finds the button with three dots clear until its menu is open; a `#[gpui::test]` finds the colour of the chosen tab of each variant in the theme of the library
-- Rev: 8 — C43
+- Rev: 10 — C77
 
 ### workspaces.b4 — Asking for folders
 
-`Shell::add_project` is the handler of `project.add`. It calls `App::prompt_for_paths` for folders, several at once, which is the dialog of Windows, waits for the answer in a task, then leaves the settings and hands the folders to the strip. A dialog that cannot be shown is logged.
+`Shell::add_project` is the handler of `project.add`. It asks for folders, several at once, by `ask_folder::ask`, waits for the answer in a task, then leaves the settings and hands the folders to the strip. `ask` opens the dialog of Windows by `rfd` over the window, in the folder it is given: `App::prompt_for_paths` of GPUI cannot be told where to start. In a test it asks through GPUI, whose dialog a test can answer, and notes where it was told to start. A dialog that cannot be shown counts as one that was left.
 
 - Defines: —
 - Visibility: internal
 - Realizes: workspaces.4
 - Accept: `#[gpui::test]`s answer the dialog with folders, with nothing, and from the settings
-- Rev: 1 — C29
+- Rev: 2 — C74
 
 ### workspaces.b5 — Place of the strip
 
@@ -58,13 +58,13 @@ Modules `crate::workspaces` (what is open and shown, callable without GPUI) and 
 
 ### workspaces.b6 — Keeping the projects
 
-The paths of `Workspaces` and the shown one are written without GPUI to a file of their own beside the choices of the settings, with the version of its form, through a temporary file and a rename, after every change; a path is stored so that one that is not valid Unicode is not changed. At the start a task away from the window looks whether each folder is there, so that a slow disk does not hold up the first picture. The pairs of folders and picture names of workspaces.b7 are written in the same file, and so are the pairs of folders and given names, under `titles`, a key that is there only while there is one; an entry that is broken or blank is left out and the others stay.
+The paths of `Workspaces` and the shown one are written without GPUI to a file of their own beside the choices of the settings, with the version of its form, through a temporary file and a rename, after every change, by `cronus_core::kept_projects` and under the lock of commands.b7; a path is stored so that one that is not valid Unicode is not changed. At the start a task away from the window looks whether each folder is there, so that a slow disk does not hold up the first picture. The pairs of folders and picture names of workspaces.b7 are written in the same file, and so are the pairs of folders and given names, under `titles`, a key that is there only while there is one; an entry that is broken or blank is left out and the others stay.
 
 - Defines: —
 - Visibility: internal
 - Realizes: workspaces.9, commands.4
 - Accept: unit tests over a temporary directory: a round trip, a missing file, a damaged file, a missing folder, the pictures and the given names with their folders and the entries that are left out; a `#[gpui::test]` starts with kept projects
-- Rev: 3 — C68
+- Rev: 4 — C79
 
 ### workspaces.b7 — Pictures of projects
 
@@ -175,3 +175,23 @@ In `WorkspaceView` an entry that is not pinned is a source with `on_drag` of a `
 - Realizes: workspaces.21
 - Accept: `#[gpui::test]`s carry the entries stepwise and find the line, the order, the open feature and the copy at either side of the window; carry the pinned ones; start again from the file; go through the entries by the Tab key; pictures of the real window show an entry being carried in both variants
 - Rev: 1 — C73
+
+### workspaces.b22 — The dialog that creates a project
+
+`crate::new_project` works without GPUI: `place` gives the folder of a name or a `Refusal`, and `create` makes it by `create_dir`, which fails where something is, after `create_dir_all` for the folder it lies in. `ProjectDialog` is the view of the dialog; it looks at the name at every change, once more before it makes the folder, and ends with an `Answer`. `Shell::create_project` opens it, as the palette is opened, and lays it over the content area; `commands::run` closes it before any command but its own and the one that fills the screen. The look is `kit::dialog` (design.b6), the buttons are those of `crate::buttons`, which the pages of the settings use too.
+
+- Defines: ProjectDialog, Answer, Refusal
+- Visibility: internal
+- Realizes: workspaces.22
+- Accept: unit tests of the names and of the making over a temporary directory; `#[gpui::test]`s of the dialog in the window, by the keys, by the pointer and by the menu of the plus at each place; pictures of the real window in both variants
+- Rev: 1 — C74
+
+### workspaces.b23 — The other buttons of the mouse on a tab
+
+`on_aux_click` on a tab of `kit::Tabs` hears both buttons and tells the owner the tab and the point. `TabStrip` keeps the menu that was asked for, with a number that is new each time and what had the keyboard; `kit::dropdown::open_at` draws it as a `Popover` that is open from the start, with nothing to press, `anchored` at the point and with the content area as its boundary. The new number makes each opening another element, because a `Popover` that is held open by its owner takes the focus at every drawing.
+
+- Defines: —
+- Visibility: internal
+- Realizes: workspaces.23
+- Accept: `#[gpui::test]`s press each button on the tabs and the home tab, open the menu at each place in the smallest window and find nothing painted outside the content area, and find the keyboard given back
+- Rev: 1 — C77

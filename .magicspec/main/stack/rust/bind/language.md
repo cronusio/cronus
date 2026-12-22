@@ -18,10 +18,10 @@ Module `crate::language` in `crates/cronus-desktop`; the texts and the resolutio
 
 ### language.b2 — The language in use
 
-`LanguageChoice` is `System`, `English` or `Russian`; a function resolves it with the locale name of the operating system to a `Language`. Reading that name takes one call of the operating system; the library for it is chosen, and listed with the libraries, when this unit is built.
+`LanguageChoice` of `cronus-core` (commands.b6) is `System`, `English` or `Russian`; its method `resolve` turns it, with the locale name of the operating system, into a `Language`, which is `Shown` of `cronus-commands`. Reading that name takes one call of the operating system; the library for it is chosen, and listed with the libraries, when this unit is built.
 
-- Defines: LanguageChoice
+- Defines: —
 - Visibility: interface
 - Realizes: language.2
 - Accept: a unit test resolves each choice against a Russian, an English and another locale name
-- Rev: 1 — C3
+- Rev: 2 — C78

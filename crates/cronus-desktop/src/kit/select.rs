@@ -54,6 +54,11 @@ impl<T: Choice> Select<T> {
         }
     }
 
+    /// What gives the field the keyboard.
+    pub(crate) fn field(&self) -> &FocusHandle {
+        &self.field
+    }
+
     fn open(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let current = T::current(cx);
         self.open = Some(

@@ -162,3 +162,22 @@
 - Done: M63.T1 — The file of choices keeps the order of the features and gives back a whole one with the pinned ones in their places, whatever is written in it
 - Done: M63.T2 — Kanban and Schedule are carried by the pointer to the place a line shows, Dashboard and Chat stay; 309 tests, fmt and clippy exit 0; the real window was checked in dark and light, at the left and the right
 - Done: M63 — the person carries Kanban and Schedule to another place in the side panel, sees by a line where they will stand, and finds the order again after a restart; Dashboard and Chat stay in their places
+- Done: M64.T1 — the folder of the projects is chosen in the general section, kept and found by the search
+- Done: M64.T2 — a dialog over the content area with the round of the Tab key, Escape and a shade
+- Done: M64.T3 — project.create is declared with Ctrl+Shift+N
+- Done: M64.T4 — the group File opens and creates projects
+- Done: M64.T5 — a name makes a folder and opens it; the plus offers both ways; opening starts in the folder of the projects
+- Done: M64 — the person makes a new project from the menu, the plus or the keys, by typing its name, sees it opened, and says in the settings in which folder projects are kept
+- Done: M65.T1 — ran and passed: the settings, the kept projects and the interface file share kept_file.rs; their tests pass unchanged, and find it when the number of a later form is not kept
+- Done: M65.T2 — ran and passed: 12 parts broken in 3 groups were all found by the tests; the real window opened to the pixel as it was left after moving, maximising, minimising, full screen, closing at once, leaving by the menu and being ended from outside, and in the middle when its place was out of reach; one display only was at hand
+- Done: M65 — the person closes the program and finds the window at the next start with the size, at the place and as full as it was
+- Done: M66.T1 — ran and passed: a changed setting shows a sign with its first value in the tip and goes back by one press; the tests find the broken parts, and the real window was checked in dark and light
+- Done: M66 — the person sees in the settings what is not as it was at first, reads what it was, and gives it back with one press
+- Done: M67.T1 — ran and passed: the middle button closes a tab and the right one opens its menu at the pointer; all 8 broken parts were found by the tests, and the real window was checked
+- Done: M67 — the person closes a project with the middle button and opens the menu of a tab with the right one
+- Done: M68.T1 — ran and passed: a command declares its values, and the choices and commands of Cronus stand in cronus-core, without the interface
+- Done: M68.T2 — ran and passed: the palette lists the values with the one in force marked, and tells the command the chosen one; the broken parts were found by the tests, and the real window changed its theme in dark and light
+- Done: M68 — the person finds the theme, the colour scheme and the language in the palette and chooses among them there
+- Done: M69.T1 — ran and passed: the kept files are changed under a lock and followed every half second, and a damaged one is never written over; the broken parts were found by the tests
+- Done: M69.T2 — ran and passed: cronus adds, lists and closes projects and chooses the theme, the colour scheme and the language; each change was seen in the open window, and the exit codes are 0, 1 and 2
+- Done: M69 — the person, a script or an agent opens, lists and closes projects and chooses the theme, the colour scheme and the language by `cronus`, and an open window follows

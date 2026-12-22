@@ -1,7 +1,7 @@
 //! What the search of the settings finds: every section and every card of their pages, by its
 //! name in either language and by the words people use for it.
 
-use cronus_commands::{Change, Declaration, Reach, Registry, Title};
+use cronus_commands::{Change, Declaration, Reach, Registry, Takes, Title};
 use gpui::{Action, SharedString};
 
 use crate::language::{Language, Text};
@@ -26,6 +26,7 @@ impl GoTo {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Card {
     Language,
+    ProjectsFolder,
     ColorScheme,
     Themes,
     TabsPlace,
@@ -34,8 +35,9 @@ pub(crate) enum Card {
 
 impl Card {
     /// Every card, the cards of one page together and in the order the page shows them.
-    pub(crate) const ALL: [Self; 5] = [
+    pub(crate) const ALL: [Self; 6] = [
         Self::Language,
+        Self::ProjectsFolder,
         Self::ColorScheme,
         Self::Themes,
         Self::TabsPlace,
@@ -45,7 +47,7 @@ impl Card {
     /// The page the card stands on.
     pub(crate) fn section(self) -> Section {
         match self {
-            Self::Language => Section::General,
+            Self::Language | Self::ProjectsFolder => Section::General,
             Self::ColorScheme | Self::Themes | Self::TabsPlace | Self::PanelSide => {
                 Section::Appearance
             }
@@ -64,6 +66,7 @@ impl Card {
     fn id(self) -> &'static str {
         match self {
             Self::Language => "card.language",
+            Self::ProjectsFolder => "card.projects-folder",
             Self::ColorScheme => "card.color-scheme",
             Self::Themes => "card.themes",
             Self::TabsPlace => "card.project-tabs",
@@ -75,6 +78,7 @@ impl Card {
     fn title(self) -> Text {
         match self {
             Self::Language => Text::Language,
+            Self::ProjectsFolder => Text::ProjectsFolder,
             Self::ColorScheme => Text::ColorScheme,
             Self::Themes => Text::Themes,
             Self::TabsPlace => Text::ProjectTabs,
@@ -96,6 +100,20 @@ impl Card {
                 "локаль",
                 "английский",
                 "русский",
+            ],
+            Self::ProjectsFolder => &[
+                "directory",
+                "path",
+                "location",
+                "workspace",
+                "create",
+                "new project",
+                "каталог",
+                "путь",
+                "расположение",
+                "место",
+                "создать",
+                "новый проект",
             ],
             Self::ColorScheme => &[
                 "dark",
@@ -200,6 +218,7 @@ impl Target {
                 Self::Section(_) => &[],
                 Self::Card(card) => card.words(),
             },
+            takes: Takes::Nothing,
             change: Change::View,
             reach: Reach::Device,
             keys: None,
@@ -284,6 +303,6 @@ mod tests {
     fn the_cards_of_a_page_are_counted_in_the_order_it_shows_them() {
         let positions: Vec<_> = Card::ALL.into_iter().map(Card::position).collect();
 
-        assert_eq!(positions, [0, 0, 1, 2, 3]);
+        assert_eq!(positions, [0, 1, 0, 1, 2, 3]);
     }
 }

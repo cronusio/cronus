@@ -1,6 +1,6 @@
 //! The texts of the interface in each language, and which language is in use.
 
-use cronus_commands::{Shown, Title};
+use cronus_commands::Title;
 use gpui::{
     App, BorrowAppContext as _, Global, InteractiveElement as _, ParentElement as _, SharedString,
     Styled as _, div,
@@ -9,63 +9,8 @@ use gpui::{
 use crate::kit;
 
 /// A language the interface speaks.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Language {
-    English,
-    Russian,
-}
-
-/// What the person chose on the settings page.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) enum LanguageChoice {
-    /// The language of the operating system, or English when the interface does not speak it.
-    #[default]
-    System,
-    English,
-    Russian,
-}
-
-impl LanguageChoice {
-    pub(crate) const ALL: [Self; 3] = [Self::System, Self::English, Self::Russian];
-
-    /// How the choice is written in the settings file.
-    pub(crate) fn code(self) -> &'static str {
-        match self {
-            Self::System => "system",
-            Self::English => "en",
-            Self::Russian => "ru",
-        }
-    }
-
-    pub(crate) fn from_code(code: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|choice| choice.code() == code)
-    }
-
-    /// What the choice is called on the settings page.
-    pub(crate) fn name(self) -> Text {
-        match self {
-            Self::System => Text::SystemLanguage,
-            Self::English => Text::EnglishName,
-            Self::Russian => Text::RussianName,
-        }
-    }
-
-    /// The language this choice gives on a system whose locale has the name `system`.
-    fn resolve(self, system: Option<&str>) -> Language {
-        match self {
-            Self::English => Language::English,
-            Self::Russian => Language::Russian,
-            Self::System => {
-                let code = system.and_then(|name| name.split(['-', '_']).next());
-                if code.is_some_and(|code| code.eq_ignore_ascii_case("ru")) {
-                    Language::Russian
-                } else {
-                    Language::English
-                }
-            }
-        }
-    }
-}
+pub(crate) use cronus_commands::Shown as Language;
+pub(crate) use cronus_core::LanguageChoice;
 
 /// The language of the running application.
 #[derive(Default)]
@@ -101,7 +46,7 @@ pub(crate) fn choose(cx: &mut App, choice: LanguageChoice) {
 }
 
 /// The language in use.
-fn in_use(cx: &App) -> Language {
+pub(crate) fn in_use(cx: &App) -> Language {
     cx.try_global::<LanguageSetting>()
         .map_or(Language::English, |setting| {
             setting.choice.resolve(setting.system.as_deref())
@@ -115,15 +60,7 @@ pub(crate) fn text(cx: &App, text: Text) -> &'static str {
 
 /// The title of a command in the language in use.
 pub(crate) fn title<'a>(cx: &App, title: Title<'a>) -> &'a str {
-    title.shown(titles(cx))
-}
-
-/// Which titles of the commands are shown.
-pub(crate) fn titles(cx: &App) -> Shown {
-    match in_use(cx) {
-        Language::English => Shown::English,
-        Language::Russian => Shown::Russian,
-    }
+    title.shown(in_use(cx))
 }
 
 /// A text as it is drawn. In a debug build a test can find it by what it says.
@@ -200,13 +137,35 @@ texts! {
     ProjectSettings => "Project settings", "Настройки проекта";
     CopyPath => "Copy path", "Скопировать путь";
     ProjectActions => "Actions of", "Действия проекта";
-    AddProjects => "Add", "Добавить";
+    AddProject => "Add project", "Добавить проект";
+    OpenProjectPrompt => "Open project", "Открыть проект";
+
+    // The dialog that creates a project.
+    CreateProject => "Create project", "Создать проект";
+    NewProjectName => "Name", "Название";
+    NewProjectFolder => "Where", "Где создать";
+    ChooseFolder => "Choose folder...", "Выбрать папку...";
+    ChooseFolderPrompt => "Choose folder", "Выбор папки";
+    Create => "Create", "Создать";
+    Cancel => "Cancel", "Отмена";
+    ProjectWillBeAt => "A folder will be created:", "Будет создана папка:";
+    ProjectNeedsName => "Type a name. The folder of the project gets the same one.", "Введите название. Так же будет называться папка проекта.";
+    ProjectNeedsFolder => "Choose a folder to create the project in.", "Выберите папку, в которой создать проект.";
+    ProjectNameSign => "A name cannot hold any of these signs: < > : \" / \\ | ? *", "В названии не может быть знаков < > : \" / \\ | ? *";
+    ProjectNameDot => "A name cannot end with a dot.", "Название не может заканчиваться точкой.";
+    ProjectNameDevice => "Windows keeps this name for itself. Choose another one.", "Это имя Windows оставляет за собой. Выберите другое.";
+    ProjectNameLong => "This name is too long.", "Это название слишком длинное.";
+    ProjectNameTaken => "This name is already taken in the folder. If the project is there, open it.", "В этой папке такое имя уже занято. Если проект уже есть, откройте его.";
+    ProjectNotCreated => "The folder could not be created. Check that this place can be written to.", "Не удалось создать папку. Проверьте, что в это место можно записывать.";
+
+    // The tabs again.
     ProjectPicture => "Picture", "Картинка";
     ProjectPictureNote => "Shown on the tab of the project and in the head of its side panel. Without one you choose, the icon or the logo in the folder of the project is taken. The folder is not touched.", "Показывается на табе проекта и в шапке его боковой панели. Если свою не выбрать, берётся значок или логотип из папки проекта. Сама папка не затрагивается.";
     PictureFromFolder => "From the folder of the project:", "Из папки проекта:";
     ProjectName => "Name on the tab", "Название на табе";
     ProjectNameNote => "Shown on the tab of the project and in the head of its side panel, and only there. The project and its folder keep their names.", "Показывается на табе проекта и в шапке его боковой панели, и только там. Проект и его папка сохраняют свои имена.";
     ProjectNameField => "Name of the project on its tab", "Название проекта на табе";
+    ResetTo => "Reset to:", "Вернуть:";
     ResetName => "Use the name of the folder", "Вернуть имя папки";
     ChoosePicture => "Choose picture...", "Выбрать картинку...";
     ChoosePicturePrompt => "Choose", "Выбрать";
@@ -246,6 +205,7 @@ texts! {
     // The command palette.
     CommandPalette => "Command palette", "Палитра команд";
     TypeCommand => "Type a command", "Введите команду";
+    InForce => "in use", "используется";
     NothingFound => "Nothing found", "Ничего не найдено";
     Search => "Search", "Поиск";
     SearchProject => "Search project", "Поиск по проекту";
@@ -284,9 +244,6 @@ texts! {
     AppearanceAbout => "How the application looks.", "Как выглядит приложение.";
     ColorScheme => "Color scheme", "Цветовая схема";
     SchemeFollows => "System follows the appearance of Windows.", "«Системная» — как в Windows.";
-    SystemScheme => "System", "Системная";
-    DarkScheme => "Dark", "Тёмная";
-    LightScheme => "Light", "Светлая";
     Themes => "Themes", "Темы";
     ProjectTabs => "Project tabs", "Вкладки проектов";
     TabsPlace => "Where the tabs stand", "Где стоят вкладки";
@@ -307,7 +264,8 @@ texts! {
     Language => "Language", "Язык";
     InterfaceLanguage => "Interface language", "Язык интерфейса";
     SystemFollows => "System follows the language of Windows.", "«Системный» — как в Windows.";
-    SystemLanguage => "System", "Системный";
+    ProjectsFolder => "Projects folder", "Папка проектов";
+    ProjectsFolderNote => "New projects are offered to be created here, and choosing a project to open starts here. If the folder is missing, it appears with the first project.", "Здесь предлагается создать новый проект, и отсюда начинается выбор проекта, который нужно открыть. Если папки ещё нет, она появится вместе с первым проектом.";
     // The version in the status bar and its panel.
     VersionDetails => "About version", "О версии";
     Version => "Version", "Версия";
@@ -319,10 +277,6 @@ texts! {
     ReleaseNotes => "What is new", "Что нового";
     NoRelease => "No release has been published yet", "Выпусков пока не было";
     CheckFailed => "The check failed", "Проверить не удалось";
-
-    // Each language is named in itself, so that a person finds their own whatever is in use.
-    EnglishName => "English", "English";
-    RussianName => "Русский", "Русский";
 }
 
 #[cfg(test)]
@@ -356,26 +310,5 @@ mod tests {
                 assert_eq!(title(cx, exit), expected);
             }
         });
-    }
-
-    #[test]
-    fn a_named_language_ignores_the_system() {
-        for system in [Some("ru-RU"), Some("de-DE"), None] {
-            assert_eq!(LanguageChoice::English.resolve(system), Language::English);
-            assert_eq!(LanguageChoice::Russian.resolve(system), Language::Russian);
-        }
-    }
-
-    #[test]
-    fn the_system_choice_follows_the_system_and_falls_back_to_english() {
-        let system = |name| LanguageChoice::System.resolve(name);
-
-        assert_eq!(system(Some("ru-RU")), Language::Russian);
-        assert_eq!(system(Some("ru")), Language::Russian);
-        assert_eq!(system(Some("RU_ru.UTF-8")), Language::Russian);
-        assert_eq!(system(Some("en-US")), Language::English);
-        assert_eq!(system(Some("de-DE")), Language::English);
-        assert_eq!(system(Some("rue-UA")), Language::English);
-        assert_eq!(system(None), Language::English);
     }
 }
