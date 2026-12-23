@@ -11,17 +11,12 @@ use gpui::{
 };
 use gpui_kit::component::{Icon, IconName};
 
-use super::popup::{self, LIST_PADDING, ROW_GAP, around, list, part, row};
+use super::popup::{self, around, list, row};
 use crate::language::shown;
 use crate::part::Part as _;
+use crate::sheet::{self, StyledBy as _};
 use crate::theme;
 
-/// From the end of a row of the first list to the list beside it.
-const BESIDE: f32 = 0.5;
-/// Size of the arrow of a group.
-const ARROW: f32 = 0.75;
-/// What the line between two sets of rows takes; the line lies at its foot.
-const SEPARATOR_HEIGHT: f32 = 2.0;
 /// A list that would leave the window stops this far from its edge.
 const WINDOW_MARGIN: f32 = 4.0;
 
@@ -153,8 +148,10 @@ impl Lists {
     }
 
     fn groups(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let arrow = part(cx, ARROW);
-        list(theme::MENU_WIDTH, cx)
+        let parts = sheet::menu(cx);
+        let arrow = parts.arrow.text_size.unwrap_or(theme::STRIP_GLYPH);
+        list(cx)
+            .styled_by(&parts.main)
             .id("menu-groups")
             .role(Role::Menu)
             .aria_label(self.name)
@@ -197,7 +194,9 @@ impl Lists {
                 .filter(|row| matches!(row, Row::Item { .. }))
                 .count()
         };
-        list(theme::SUBMENU_WIDTH, cx)
+        let parts = sheet::menu(cx);
+        list(cx)
+            .styled_by(&parts.submenu)
             .id("menu-rows")
             .role(Role::Menu)
             .aria_label(group.title)
@@ -210,11 +209,12 @@ impl Lists {
                 } = entry
                 else {
                     // The line reaches the edges of the list.
+                    let edges = parts.frame.padding;
                     return div()
                         .flex_none()
-                        .mx(px(-part(cx, LIST_PADDING)))
-                        .my(px(part(cx, ROW_GAP)))
-                        .h(px(SEPARATOR_HEIGHT))
+                        .styled_by(&parts.separator)
+                        .ml(px(-edges.left.unwrap_or_default()))
+                        .mr(px(-edges.right.unwrap_or_default()))
                         .border_b(px(theme::LINE_THICKNESS))
                         .border_color(theme::palette(cx).line)
                         .into_any_element();
@@ -247,7 +247,7 @@ impl Lists {
                     .child(shown(label))
                     .children(keys.clone().map(|keys| {
                         shown(keys)
-                            .pl(px(theme::SPACE_WIDE))
+                            .styled_by(&parts.keys)
                             .text_color(theme::palette(cx).text_faint)
                     }))
                     .into_any_element()
@@ -267,10 +267,10 @@ impl Render for Lists {
             .and_then(|index| Some((index, self.groups.get(index)?)))
             .map(|(index, group)| {
                 // Its first row is level with the row of its group, unless it would end too low.
-                let level = index as f32 * (theme::MENU_ENTRY_HEIGHT + part(cx, ROW_GAP));
+                let level = index as f32 * (popup::row_height(cx) + popup::gap(cx));
                 let top = level.min(room - group.height(cx)).max(0.0);
-                let gap = part(cx, BESIDE) - part(cx, LIST_PADDING);
-                div().ml(px(gap)).mt(px(top)).child(
+                let beside = sheet::menu(cx).beside;
+                div().styled_by(&beside).mt(px(top)).child(
                     anchored()
                         .snap_to_window_with_margin(px(WINDOW_MARGIN))
                         .child(self.rows(index, group, cx)),
@@ -295,7 +295,17 @@ impl Group {
             .iter()
             .filter(|row| matches!(row, Row::Separator))
             .count();
-        let line = SEPARATOR_HEIGHT + 3.0 * part(cx, ROW_GAP);
+        // A line takes its own room and one more gap between rows.
+        let separator = sheet::menu(cx).separator;
+        let line = [
+            separator.margin.top,
+            separator.height,
+            separator.margin.bottom,
+        ]
+        .into_iter()
+        .flatten()
+        .sum::<f32>()
+            + popup::gap(cx);
         popup::height(self.rows.len() - lines, cx)
             + lines as f32 * line
             + 2.0 * theme::LINE_THICKNESS

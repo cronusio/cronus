@@ -19,6 +19,7 @@ use crate::icons::icon;
 use crate::kit::{Group, Menu, Row, tip};
 use crate::language::{Text, text, title};
 use crate::part::Part as _;
+use crate::sheet::{self, StyledBy as _};
 use crate::theme;
 
 #[derive(Clone, Copy)]
@@ -217,6 +218,7 @@ impl MainMenu {
 impl Render for MainMenu {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let palette = theme::palette(cx);
+        let part = sheet::title_strip(cx).button;
         let hover = palette.hover;
         let layer = self.menu.as_ref().map(|menu| Self::layer(menu, window, cx));
 
@@ -237,13 +239,18 @@ impl Render for MainMenu {
                     .justify_center()
                     .w(px(theme::title_strip_height(cx)))
                     .h_full()
+                    .styled_by(&part)
                     .text_color(palette.text_primary)
                     // Shaded as under the pointer while its list is open.
                     .when(self.menu.is_some(), |button| button.bg(hover))
                     .hover(move |style| style.bg(hover))
                     .focus_visible(move |style| style.bg(hover))
                     .on_click(cx.listener(|menu, _, window, cx| menu.open(window, cx)))
-                    .child(icon("\u{e712}", theme::STRIP_GLYPH, cx)),
+                    .child(icon(
+                        "\u{e712}",
+                        part.text_size.unwrap_or(theme::STRIP_GLYPH),
+                        cx,
+                    )),
             )
             .children(layer)
     }
@@ -260,7 +267,7 @@ pub(crate) mod tests {
     use crate::language::{self, LanguageChoice};
     use crate::shading::{is_filled, point_at};
     use crate::shell::Shell;
-    use crate::theme;
+    use crate::{sheet, theme};
 
     fn window(cx: &mut TestAppContext) -> &mut VisualTestContext {
         cx.update(|cx| {
@@ -280,7 +287,11 @@ pub(crate) mod tests {
     /// The rows of the first list have no name to find them by, so one is pressed by its place.
     pub(crate) fn press_group(window: &mut VisualTestContext, group: usize) {
         let list = window.debug_bounds("menu-panel").unwrap();
-        let down = (group as f32 + 0.5) * theme::MENU_ENTRY_HEIGHT + group as f32 * 2.0 + 3.0;
+        let parts = window.update(|_, cx| sheet::menu(cx));
+        let row = parts.row.height.unwrap_or_default();
+        let down = (group as f32 + 0.5) * row
+            + group as f32 * parts.frame.gap.unwrap_or_default()
+            + parts.frame.padding.top.unwrap_or_default();
         window.simulate_click(
             point(list.left() + px(40.0), list.top() + px(down)),
             Modifiers::default(),

@@ -40,6 +40,7 @@ This version holds the first visible part of the base: the main window with its 
 - P37 In (must): write to the chat of each workspace, on the page where a model will answer later → workspaces (rev 1, C80)
 - P38 In (should): come to the documentation, to what is new, to the report of a problem and to the look for updates from one menu of help → workspaces, commands, shell (rev 1, C81)
 - P39 In (should): in a development build, comment on a part of the window by pointing at it, and have a queue on the device from which the comments are carried out and answered → comments, shell (rev 1, C82)
+- P40 In (should): shape each part of the interface by hand in the style table of the project, and see it in the running development build as soon as the table is saved → design (rev 1, C85)
 
 ## Glossary
 

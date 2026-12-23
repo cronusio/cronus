@@ -11,10 +11,8 @@ use gpui_kit::component::menu::{PopupMenu, PopupMenuItem};
 
 use super::{IconName, dropdown, running};
 use crate::part::Part as _;
+use crate::sheet::{self, StyledBy as _};
 use crate::theme;
-
-/// The longest entry of a menu.
-const LONGEST_ENTRY: f32 = 280.0;
 
 /// One entry of a menu, which asks for a command.
 #[derive(Clone)]
@@ -33,7 +31,7 @@ pub(super) fn entry(label: SharedString) -> PopupMenuItem {
         div()
             .part(move || format!("entry:{found_by}"))
             .min_w_0()
-            .max_w(px(LONGEST_ENTRY))
+            .styled_by(&sheet::menu(cx).offer)
             .text_size(px(theme::text_small(cx)))
             .child(running(label.clone()))
     })

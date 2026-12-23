@@ -29,6 +29,7 @@ use crate::settings::{
 };
 use crate::settings_index::{Card, Target};
 use crate::settings_sections::{GROUPS, Section, sections};
+use crate::sheet::{self, StyledBy as _};
 use crate::side_panel::{self, SidePanel, glyph};
 use crate::theme::{self, Palette};
 
@@ -145,7 +146,7 @@ impl SettingsPage {
                     .flex()
                     .flex_none()
                     .justify_center()
-                    .w(px(theme::SIDE_GLYPH))
+                    .w(px(side_panel::glyph_size(cx)))
                     .child(icon("\u{e72b}", theme::STRIP_GLYPH, cx)),
             )
             .child(shown(name))
@@ -190,6 +191,7 @@ impl SettingsPage {
     /// The side panel: the way back, the search and the sections under their groups.
     fn sections(&self, window: &Window, cx: &Context<Self>) -> Div {
         let palette = theme::palette(cx);
+        let parts = sheet::panel(cx);
         let mut entries = self.entries.iter();
 
         let mut list = div()
@@ -197,9 +199,7 @@ impl SettingsPage {
             .role(Role::TabList)
             .flex()
             .flex_col()
-            .px(px(theme::SPACE_WIDE))
-            .pb(px(theme::SPACE_WIDE))
-            .gap(px(theme::LIST_GAP));
+            .styled_by(&parts.list);
         // The rows of the list so far, headings and sections, and whether one has the keyboard.
         let mut rows = 0;
         let mut focused = None;
@@ -210,8 +210,7 @@ impl SettingsPage {
                 list = list.child(
                     shown(text(cx, heading))
                         .flex_none()
-                        .pt(px(theme::SPACE))
-                        .px(px(theme::SPACE_WIDE))
+                        .styled_by(&parts.group)
                         .text_size(px(theme::text_group(cx)))
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(palette.text_faint),
@@ -237,9 +236,7 @@ impl SettingsPage {
             .flex()
             .flex_col()
             .flex_none()
-            .p(px(theme::SPACE_WIDE))
-            .pb(px(theme::SPACE))
-            .gap(px(theme::LIST_GAP))
+            .styled_by(&parts.head)
             .child(self.back(cx))
             .child(side_panel::search_button(
                 SEARCH,
@@ -253,10 +250,12 @@ impl SettingsPage {
         div()
             .child(head)
             // Clear of the edge that is dragged.
-            .child(
-                self.section_list
-                    .area("settings-panel-bar", list, theme::RESIZE_GRIP, cx),
-            )
+            .child(self.section_list.area(
+                "settings-panel-bar",
+                list,
+                side_panel::grip_width(cx),
+                cx,
+            ))
     }
 
     /// The sign beside the name of the setting of a card, while it is not what it was at first.
@@ -334,7 +333,7 @@ impl SettingsPage {
                     .role(Role::RadioGroup)
                     .aria_label(text(cx, Text::ColorScheme))
                     .flex()
-                    .gap(px(theme::SPACE_WIDE))
+                    .styled_by(&sheet::card(cx).choices)
                     .children(
                         ColorScheme::ALL
                             .into_iter()
@@ -382,7 +381,7 @@ impl SettingsPage {
                     .aria_label(text(cx, Text::Themes))
                     .grid()
                     .grid_cols(columns)
-                    .gap(px(theme::SPACE_WIDE))
+                    .styled_by(&sheet::card(cx).choices)
                     .children(
                         Theme::ALL
                             .into_iter()
@@ -403,7 +402,7 @@ impl SettingsPage {
                     .flex_wrap()
                     .items_center()
                     .justify_between()
-                    .gap(px(theme::SPACE_WIDE))
+                    .styled_by(&sheet::card(cx).row)
                     .child(
                         div()
                             .child(named(
@@ -411,6 +410,7 @@ impl SettingsPage {
                                     .text_size(px(theme::text_large(cx)))
                                     .font_weight(FontWeight::MEDIUM),
                                 self.reset(Card::Language, cx),
+                                cx,
                             ))
                             .child(note(Text::SystemFollows, cx)),
                     )
@@ -432,7 +432,7 @@ impl SettingsPage {
             div()
                 .flex()
                 .items_center()
-                .gap(px(theme::SPACE_WIDE))
+                .styled_by(&sheet::card(cx).row)
                 .child(
                     fitting(projects_folder::current(cx).display().to_string())
                         .part(|| "settings-folder".into())
@@ -475,7 +475,7 @@ impl SettingsPage {
                     .flex_wrap()
                     .items_center()
                     .justify_between()
-                    .gap(px(theme::SPACE_WIDE))
+                    .styled_by(&sheet::card(cx).row)
                     .child(
                         div()
                             .child(named(
@@ -483,6 +483,7 @@ impl SettingsPage {
                                     .text_size(px(theme::text_large(cx)))
                                     .font_weight(FontWeight::MEDIUM),
                                 self.reset(Card::TabsPlace, cx),
+                                cx,
                             ))
                             .child(note(Text::TabsAbout, cx)),
                     )
@@ -499,7 +500,7 @@ impl SettingsPage {
                     .flex_wrap()
                     .items_center()
                     .justify_between()
-                    .gap(px(theme::SPACE_WIDE))
+                    .styled_by(&sheet::card(cx).row)
                     .child(
                         div()
                             .child(named(
@@ -507,6 +508,7 @@ impl SettingsPage {
                                     .text_size(px(theme::text_large(cx)))
                                     .font_weight(FontWeight::MEDIUM),
                                 self.reset(Card::PanelSide, cx),
+                                cx,
                             ))
                             .child(note(Text::PanelAbout, cx)),
                     )
@@ -517,11 +519,8 @@ impl SettingsPage {
     /// The page of the open section: its name, what it is about and what it holds.
     fn page(&self, window: &Window, cx: &Context<Self>) -> impl IntoElement + use<> {
         let palette = theme::palette(cx);
-        let side = if window.viewport_size().width < px(theme::NARROW_WINDOW) {
-            theme::PAGE_PADDING_NARROW
-        } else {
-            theme::PAGE_PADDING
-        };
+        let page = sheet::page(window.viewport_size().width, cx);
+        let gap = page.column.gap.unwrap_or_default();
         let heading = text(cx, self.open.name());
         let about = text(
             cx,
@@ -540,9 +539,7 @@ impl SettingsPage {
             .flex_none()
             .w_full()
             .max_w(px(interface::current(cx).page.max_width))
-            .gap(px(theme::SPACE_WIDE))
-            .px(px(side))
-            .py(px(theme::PAGE_TOP))
+            .styled_by(&page.column)
             .on_children_prepainted(move |blocks, window, cx| {
                 let (wanted, list) = &scrolled;
                 let Some(card) = wanted.get() else {
@@ -554,7 +551,7 @@ impl SettingsPage {
                 wanted.set(None);
                 // Where the block is in the list, however far the list is scrolled now.
                 let at = block.top() - list.bounds().top() - list.offset().y;
-                let to = (at - px(theme::SPACE_WIDE)).clamp(px(0.0), list.max_offset().y);
+                let to = (at - px(gap)).clamp(px(0.0), list.max_offset().y);
                 list.set_offset(point(px(0.0), -to));
                 // The page is drawn again where it was taken to.
                 let view = window.current_view();
@@ -574,13 +571,7 @@ impl SettingsPage {
                     .text_size(px(theme::text_large(cx)))
                     .text_color(palette.text_secondary),
             )
-            .child(
-                div()
-                    .flex_none()
-                    .h(px(theme::LINE_THICKNESS))
-                    .my(px(theme::SPACE_WIDE))
-                    .bg(palette.line),
-            );
+            .child(div().flex_none().styled_by(&page.rule).bg(palette.line));
 
         let content = div()
             .id("settings-content")
@@ -611,11 +602,11 @@ pub(crate) fn card(heading: Text, cx: &App) -> Div {
 }
 
 /// The name of a setting and, when it was changed, the sign that takes the change back.
-fn named(name: Div, reset: Option<Stateful<Div>>) -> Div {
+fn named(name: Div, reset: Option<Stateful<Div>>, cx: &App) -> Div {
     div()
         .flex()
         .items_center()
-        .gap(px(theme::SPACE))
+        .styled_by(&sheet::card(cx).name)
         // A name longer than its card goes on in the next line.
         .child(name.min_w_0())
         .children(reset)
@@ -628,8 +619,7 @@ fn card_with(heading: Text, reset: Option<Stateful<Div>>, cx: &App) -> Div {
     div()
         .flex()
         .flex_col()
-        .gap(px(theme::SPACE_WIDE))
-        .p(px(theme::CARD_PADDING))
+        .styled_by(&sheet::card(cx).frame)
         .rounded(px(theme::block_radius(cx)))
         .bg(palette.card)
         .border(px(theme::LINE_THICKNESS))
@@ -639,6 +629,7 @@ fn card_with(heading: Text, reset: Option<Stateful<Div>>, cx: &App) -> Div {
                 .text_size(px(theme::text_card_heading(cx)))
                 .font_weight(FontWeight::SEMIBOLD),
             reset,
+            cx,
         ))
 }
 
@@ -672,8 +663,7 @@ fn option_tile(
         .flex_1()
         .min_w_0()
         .items_center()
-        .gap(px(theme::SPACE))
-        .p(px(theme::SPACE))
+        .styled_by(&sheet::card(cx).choice)
         .rounded(px(theme::control_radius(cx)))
         .border(px(theme::LINE_THICKNESS))
         .border_color(if is_chosen {
@@ -698,9 +688,10 @@ fn option_tile(
 
 /// Rounding of the small picture of a window: it lies inside the edge and the padding of its tile.
 fn preview_radius(cx: &App) -> f32 {
+    let padding = sheet::card(cx).choice.padding.left.unwrap_or_default();
     theme::radius_inside(
         theme::control_radius(cx),
-        theme::LINE_THICKNESS + theme::SPACE,
+        theme::LINE_THICKNESS + padding,
         cx,
     )
 }
@@ -714,7 +705,7 @@ fn preview(left: Palette, right: Palette, cx: &App) -> Div {
     div()
         .flex()
         .w_full()
-        .h(px(theme::PREVIEW_HEIGHT))
+        .styled_by(&sheet::card(cx).preview)
         .rounded(px(radius))
         .border(px(theme::LINE_THICKNESS))
         .border_color(theme::palette(cx).line)
@@ -724,11 +715,13 @@ fn preview(left: Palette, right: Palette, cx: &App) -> Div {
 
 /// A bar of a preview, standing for a line of text.
 fn preview_bar(colour: Rgba, width: f32, cx: &App) -> Div {
+    let part = sheet::card(cx).preview_bar;
+    let half = part.height.unwrap_or_default() / 2.0;
     div()
         .flex_none()
+        .styled_by(&part)
         .w(relative(width))
-        .h(px(theme::PREVIEW_BAR))
-        .rounded(px(theme::detail_radius(cx).min(theme::PREVIEW_BAR / 2.0)))
+        .rounded(px(theme::detail_radius(cx).min(half)))
         .bg(colour)
 }
 
@@ -738,8 +731,7 @@ fn preview_panel(palette: Palette, cx: &App) -> Div {
         .flex()
         .flex_col()
         .flex_1()
-        .gap(px(theme::SPACE))
-        .p(px(theme::SPACE))
+        .styled_by(&sheet::card(cx).preview_half)
         .bg(palette.ground)
         .child(preview_bar(palette.text_faint, 0.5, cx))
         .child(preview_bar(palette.selected, 0.9, cx))
@@ -749,12 +741,15 @@ fn preview_panel(palette: Palette, cx: &App) -> Div {
 
 /// The right half of that picture: a page with its heading and a card.
 fn preview_page(palette: Palette, cx: &App) -> Div {
+    let parts = sheet::card(cx);
+    // The card lies inside the padding of its half.
+    let inset = parts.preview_half.padding.left.unwrap_or_default();
+
     div()
         .flex()
         .flex_col()
         .flex_1()
-        .gap(px(theme::SPACE))
-        .p(px(theme::SPACE))
+        .styled_by(&sheet::card(cx).preview_half)
         .bg(palette.ground)
         .child(preview_bar(palette.text_primary, 0.6, cx))
         .child(
@@ -762,13 +757,8 @@ fn preview_page(palette: Palette, cx: &App) -> Div {
                 .flex()
                 .flex_col()
                 .flex_1()
-                .gap(px(theme::PANEL_PADDING))
-                .p(px(theme::PANEL_PADDING))
-                .rounded(px(theme::radius_inside(
-                    preview_radius(cx),
-                    theme::SPACE,
-                    cx,
-                )))
+                .styled_by(&parts.preview_card)
+                .rounded(px(theme::radius_inside(preview_radius(cx), inset, cx)))
                 .bg(palette.card)
                 .border(px(theme::LINE_THICKNESS))
                 .border_color(palette.line)
@@ -886,6 +876,7 @@ mod tests {
     use crate::interface::{self, Side, TabsPlace};
     use crate::main_menu::tests::press_group;
     use crate::settings_sections::{Section, sections};
+    use crate::sheet;
     use crate::shell::Shell;
     use crate::style;
     use crate::theme;
@@ -1124,7 +1115,12 @@ mod tests {
         // One cap for each key, side by side, at the end of the button and inside it.
         assert!(ctrl.right() < key.left());
         assert_eq!(key.left() - ctrl.right(), px(theme::KEYCAP_GAP));
-        assert_eq!(key.right(), button.right() - px(theme::SPACE_WIDE + 1.0));
+        let pad = window.update(|_, cx| sheet::panel(cx).entry.padding.right);
+        // Inside the padding of an entry and the line around the button.
+        assert_eq!(
+            key.right(),
+            button.right() - px(pad.unwrap() + theme::LINE_THICKNESS)
+        );
         assert!(ctrl.top() > button.top() && ctrl.bottom() < button.bottom());
         // They stood in their place before they were seen.
         assert_eq!(window.debug_bounds("keycaps").unwrap(), place);
@@ -1293,6 +1289,8 @@ mod tests {
 
     fn appearance_page(cx: &mut TestAppContext) -> &mut VisualTestContext {
         let window = settings(cx);
+        // Tall enough for every card of the page, however roomy the style table makes them.
+        window.simulate_resize(size(px(1280.0), px(2000.0)));
         click(window, "settings-section-Appearance");
         window
     }

@@ -8,11 +8,12 @@ use std::panic::Location;
 use std::path::PathBuf;
 use std::rc::Rc;
 
+use cronus_style::PartStyle;
 use gpui::{
     Anchor, AnyElement, App, AppContext as _, Axis, Bounds, BoxShadow, Div, ElementId,
     ExternalPaths, ImageSource, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
     Point, RenderOnce, Rgba, ScrollHandle, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Window, canvas, div, point, prelude::FluentBuilder as _, px, relative, rems,
+    Styled as _, Window, canvas, div, point, prelude::FluentBuilder as _, px, relative,
 };
 use gpui_kit::base::{self, GlobalState};
 use gpui_kit::component::button::{Button, ButtonRounded, ButtonVariants as _};
@@ -26,28 +27,20 @@ use crate::icons;
 use crate::interface::TabsPlace;
 use crate::part::{Part, named as named_part};
 use crate::scroll::Scrolling;
+use crate::sheet::{self, StyledBy as _};
 use crate::theme;
 
-/// A shorter name makes its tab no narrower.
-const NARROWEST: f32 = 120.0;
+/// The side of the button with three dots, as the smallest buttons of the library have it.
+const DOTS: f32 = 20.0;
 
-/// A longer name makes its tab no wider, and ends with `…`. At a side the tabs are this wide.
-pub(crate) const WIDEST: f32 = 200.0;
-
-/// The height of a tab in rems, as the tabs of the library have it.
-const HEIGHT: f32 = 2.0;
-
-/// The side in rems of the button with three dots, as the smallest buttons of the library have it.
-const DOTS: f32 = 1.25;
+/// The side of the button of the list, as the small buttons of the library have it.
+const LIST_BUTTON: f32 = 24.0;
 
 /// How much of its colours a dimmed tab keeps.
 const DIMMED: f32 = 0.5;
 
-/// The room in rems the button of the list takes in the row, with the space after it.
-const LIST_ROOM: f32 = 1.75;
-
-/// The room in rems between the strip and the copy of a tab that is carried.
-const GHOST_GAP: f32 = 0.5;
+/// The room between the strip and the copy of a tab that is carried.
+const GHOST_GAP: f32 = 8.0;
 
 /// What taking a button or an entry does.
 pub(crate) type Pressed = Rc<dyn Fn(&mut Window, &mut App)>;
@@ -183,7 +176,11 @@ impl Tabs {
             droppable: self.droppable,
         };
         let text = theme::text_body(cx);
-        let column = matches!(place, TabsPlace::Left | TabsPlace::Right);
+        let column = is_column(place);
+        let look = sheet::tabs(place, cx);
+        // The button with the dots stands as far from the edge at the end as from the top and the
+        // bottom.
+        let after_dots = px(((look.tab.height.unwrap_or(DOTS) - DOTS) / 2.0).max(0.0));
         // Every menu opens towards the inside of the content area.
         let menus = Menus {
             actions: self.actions,
@@ -212,23 +209,16 @@ impl Tabs {
             self.shown.is_none(),
             &menus,
         );
-        let pinned = tab("tab-pinned", self.shown.is_none(), place, cx)
+        let pinned = tab("tab-pinned", self.shown.is_none(), place, &look.tab, cx)
             .part(|| "tab-pinned".into())
             .group(pinned_group)
-            .when(column, |tab| tab.w_full())
             .accessibility_label(name.clone())
             .child(div().flex_none().child(match pinned_sign {
                 Some(sign) => sign_of("tab-sign-pinned".into(), sign, cx).into_any_element(),
                 None => picture.into_any_element(),
             }))
-            .child(named(name, text).part(|| "tab-name-pinned".into()))
-            // As far from the edge at the end as from the top and the bottom.
-            .child(
-                div()
-                    .flex_none()
-                    .pr(rems((HEIGHT - DOTS) / 2.0))
-                    .child(pinned_dots),
-            )
+            .child(named(name, text, &look.name).part(|| "tab-name-pinned".into()))
+            .child(div().flex_none().pr(after_dots).child(pinned_dots))
             .on_click(move |_, window, cx| taken(None, window, cx))
             .on_aux_click(move |click, window, cx| {
                 if click.is_right_click() {
@@ -264,18 +254,17 @@ impl Tabs {
                 // One stop for the keyboard, whatever the number of tabs.
                 let dots = dots(Some(at), menu, group.clone(), shown, &menus);
                 let zones = [false, true].map(|after| ends.zone(at, after));
-                tab(("tab", at), shown, place, cx)
+                tab(("tab", at), shown, place, &look.tab, cx)
                     .part(move || format!("tab-{found_by}"))
                     .group(group)
-                    .when(column, |tab| tab.w_full())
                     .when(dimmed, |tab| tab.opacity(DIMMED))
                     .on_drag(
                         DraggedTab {
                             from: at,
                             name: name.clone(),
                         },
-                        move |dragged, offset, window, cx| {
-                            let shift = off_the_strip(place, offset.x, window);
+                        move |dragged, offset, _, cx| {
+                            let shift = off_the_strip(place, offset.x, &sheet::tabs(place, cx));
                             let name = dragged.name.clone();
                             cx.new(|_| DragGhost::new(name, shift))
                         },
@@ -297,14 +286,11 @@ impl Tabs {
                             (None, None) => Icon::new(IconName::Folder).small().into_any_element(),
                         }),
                     )
-                    .child(named(name.clone(), text).part(move || format!("tab-name-{at}")))
-                    // As far from the edge at the end as from the top and the bottom.
                     .child(
-                        div()
-                            .flex_none()
-                            .pr(rems((HEIGHT - DOTS) / 2.0))
-                            .child(dots),
+                        named(name.clone(), text, &look.name)
+                            .part(move || format!("tab-name-{at}")),
                     )
+                    .child(div().flex_none().pr(after_dots).child(dots))
                     .on_click(move |_, window, cx| taken(Some(at), window, cx))
                     .on_aux_click(move |click, window, cx| {
                         if click.is_right_click() {
@@ -349,19 +335,19 @@ impl Tabs {
         // After the tabs, so that it sees how far what they take goes past their place.
         let measure = {
             let (across, down) = (across.clone(), down.handle.clone());
+            // In a row the button itself takes room: with it there, the tabs would fit without it
+            // when they go past by no more than that.
+            let room = if shows && !column {
+                px(LIST_BUTTON + look.buttons.gap.unwrap_or(0.0))
+            } else {
+                px(0.0)
+            };
             canvas(
                 move |_, window, cx| {
                     let past = if column {
                         down.max_offset().y
                     } else {
                         across.max_offset().x
-                    };
-                    // In a row the button itself takes room: with it there, the tabs would fit
-                    // without it when they go past by no more than that.
-                    let room = if shows && !column {
-                        rems(LIST_ROOM).to_pixels(window.rem_size())
-                    } else {
-                        px(0.0)
                     };
                     let needed = past > room + px(0.5);
                     if listed.replace(needed) != needed {
@@ -396,13 +382,12 @@ impl Tabs {
                     div()
                         .flex_1()
                         .min_w_0()
-                        .child(adds_line(self.adds, text, place, menus.area)),
+                        .child(adds_line(self.adds, text, &look, place, menus.area)),
                 )
-                .children(list.map(|list| div().flex_none().px_1().child(list)))
+                .children(list.map(|list| div().flex_none().styled_by(&look.buttons).child(list)))
         } else {
             buttons
-                .gap_1()
-                .px_1()
+                .styled_by(&look.buttons)
                 .children(list)
                 .child(adds(self.adds, place, menus.area))
         };
@@ -420,7 +405,9 @@ impl Tabs {
         let rest = if column {
             rest
         } else {
-            rest.flex().items_center().h(rems(HEIGHT))
+            rest.flex()
+                .items_center()
+                .when_some(look.tab.height, |rest, height| rest.h(px(height)))
         };
 
         let menu = self.menu.map(|menu| {
@@ -436,15 +423,15 @@ impl Tabs {
             )
         });
 
-        // The space at the left edge is the strip's own, so the line under a row still runs to it.
-        let whole = div().flex().pl(px(theme::TABS_INSET)).children(menu);
+        // The space at the edges is the strip's own, so the line under a row still runs to them.
+        let whole = div().flex().children(menu);
         if column {
             whole
                 .flex_col()
                 .flex_none()
-                .w(px(WIDEST))
                 .h_full()
                 .min_h_0()
+                .styled_by(&look.strip)
                 // The line stands between the column and the rest of the place.
                 .map(|column| match place {
                     TabsPlace::Right => column.border_l_1(),
@@ -471,6 +458,7 @@ impl Tabs {
                 .relative()
                 .w_full()
                 .items_center()
+                .styled_by(&look.strip)
                 .child(between)
                 .child(tabs)
                 .child(rest)
@@ -478,6 +466,11 @@ impl Tabs {
         }
         .into_any_element()
     }
+}
+
+/// Whether the tabs at this place stand one under another.
+fn is_column(place: TabsPlace) -> bool {
+    matches!(place, TabsPlace::Left | TabsPlace::Right)
 }
 
 /// What is carried while a tab is moved: the place it comes from, and its name for the copy that
@@ -490,10 +483,10 @@ struct DraggedTab {
 /// How far the copy of a carried tab stands from where the tab was, with the pointer over its
 /// middle: off the strip, towards the content, so that the strip and the line on it stay in sight.
 /// The pointer took the tab `grabbed` from its start.
-fn off_the_strip(place: TabsPlace, grabbed: Pixels, window: &Window) -> Point<Pixels> {
+fn off_the_strip(place: TabsPlace, grabbed: Pixels, look: &sheet::Tabs) -> Point<Pixels> {
     let across = grabbed - px(DragGhost::WIDTH / 2.0);
-    let off = rems(HEIGHT + GHOST_GAP).to_pixels(window.rem_size());
-    let aside = px(WIDEST + GHOST_GAP * 16.0);
+    let off = px(look.tab.height.unwrap_or(0.0) + GHOST_GAP);
+    let aside = px(look.strip.width.unwrap_or(0.0) + GHOST_GAP);
     match place {
         TabsPlace::Top => point(across, off),
         TabsPlace::Bottom => point(across, -off),
@@ -519,10 +512,6 @@ struct Ends {
 }
 
 impl Ends {
-    fn is_column(&self) -> bool {
-        matches!(self.place, TabsPlace::Left | TabsPlace::Right)
-    }
-
     /// Something laid over a tab, with the roundings the tab has at this end of it.
     fn side(&self, after: bool) -> Div {
         div().absolute().map(|zone| match (self.place, after) {
@@ -540,7 +529,7 @@ impl Ends {
     /// line of the accent colour lies along its outer side, with the roundings of the tab at its
     /// corner.
     fn zone(&self, at: usize, after: bool) -> Div {
-        let column = self.is_column();
+        let column = is_column(self.place);
         let slot = if after { at + 1 } else { at };
         let moved = Rc::clone(&self.moved);
         let zone = self.side(after).map(|zone| match (column, after) {
@@ -567,7 +556,7 @@ impl Ends {
     /// Lets `zone` take files and folders of the system, which will stand from the place `slot` on.
     /// The line that says so lies along its start, or along its end with `after`.
     fn takes_files(&self, zone: Div, slot: usize, after: bool) -> Div {
-        let (column, droppable) = (self.is_column(), self.droppable);
+        let (column, droppable) = (is_column(self.place), self.droppable);
         let dropped = Rc::clone(&self.dropped);
         zone.border_color(self.accent)
             .on_drop(move |files: &ExternalPaths, window, cx| {
@@ -599,7 +588,13 @@ struct Menus {
 
 /// A tab without what stands in it. The corners away from the line are rounded as those of a
 /// control, where the tabs stand side by side.
-fn tab(id: impl Into<ElementId>, selected: bool, place: TabsPlace, cx: &App) -> base::Tab {
+fn tab(
+    id: impl Into<ElementId>,
+    selected: bool,
+    place: TabsPlace,
+    look: &PartStyle,
+    cx: &App,
+) -> base::Tab {
     let palette = theme::palette(cx);
     let (at_rest, taken, shade) = (
         palette.text_secondary,
@@ -610,12 +605,9 @@ fn tab(id: impl Into<ElementId>, selected: bool, place: TabsPlace, cx: &App) -> 
     base::Tab::new(id)
         .selected(selected)
         .flex_none()
-        .h(rems(HEIGHT))
-        .min_w(px(NARROWEST))
-        .max_w(px(WIDEST))
-        .pl_2()
-        .gap_2()
+        .when(is_column(place), |tab| tab.w_full())
         .line_height(relative(1.25))
+        .styled_by(look)
         .map(|tab| match place {
             TabsPlace::Top => tab.rounded_tl(radius).rounded_tr(radius),
             TabsPlace::Bottom => tab.rounded_bl(radius).rounded_br(radius),
@@ -659,11 +651,11 @@ fn sign_of(id: SharedString, sign: Sign, cx: &App) -> impl IntoElement + use<> {
 
 /// The name of a tab, at the size of the text of a side panel. It takes what is left of the tab, so
 /// that it starts right after the picture.
-fn named(name: SharedString, size: f32) -> Div {
+fn named(name: SharedString, size: f32, look: &PartStyle) -> Div {
     div()
         .flex_auto()
         .min_w_0()
-        .mr_2()
+        .styled_by(look)
         .whitespace_nowrap()
         .text_size(px(size))
         .child(running(name))
@@ -688,7 +680,13 @@ fn adds(adds: Adds, place: TabsPlace, area: Bounds<Pixels>) -> impl IntoElement 
 
 /// The button after the last tab of a column: its picture and its name stand where those of a tab
 /// do, and it is as high as a tab and as square.
-fn adds_line(adds: Adds, size: f32, place: TabsPlace, area: Bounds<Pixels>) -> impl IntoElement {
+fn adds_line(
+    adds: Adds,
+    size: f32,
+    look: &sheet::Tabs,
+    place: TabsPlace,
+    area: Bounds<Pixels>,
+) -> impl IntoElement {
     let Adds { name, ways } = adds;
     let button = Button::new("tab-add")
         .debug_selector(|| "tab-add".into())
@@ -696,18 +694,17 @@ fn adds_line(adds: Adds, size: f32, place: TabsPlace, area: Bounds<Pixels>) -> i
         .small()
         .rounded(ButtonRounded::None)
         .w_full()
-        .h(rems(HEIGHT))
         .px_0()
-        .pl_2()
+        .styled_by(&look.tab)
         .accessibility_label(name.clone())
         .child(
             div()
                 .flex()
                 .w_full()
                 .items_center()
-                .gap_2()
+                .when_some(look.tab.gap, |line, gap| line.gap(px(gap)))
                 .child(Icon::new(IconName::Plus).small())
-                .child(named(name, size).part(|| "tab-add-name".into())),
+                .child(named(name, size, &look.name).part(|| "tab-add-name".into())),
         );
     ways_menu(button, ways, place, area)
 }

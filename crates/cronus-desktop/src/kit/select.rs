@@ -135,11 +135,11 @@ impl<T: Choice> Select<T> {
             f32::from(field.top()) - theme::SPACE - height
         };
         // The text of a row stands under the text of the field.
-        let inset =
-            theme::LINE_THICKNESS + field_padding(cx) - popup::part(cx, popup::LIST_PADDING);
+        let inset = theme::LINE_THICKNESS + field_padding(cx) - popup::padding(cx);
         let current = T::current(cx);
 
-        let list = popup::list(theme::SELECT_WIDTH, cx)
+        let list = popup::list(cx)
+            .min_w(px(theme::SELECT_WIDTH))
             .id("choices")
             .role(Role::ListBox)
             .aria_label(T::label(cx))

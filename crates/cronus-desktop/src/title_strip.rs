@@ -16,6 +16,7 @@ use crate::language::{Text, text, title};
 use crate::main_menu::MainMenu;
 use crate::part::Part as _;
 use crate::settings_page::CloseSettings;
+use crate::sheet::{self, StyledBy as _};
 use crate::theme;
 use crate::workspaces::Way;
 
@@ -68,6 +69,7 @@ impl WindowButton {
 
     fn element(self, cx: &App) -> impl IntoElement {
         let palette = theme::palette(cx);
+        let part = sheet::title_strip(cx).window_button;
         let (under_pointer, glyph_over) = match self {
             Self::Close => (palette.danger, palette.on_danger),
             _ => (palette.hover, palette.text_primary),
@@ -84,11 +86,16 @@ impl WindowButton {
             .flex_none()
             .items_center()
             .justify_center()
-            .w(px(theme::WINDOW_BUTTON_WIDTH))
+            .w(px(theme::title_strip_height(cx)))
             .h_full()
+            .styled_by(&part)
             .text_color(palette.text_primary)
             .hover(move |style| style.bg(under_pointer).text_color(glyph_over))
-            .child(icon(self.glyph(), theme::WINDOW_BUTTON_GLYPH, cx))
+            .child(icon(
+                self.glyph(),
+                part.text_size.unwrap_or(theme::STRIP_GLYPH),
+                cx,
+            ))
     }
 }
 
@@ -109,10 +116,10 @@ fn logo(cx: &App) -> impl IntoElement {
                 .flex()
                 .items_center()
                 .justify_center()
-                .size(px(theme::LOGO_SIZE))
                 .rounded(px(theme::control_radius(cx)))
                 .bg(theme::logo_ground())
                 .text_size(px(theme::text_small(cx)))
+                .styled_by(&sheet::title_strip(cx).logo)
                 .font_weight(FontWeight::BOLD)
                 .text_color(theme::logo_letter())
                 .child("C"),
@@ -135,6 +142,7 @@ impl Step {
         };
         let (name, run) = (title(cx, command.title), Run::new(command.name));
         let palette = theme::palette(cx);
+        let part = sheet::title_strip(cx).button;
         let hover = palette.hover;
         let mut dimmed = palette.text_secondary;
         dimmed.a = 0.4;
@@ -154,6 +162,7 @@ impl Step {
             .justify_center()
             .w(px(theme::title_strip_height(cx)))
             .h_full()
+            .styled_by(&part)
             .map(|button| {
                 if self.leads {
                     button
@@ -169,7 +178,11 @@ impl Step {
                         .aria_description(text(cx, Text::NowhereToGo))
                 }
             })
-            .child(icon(glyph, theme::STRIP_GLYPH, cx))
+            .child(icon(
+                glyph,
+                part.text_size.unwrap_or(theme::STRIP_GLYPH),
+                cx,
+            ))
     }
 }
 
@@ -184,6 +197,7 @@ pub(crate) fn strip_button(
     cx: &App,
 ) -> Stateful<Div> {
     let palette = theme::palette(cx);
+    let part = sheet::title_strip(cx).button;
     let hover = palette.hover;
 
     div()
@@ -198,12 +212,17 @@ pub(crate) fn strip_button(
         .justify_center()
         .w(px(theme::title_strip_height(cx)))
         .h_full()
+        .styled_by(&part)
         .text_color(palette.text_primary)
         .aria_expanded(open)
         .when(open, |button| button.bg(hover))
         .hover(move |style| style.bg(hover))
         .focus_visible(move |style| style.bg(hover))
-        .child(icon(symbol, theme::STRIP_GLYPH, cx))
+        .child(icon(
+            symbol,
+            part.text_size.unwrap_or(theme::STRIP_GLYPH),
+            cx,
+        ))
 }
 
 /// The button of the settings, a gear: pressing it asks for the command that opens them, as the
@@ -295,7 +314,7 @@ mod tests {
     use crate::shading::{is_filled, point_at};
     use crate::shell::Shell;
     use crate::shortcuts;
-    use crate::theme;
+    use crate::{sheet, theme};
 
     fn window(cx: &mut TestAppContext) -> &mut VisualTestContext {
         cx.update(|cx| {
@@ -315,32 +334,47 @@ mod tests {
     fn the_strip_holds_its_parts_in_order_and_the_rest_drags(cx: &mut TestAppContext) {
         let window = window(cx);
 
+        let (high, parts) =
+            window.update(|_, cx| (theme::title_strip_height(cx), sheet::title_strip(cx)));
+        let button = parts.button.width.unwrap_or(high);
+        let caption = parts.window_button.width.unwrap_or(high);
         let at = |left: f32, width: f32| {
             Some(Bounds::new(
                 point(px(left), px(0.0)),
-                size(px(width), px(32.0)),
+                size(px(width), px(high)),
             ))
         };
 
         assert_eq!(window.debug_bounds("title-strip"), at(0.0, 640.0));
-        // The places at the left are square, as high as the strip.
-        assert_eq!(window.debug_bounds("logo"), at(0.0, 32.0));
-        assert_eq!(window.debug_bounds("menu-button"), at(32.0, 32.0));
-        assert_eq!(window.debug_bounds("Back"), at(64.0, 32.0));
-        assert_eq!(window.debug_bounds("Forward"), at(96.0, 32.0));
+        // The place of the logo is square, as high as the strip; the buttons after it follow.
+        assert_eq!(window.debug_bounds("logo"), at(0.0, high));
+        assert_eq!(window.debug_bounds("menu-button"), at(high, button));
+        assert_eq!(window.debug_bounds("Back"), at(high + button, button));
+        assert_eq!(
+            window.debug_bounds("Forward"),
+            at(high + 2.0 * button, button)
+        );
+        // The gear stands before the three buttons of the window.
+        let gear = 640.0 - 3.0 * caption - button;
         // A development build has one tool of its own before the gear.
         let tools = if cfg!(feature = "devtools") {
-            32.0
+            button
         } else {
             0.0
         };
-        assert_eq!(window.debug_bounds("title-drag"), at(128.0, 342.0 - tools));
-        // The gear stands before the three buttons of the window and is as square as the places
-        // at the left.
-        assert_eq!(window.debug_bounds("settings-button"), at(470.0, 32.0));
-        assert_eq!(window.debug_bounds("Minimize"), at(502.0, 46.0));
-        assert_eq!(window.debug_bounds("Maximize"), at(548.0, 46.0));
-        assert_eq!(window.debug_bounds("Close"), at(594.0, 46.0));
+        let drag = high + 3.0 * button;
+        assert_eq!(
+            window.debug_bounds("title-drag"),
+            at(drag, gear - tools - drag)
+        );
+        assert_eq!(window.debug_bounds("settings-button"), at(gear, button));
+        for (name, from_the_end) in [("Minimize", 3.0), ("Maximize", 2.0), ("Close", 1.0)] {
+            assert_eq!(
+                window.debug_bounds(name),
+                at(640.0 - from_the_end * caption, caption),
+                "{name}"
+            );
+        }
     }
 
     /// The window with two projects opened one after the other, the second shown.

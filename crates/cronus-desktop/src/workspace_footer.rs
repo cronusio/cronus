@@ -13,11 +13,12 @@ use gpui::{
 use crate::commands::{
     HELP_CHECK_UPDATES, HELP_DOCUMENTATION, HELP_REPORT_PROBLEM, HELP_WHATS_NEW, PALETTE_OPEN, Run,
 };
-use crate::icons::icon;
 use crate::kit::{self, IconName, Offer, tip};
 use crate::language::{Text, text, title};
 use crate::part::Part as _;
 use crate::player::{self, Pressed};
+use crate::sheet::{self, StyledBy as _};
+use crate::side_panel;
 use crate::tab_strip::TabStrip;
 use crate::theme;
 use crate::workspaces::{RunState, Workspace};
@@ -50,7 +51,7 @@ fn symbol_button(
         .flex_none()
         .items_center()
         .justify_center()
-        .size(px(theme::FOOT_BUTTON))
+        .styled_by(&sheet::panel(cx).button)
         .rounded(px(theme::control_radius(cx)))
         .text_color(palette.text_secondary)
         // What it opened is open: shaded and lettered as under the pointer.
@@ -66,7 +67,7 @@ fn symbol_button(
         .when_some(pressed, |button, pressed| {
             button.on_click(move |_, window, cx| pressed(window, cx))
         })
-        .child(icon(symbol, theme::SIDE_GLYPH, cx))
+        .child(side_panel::glyph(symbol, cx))
 }
 
 /// What the menu of help offers: every command with its keys, what is written about Cronus, and
@@ -133,8 +134,7 @@ pub(crate) fn foot(
         .flex()
         .flex_none()
         .items_center()
-        .gap(px(theme::LIST_GAP))
-        .p(px(theme::SPACE_WIDE))
+        .styled_by(&sheet::panel(cx).foot)
         .border_t(px(theme::LINE_THICKNESS))
         .border_color(palette.line)
         .child(symbol_button(

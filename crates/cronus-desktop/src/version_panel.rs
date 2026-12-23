@@ -10,6 +10,7 @@ use gpui::{
 use crate::kit;
 use crate::language::{Text, shown, text};
 use crate::part::Part as _;
+use crate::sheet::{self, StyledBy as _};
 use crate::theme;
 use crate::updates::{self, Outcome};
 
@@ -139,6 +140,7 @@ impl VersionPanel {
             .justify_center()
             .items_center()
             .h(px(theme::MENU_ENTRY_HEIGHT))
+            .styled_by(&sheet::status_bar(cx).check)
             .rounded(px(theme::control_radius(cx)))
             .bg(palette.control)
             .border(px(theme::LINE_THICKNESS))
@@ -181,6 +183,7 @@ impl VersionPanel {
 
     fn panel(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let palette = theme::palette(cx);
+        let parts = sheet::status_bar(cx);
 
         div()
             .id("version-panel")
@@ -190,13 +193,11 @@ impl VersionPanel {
             .occlude()
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .absolute()
-            .right(px(theme::PANEL_PADDING))
+            .right_0()
             .bottom(px(theme::status_bar_height(cx)))
-            .w(px(theme::VERSION_PANEL_WIDTH))
             .flex()
             .flex_col()
-            .gap(px(theme::PANEL_PADDING))
-            .p(px(theme::SPACE_WIDE))
+            .styled_by(&parts.panel)
             .rounded(px(theme::block_radius(cx)))
             .border(px(theme::LINE_THICKNESS))
             .border_color(palette.line)
@@ -217,7 +218,7 @@ impl VersionPanel {
                     .part(move || format!("status:{named}"))
                     .role(Role::Status)
                     .aria_label(status.clone())
-                    .py(px(theme::PANEL_PADDING))
+                    .styled_by(&parts.state)
                     .child(status)
             })
             .children(self.notes_link(cx))
@@ -277,6 +278,7 @@ impl Render for VersionPanel {
                         theme::status_bar_height(cx),
                         theme::text_status(cx),
                     )))
+                    .styled_by(&sheet::status_bar(cx).version)
                     // Shaded as under the pointer while its panel is open.
                     .when(self.open, |item| item.bg(hover))
                     .hover(move |style| style.bg(hover))
@@ -421,7 +423,9 @@ mod tests {
         assert!(!shown(window, "version-panel"));
 
         click(window, "version-item");
-        click(window, "content");
+        // The far corner of the content, which the panel does not reach whatever its size.
+        let corner = window.debug_bounds("content").unwrap().origin;
+        window.simulate_click(corner + point(px(10.0), px(10.0)), Modifiers::default());
         assert!(!shown(window, "version-panel"));
 
         click(window, "version-item");

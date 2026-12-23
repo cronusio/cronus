@@ -22,6 +22,7 @@ devtools = [
 cronus-commands.workspace = true
 cronus-comments = { workspace = true, optional = true }
 cronus-core.workspace = true
+cronus-style.workspace = true
 gpui = "0.3.0"
 gpui-devtools = { version = "0.9.0", optional = true }
 gpui-kit = { version = "1.1.0", default-features = false, features = [
@@ -57,8 +58,8 @@ ureq = { version = "3.6.0", default-features = false, features = [
 ] }
 
 [build-dependencies]
+cronus-style.workspace = true
 embed-resource = "3.0.12"
-ron = "0.12.3"
 
 [dev-dependencies]
 gpui = { version = "0.3.0", features = ["test-support"] }

@@ -719,6 +719,96 @@
 - Revises: workspaces — the settings of a project
 - Closes: —
 
+## M75 — The style table shapes the strip of tabs
+
+- Priority: should
+- Works after it: the developer changes the sizes and spaces of the strip of tabs in the style table, for the row and the column apart, and the running development build shows them when the table is saved
+- Observed by: the checks of design on the style table pass; then the real window of the development build follows a changed, a broken and a repaired table, and with the table untouched the strip looks as before at its four places
+- Needs: M1
+- Observed after: M74
+- Revises: design — the style table
+- Closes: —
+
+## M76 — The style table shapes the side panel
+
+- Priority: should
+- Works after it: the developer changes the sizes and spaces of the side panels in the style table, and the running development build shows them when the table is saved
+- Observed by: the checks of design on the style table pass; with the table untouched the side panels stand as before
+- Needs: M1
+- Observed after: M75
+- Revises: design — the style table
+- Closes: —
+
+## M77 — The style table shapes the cards of the settings
+
+- Priority: should
+- Works after it: the developer changes the sizes and spaces of the cards of the settings in the style table, and the running development build shows them when the table is saved
+- Observed by: the checks of design on the style table pass; with the table untouched the pages of the settings look as before
+- Needs: M1
+- Observed after: M76
+- Revises: design — the style table
+- Closes: —
+
+## M78 — The style table shapes the dialogs
+
+- Priority: should
+- Works after it: the developer changes the sizes and spaces of a dialog in the style table, and the running development build shows them when the table is saved
+- Observed by: the checks of design on the style table pass; with the table untouched the dialog looks as before
+- Needs: M1
+- Observed after: M77
+- Revises: design — the style table
+- Closes: —
+
+## M79 — The style table shapes the command palette
+
+- Priority: should
+- Works after it: the developer changes the sizes and spaces of the command palette and of the searches made like it in the style table, and the running development build shows them when the table is saved
+- Observed by: the checks of design on the style table pass; with the table untouched the palette looks as before
+- Needs: M1
+- Observed after: M78
+- Revises: design — the style table
+- Closes: —
+
+## M80 — The style table shapes the menus
+
+- Priority: should
+- Works after it: the developer changes the sizes and spaces of the main menu and of the list of a drop-down, and the width of the words of the other menus, in the style table, and the running development build shows them when the table is saved
+- Observed by: the checks of design on the style table pass; with the table untouched the menus look as before
+- Needs: M1
+- Observed after: M79
+- Revises: design — the style table
+- Closes: —
+
+## M81 — The style table shapes the title strip and the status bar
+
+- Priority: should
+- Works after it: the developer changes the sizes and spaces of the title strip, of the status bar and of the panel the version opens in the style table, and the running development build shows them when the table is saved
+- Observed by: the checks of design on the style table pass; with the table untouched the two strips look as before
+- Needs: M1
+- Observed after: M80
+- Revises: design — the style table
+- Closes: —
+
+## M82 — The style table shapes the pages
+
+- Priority: should
+- Works after it: the developer changes the room around a page, in a wide and in a narrow window, and the line under its heading in the style table, and the running development build shows them when the table is saved
+- Observed by: the checks of design on the style table pass; with the table untouched the pages look as before
+- Needs: M1
+- Observed after: M81
+- Revises: design — the style table
+- Closes: —
+
+## M83 — The style table shapes the chat
+
+- Priority: should
+- Works after it: the developer changes the sizes and spaces of the messages, of the box of the field and of the button that sends in the style table, and the running development build shows them when the table is saved
+- Observed by: the checks of design on the style table pass; with the table untouched the chat looks as before
+- Needs: M1
+- Observed after: M82
+- Revises: design — the style table
+- Closes: —
+
 ## Backlog
 
 - The features behind the entries of the side panel: Dashboard, Chat, which holds the sessions, Kanban and Schedule, as plugins that come with Cronus. Plugins are installed, removed, switched off and updated on a page of the global settings; the settings of a project can only switch them off and update them. The model of a plugin is not thought out yet; the way the harness the person named does it is looked at then — must — after the look of the panel is approved

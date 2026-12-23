@@ -1276,6 +1276,7 @@ dependencies = [
  "cronus-commands",
  "cronus-comments",
  "cronus-core",
+ "cronus-style",
  "embed-resource",
  "gpui",
  "gpui-devtools",
@@ -1292,6 +1293,14 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "ureq",
+]
+
+[[package]]
+name = "cronus-style"
+version = "0.1.0"
+dependencies = [
+ "ron",
+ "serde",
 ]
 
 [[package]]

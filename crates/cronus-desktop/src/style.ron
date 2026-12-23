@@ -1,130 +1,314 @@
 // The style of Cronus: the sizes and spaces of its layout, in units, one unit being one dot of the
-// screen at 100 % display scaling. Change a number and build: the program is made with the new
-// value, and a name that is missing or not a number stops the build. Colours are in `palettes.rs`.
+// screen at 100 % display scaling. Colours are in `palettes.rs`.
 //
-// A person can still override the first group in the interface file of the application; what is
-// written here is what the program starts with.
+// The table has two halves:
+//
+// - `values` are numbers with a name. The code reads most of them, and the parts below refer to
+//   them as "$name". What the code reads changes with the next build.
+// - The blocks after it are parts of the interface. While `cargo dev` runs, the window follows them
+//   as soon as this file is saved. The strip of tabs, the side panel, the cards of the settings, the
+//   dialogs, the command palette, the menus, the title strip, the status bar, the pages and the
+//   chat are written so.
+//
+// A part takes these properties, and each works on every part:
+//
+//   margin, padding              4            every side
+//                                [0, 4]       top and bottom, then left and right
+//                                [1, 2, 3, 4] top, right, bottom, left
+//   margin_left, padding_top, …  one side; of two that speak of one side the later holds
+//   gap                          between the things that stand in the part
+//   text_size                    of the letters and symbols in it
+//   size                         width and height at once
+//   width, height, min_width, min_height, max_width, max_height
+//
+// What is left out is not set. Blocks stand in round brackets, with a comma after each entry. A
+// fault, such as an unknown name, stops the build and is told with its line; in a running
+// `cargo dev` the window keeps the last good table and the terminal says what is wrong.
 (
-    // ---- What the interface file of the application can override.
+    values: (
+        // ---- What a person can override in the interface file of the application. What is
+        // written here is what the program starts with.
 
-    // Rounding of the corners of cards and panels: 0 is square, 10 is the roundest. Fields, buttons,
-    // menus and whatever stands inside them follow it and are rounded less.
-    corner_radius: 10,
-    // Size of ordinary text. Headings and small text follow it.
-    text_size: 13,
-    // Size of code, paths and whatever else is read character by character.
-    code_size: 12,
-    // The width a side panel starts with, and the narrowest and widest it can be.
-    panel_width: 264,
-    panel_min_width: 220,
-    panel_max_width: 420,
-    // Height of the title strip and of the status bar.
-    title_height: 32,
-    status_height: 26,
-    // The widest the column of a page grows.
-    page_max_width: 860,
+        // Rounding of the corners of cards and panels: 0 is square, 10 is the roundest. Fields,
+        // buttons, menus and whatever stands inside them follow it and are rounded less.
+        corner_radius: 10,
+        // Size of ordinary text. Headings and small text follow it.
+        text_size: 13,
+        // Size of code, paths and whatever else is read character by character.
+        code_size: 12,
+        // The width a side panel starts with, and the narrowest and widest it can be.
+        panel_width: 264,
+        panel_min_width: 220,
+        panel_max_width: 420,
+        // Height of the title strip and of the status bar.
+        title_height: 32,
+        status_height: 26,
+        // The widest the column of a page grows.
+        page_max_width: 860,
 
-    // ---- Window and strips.
-    // Width of each of the minimize, maximize and close buttons.
-    window_button_width: 46,
-    // Size of the symbol on a window button, as Windows draws its own.
-    window_button_glyph: 10,
-    // Width and height of the logo.
-    logo_size: 18,
-    // Size of the symbol on a button of the title strip.
-    strip_glyph: 12,
+        // ---- Window and strips.
+        // Size of a small symbol, as on a button of the title strip.
+        strip_glyph: 12,
 
-    // ---- Spaces.
-    // Space between the parts of a panel, a card, a row and a page.
-    space_wide: 12,
-    // Space between the parts of a small box, and between such boxes in a row.
-    space: 6,
-    // Space between the entries of a side panel.
-    list_gap: 2,
-    // Space between the edge of a floating panel and its entries.
-    panel_padding: 4,
-    // Space between the left edge of the strip of tabs and what it holds.
-    tabs_inset: 4,
-    // Space between the caps of keys.
-    keycap_gap: 3,
-    // Thickness of a line.
-    line_thickness: 1,
+        // ---- Spaces.
+        // Space between the parts of a panel, a card, a row and a page.
+        space_wide: 12,
+        // Space between a picture and the name beside it, as on a tab.
+        space_medium: 8,
+        // Space between the parts of a small box, and between such boxes in a row.
+        space: 6,
+        // Space between small buttons, and between them and the edge of what they stand in.
+        space_small: 4,
+        // Space between the entries of a side panel.
+        list_gap: 2,
+        // Space between the edge of a floating panel and its entries.
+        panel_padding: 4,
+        // Space between the caps of keys.
+        keycap_gap: 3,
+        // Thickness of a line.
+        line_thickness: 1,
 
-    // ---- Lists and scroll bars.
-    // Width of the bar that says how far a list is scrolled.
-    scrollbar_width: 6,
-    // Its thumb is never shorter than this.
-    scrollbar_shortest_thumb: 24,
-    // Width of the strip along the edge of a side panel that is dragged.
-    resize_grip: 6,
+        // ---- Lists and scroll bars.
+        // Width of the bar that says how far a list is scrolled.
+        scrollbar_width: 6,
+        // Its thumb is never shorter than this.
+        scrollbar_shortest_thumb: 24,
 
-    // ---- Side panel.
-    // Height of an entry of a side panel.
-    side_entry_height: 32,
-    // Size of the symbol beside such an entry.
-    side_glyph: 14,
-    // Width and height of the picture of a project at the head of its side panel.
-    project_picture: 32,
-    // Size of the line under the name of a project at the head of its side panel.
-    project_note: 10,
-    // Width and height of a button standing alone in the foot of a side panel.
-    foot_button: 26,
-    // Width and height of a button of the player in that foot, and the space between a group of
-    // them and its edge.
-    player_button_width: 24,
-    player_button_height: 20,
-    player_padding: 2,
+        // ---- Side panel.
+        // Size of the symbol beside an entry of a side panel.
+        side_glyph: 14,
+        // Width and height of the picture of a project at the head of its side panel.
+        project_picture: 32,
+        // Size of the line under the name of a project at the head of its side panel.
+        project_note: 10,
+        // Width and height of a button standing alone in the foot of a side panel, and of the button
+        // that sends in the chat.
+        foot_button: 26,
 
-    // ---- Pages and cards.
-    // Space between a page and the side edges of its place.
-    page_padding: 52,
-    // The same in a window too narrow to spend that much.
-    page_padding_narrow: 24,
-    // A window narrower than this counts as narrow.
-    narrow_window: 900,
-    // Space above the heading of a page.
-    page_top: 40,
-    // Space between the edge of a card and what it holds.
-    card_padding: 22,
-    // Width that a field or the words of a card keep beside something else. Where less is left for
-    // them, one goes under the other.
-    card_column: 200,
-    // Height of the small picture of a window on the choice of a colour scheme.
-    preview_height: 64,
-    // Thickness of a bar in that picture that stands for a line of text.
-    preview_bar: 4,
-    // Width and height of the sign that gives a changed setting back its first value.
-    reset_sign: 20,
-    // Width of a field that opens a list, and of the list.
-    select_width: 220,
+        // ---- Pages and cards.
+        // A window narrower than this counts as narrow: a page keeps less room at its sides, and
+        // the themes stand two in a row.
+        narrow_window: 900,
+        // Space between the edge of a card and what it holds.
+        card_padding: 22,
+        // Width of a field that opens a list, and of the list.
+        select_width: 220,
 
-    // ---- Chat.
-    // Space between the words of a message and the top and the bottom of its box.
-    message_padding: 8,
+        // ---- Chat.
+        // The widest a message grows, as a part of the column.
+        message_part: 0.8,
 
-    // ---- Menus and panels.
-    // Height of an entry of a menu.
-    menu_entry_height: 28,
-    // Width of the main menu.
-    menu_width: 200,
-    // Width of a list that opens beside the main menu.
-    submenu_width: 220,
-    // Width of the panel the version opens.
-    version_panel_width: 260,
+        // ---- Menus and panels.
+        // Height of a row of a menu, and of the fields and buttons that are as high.
+        menu_entry_height: 28,
 
-    // ---- Dialogs.
-    // Width of a dialog.
-    dialog_width: 460,
+        // ---- Command palette.
+        // How far under the title strip it and a dialog stand, as a part of the height between
+        // the strips.
+        palette_drop: 0.125,
+        // The most rows of the palette in sight at once.
+        palette_rows: 10,
+    ),
 
-    // ---- Command palette.
-    // Width of the command palette.
-    palette_width: 600,
-    // How far under the title strip it stands, as a part of the height between the strips.
-    palette_drop: 0.125,
-    // Height of its field.
-    palette_field_height: 40,
-    // Height of one of its rows.
-    palette_row_height: 32,
-    // The most rows in sight at once.
-    palette_rows: 10,
+    // ---- The title strip. Its height is a named value above, which the interface file of the
+    // application may set.
+    title_strip: (
+        // The main menu, back, forward and the settings: the symbol on them. Each is square, as high
+        // as the strip, unless a width is written here.
+        button: (text_size: "$strip_glyph"),
+        // Minimize, maximize and close, with the symbols Windows draws.
+        window_button: (width: 46, text_size: 10),
+        // The square of the logo.
+        logo: (size: 18),
+    ),
+
+    // ---- The status bar, and the panel the version opens from it. The height of the bar is a named
+    // value above; its letters follow the text size set in the interface file.
+    status_bar: (
+        // The bar itself. The gap is between its items; today there is one, the version.
+        bar: (),
+        // The version. Unless written here, its words stand as far from its sides as from its top
+        // and bottom.
+        version: (),
+        // The panel, which stands on the bar, its right margin away from the edge of the window.
+        panel: (width: 260, padding: "$space_wide", gap: "$panel_padding", margin_right: "$panel_padding"),
+        // The line that says where the check for updates stands.
+        state: (padding: ["$panel_padding", 0]),
+        // The button that checks.
+        check: (height: "$menu_entry_height"),
+    ),
+
+    // ---- The strip of tabs.
+    tabs: (
+        // The strip itself, with everything in it.
+        strip: (padding_left: "$space_small"),
+        // One tab, and the line that adds one in a column. The gap is between picture and name.
+        tab: (height: 32, padding_left: "$space_medium", gap: "$space_medium"),
+        // The name on a tab. The button with the dots stands after it.
+        name: (margin_right: "$space_medium"),
+        // The buttons after the last tab.
+        buttons: (padding: [0, "$space_small"], gap: "$space_small"),
+
+        // What differs when the tabs stand side by side, above or below the content.
+        horizontal: (
+            tab: (min_width: 120, max_width: 200),
+        ),
+        // What differs when they stand one under another, at the left or the right.
+        vertical: (
+            strip: (width: 200),
+        ),
+    ),
+
+    // ---- The panels at the side of a workspace, of the settings and of the settings of a project.
+    // Their width is set in the interface file of the application.
+    side_panel: (
+        // The strip along the edge that is dragged to change the width.
+        grip: (width: 6),
+        // The head of the panel of a project: its picture, its name and a line about it.
+        identity: (padding: "$space_wide", gap: "$space_wide"),
+        picture: (size: "$project_picture"),
+        note: (text_size: "$project_note"),
+        // What stands above the list and does not scroll: the way back and the search.
+        head: (padding: ["$space_wide", "$space_wide", "$space", "$space_wide"], gap: "$list_gap"),
+        // The list of features or sections.
+        list: (padding: [0, "$space_wide", "$space_wide", "$space_wide"], gap: "$list_gap"),
+        // The heading of a group of sections in the settings.
+        group: (padding: ["$space", "$space_wide", 0, "$space_wide"]),
+        // One entry: the way back, a feature, a section, the search. The gap is between the symbol
+        // and the words.
+        entry: (height: 32, padding: [0, "$space_wide"], gap: "$space_wide"),
+        glyph: (text_size: "$side_glyph"),
+        // The foot under the features, with a line over it.
+        foot: (padding: "$space_wide", gap: "$list_gap"),
+        // A button standing alone in the foot.
+        button: (size: "$foot_button"),
+        // The frame of the player in the foot, and one of its buttons.
+        player: (padding: 2, gap: "$list_gap"),
+        player_button: (width: 24, height: 20),
+    ),
+
+    // ---- Pages: of the settings of the application and of a project, and of a feature of a
+    // workspace. The messages and the field of the chat keep the same room at the sides. The widest
+    // a column grows is set in the interface file of the application, and the letters follow the
+    // text size set there.
+    page: (
+        // The column of a page: the room at its sides, above and below it, and between its heading
+        // and what stands under it.
+        column: (padding: [40, 52], gap: "$space_wide"),
+        // The line under the heading of a page of the settings of the application: its thickness
+        // and the room above and below it.
+        rule: (height: "$line_thickness", margin: ["$space_wide", 0]),
+
+        // What differs in a window narrower than `narrow_window`.
+        narrow: (
+            column: (padding_left: 24, padding_right: 24),
+        ),
+    ),
+
+    // ---- The chat. Its messages and its field stand as far from the sides as the column of a page
+    // above, and their letters follow the text size set in the interface file of the application.
+    chat: (
+        // The column of the messages: the room above and below them, and between two of them.
+        feed: (padding_top: "$space_wide", padding_bottom: "$space_wide", gap: "$space_wide"),
+        // One message. A max_width written here takes the place of the part of the column.
+        message: (padding: [8, "$space_wide"]),
+        // The box of the field with the line under it, and the room below them.
+        composer: (gap: "$space", padding_bottom: "$space_wide"),
+        // The box that holds the words and the button.
+        field: (padding: "$space", gap: "$space"),
+        // The button that sends. A line of words stands level with it.
+        send: (size: "$foot_button", text_size: "$side_glyph"),
+    ),
+
+    // ---- The cards of the settings, of the application and of a project. The size of their
+    // letters follows the text size set in the interface file of the application.
+    card: (
+        // A card. The gap is between its heading and what stands under it.
+        frame: (padding: "$card_padding", gap: "$space_wide"),
+        // The name of a setting and the sign beside it.
+        name: (gap: "$space"),
+        // The sign that gives a changed setting back its first value. Higher than a line of text, it
+        // makes its card grow when it comes.
+        reset: (size: 20),
+        // A row of a card: words and a field, or buttons side by side.
+        row: (gap: "$space_wide"),
+        // The width a field or the words keep beside something else. Where less is left for them,
+        // one goes under the other.
+        beside: (width: 200),
+
+        // The schemes and themes to choose among, and one of them.
+        choices: (gap: "$space_wide"),
+        choice: (padding: "$space", gap: "$space"),
+        // The small picture of a window in a choice: the whole, one of its halves, the card in the
+        // right half, and a bar that stands for a line of text.
+        preview: (height: 64),
+        preview_half: (padding: "$space", gap: "$space"),
+        preview_card: (padding: "$panel_padding", gap: "$panel_padding"),
+        preview_bar: (height: 4),
+
+        // The card of the picture of a project: the picture, the room between it and the words,
+        // and the room between the words and the buttons.
+        picture: (size: 64),
+        picture_row: (gap: "$card_padding"),
+        words: (gap: "$space_wide"),
+    ),
+
+    // ---- Dialogs. Today there is one, which creates a project.
+    dialog: (
+        // The panel of a dialog.
+        frame: (width: 460, padding: "$card_padding"),
+        // What stands in it: the heading, its parts and the buttons.
+        body: (gap: "$space_wide"),
+        // A field with its label over it.
+        field: (gap: "$space"),
+        // Words and a button beside them.
+        row: (gap: "$space_wide"),
+        // The line that says what will be made or why it cannot be, and the sign of trouble in it.
+        outcome: (gap: "$space"),
+        trouble: (text_size: "$side_glyph"),
+        // The buttons at the foot.
+        buttons: (gap: "$space"),
+    ),
+
+    // ---- The command palette, and the searches that are made like it. How many rows are in sight
+    // and how far under the title strip it stands are named values above.
+    command_palette: (
+        // The panel.
+        frame: (width: 600),
+        // The field at its top, with the symbol of the search.
+        field: (height: 40, padding: [0, "$space_wide"]),
+        // One row of the list. The gap is between its words.
+        row: (height: 32, gap: "$space_wide"),
+        // What the list says when nothing is found. With the room the list keeps around it, its
+        // words stand under those of the field.
+        nothing: (padding: [0, 8]),
+        // The symbol of the search and the mark of the row in force.
+        glyph: (text_size: "$side_glyph"),
+    ),
+
+    // ---- Menus: the main one, the list a field opens, and the small ones of a tab, of the add
+    // button and of help. The small ones are the library's, so only the width of their words is
+    // written here. The spaces and the arrow are written for the size of text the program starts
+    // with, and grow and shrink with the size a person sets; widths and heights stay.
+    menu: (
+        // A list of the main menu or of a field: the room between its edge and its rows, and
+        // between two rows.
+        frame: (padding: 3, gap: 2),
+        // The first list of the main menu, with its groups, and the one that opens beside it.
+        main: (min_width: 200),
+        submenu: (min_width: 220),
+        // The room between those two lists.
+        beside: (margin_left: 4),
+        // One row of a list.
+        row: (height: "$menu_entry_height", padding: [0, 7]),
+        // The keys written after the words of a row.
+        keys: (padding_left: "$space_wide"),
+        // The arrow of a group.
+        arrow: (text_size: 10),
+        // The line between two sets of rows: the room it takes, the line lying at its foot, and
+        // the room above and below it.
+        separator: (height: 2, margin_top: 2, margin_bottom: 2),
+        // The words of an entry of the small menus; longer ones are cut short.
+        offer: (max_width: 280),
+    ),
 )

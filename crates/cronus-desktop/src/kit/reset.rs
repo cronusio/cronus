@@ -10,11 +10,12 @@ use gpui_kit::component::Icon;
 
 use super::tip;
 use crate::part::Part as _;
+use crate::sheet::{self, StyledBy as _};
 use crate::theme;
 
 /// The sign, an open circle with an arrow against the clock. Its tip, and what assistive technology
-/// reads, is `name`. It is no higher than a line of text, so that a card keeps its height when the
-/// sign comes and goes.
+/// reads, is `name`. The style table gives its size: no higher than a line of text, so that a card
+/// keeps its height when the sign comes and goes.
 #[track_caller]
 pub(crate) fn reset_sign(
     id: &'static str,
@@ -35,7 +36,7 @@ pub(crate) fn reset_sign(
         .flex_none()
         .items_center()
         .justify_center()
-        .size(px(theme::RESET_SIGN))
+        .styled_by(&sheet::card(cx).reset)
         .rounded(px(theme::control_radius(cx)))
         .text_color(palette.text_secondary)
         .hover(move |style| style.bg(hover).text_color(palette.text_primary))

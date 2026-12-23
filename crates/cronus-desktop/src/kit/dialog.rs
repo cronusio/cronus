@@ -14,6 +14,7 @@ use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::component::input::{Escape, IndentInline, OutdentInline};
 
 use crate::part::Part as _;
+use crate::sheet::{self, StyledBy as _};
 use crate::theme;
 
 /// What a dialog says of itself and what it does.
@@ -96,9 +97,7 @@ where
         })
         .flex()
         .flex_col()
-        .w(px(theme::DIALOG_WIDTH))
-        .p(px(theme::CARD_PADDING))
-        .gap(px(theme::SPACE_WIDE))
+        .styled_by(&sheet::dialog(cx).frame)
         .rounded(px(theme::block_radius(cx)))
         .border(px(theme::LINE_THICKNESS))
         .border_color(palette.line)

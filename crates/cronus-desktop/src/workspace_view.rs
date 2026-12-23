@@ -18,6 +18,8 @@ use crate::part::Part as _;
 use crate::project_settings::ProjectSettings;
 use crate::scroll::Scrolling;
 use crate::settings::order_features;
+use crate::sheet;
+use crate::sheet::StyledBy as _;
 use crate::side_panel::{self, SidePanel};
 use crate::tab_strip::TabStrip;
 use crate::theme;
@@ -104,9 +106,16 @@ impl WorkspaceView {
                     .relative()
                     .on_drag(DraggedFeature(feature), move |_, _, _, cx| {
                         // Beside the panel, so that the entries and the line stay in sight.
+                        let list = sheet::panel(cx).list;
                         let aside = match interface::panel_side(cx) {
-                            Side::Left => width - theme::SPACE_WIDE + theme::SPACE,
-                            Side::Right => -(theme::SPACE_WIDE + theme::SPACE + DragGhost::WIDTH),
+                            Side::Left => {
+                                width - list.padding.right.unwrap_or_default() + theme::SPACE
+                            }
+                            Side::Right => {
+                                -(list.padding.left.unwrap_or_default()
+                                    + theme::SPACE
+                                    + DragGhost::WIDTH)
+                            }
                         };
                         cx.new(|_| DragGhost::new(name.into(), point(px(aside), px(0.0))))
                     })
@@ -125,11 +134,7 @@ impl WorkspaceView {
 
     /// The place of the open feature. Only the chat has anything to show yet.
     fn content(&self, window: &Window, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let side = if window.viewport_size().width < px(theme::NARROW_WINDOW) {
-            theme::PAGE_PADDING_NARROW
-        } else {
-            theme::PAGE_PADDING
-        };
+        let page = sheet::page(window.viewport_size().width, cx);
         let heading = text(cx, self.open.name());
         let open = self.open;
 
@@ -138,9 +143,7 @@ impl WorkspaceView {
             .flex_col()
             .flex_1()
             .min_w_0()
-            .gap(px(theme::SPACE_WIDE))
-            .px(px(side))
-            .py(px(theme::PAGE_TOP))
+            .styled_by(&page.column)
             .child(
                 div()
                     .id("feature-heading")
@@ -166,8 +169,9 @@ impl WorkspaceView {
         cx: &Context<Self>,
     ) -> impl IntoElement + use<> {
         let palette = theme::palette(cx);
+        let panel = sheet::panel(cx);
         let note = fitting(note)
-            .text_size(px(theme::PROJECT_NOTE))
+            .styled_by(&panel.note)
             .text_color(palette.text_faint);
 
         div()
@@ -178,8 +182,7 @@ impl WorkspaceView {
             .flex()
             .flex_none()
             .items_center()
-            .gap(px(theme::SPACE_WIDE))
-            .p(px(theme::SPACE_WIDE))
+            .styled_by(&panel.identity)
             .border_b(px(theme::LINE_THICKNESS))
             .border_color(palette.line)
             .child(picture)
@@ -203,7 +206,8 @@ impl WorkspaceView {
 /// between the two zones that meet there.
 fn drop_zone(feature: Feature, at: usize, after: bool, cx: &App) -> Div {
     let slot = if after { at + 1 } else { at };
-    let over = px(-(theme::LIST_GAP + kit::DROP_LINE) / 2.0);
+    let gap = sheet::panel(cx).list.gap.unwrap_or_default();
+    let over = px(-(gap + kit::DROP_LINE) / 2.0);
     let zone = div().absolute().left_0().right_0();
     let zone = if after {
         zone.top(relative(0.5)).bottom(over)
@@ -236,11 +240,13 @@ fn drop_zone(feature: Feature, at: usize, after: bool, cx: &App) -> Div {
 /// at a side.
 fn room(window: &Window, cx: &App) -> f32 {
     let mut room = f32::from(window.viewport_size().width);
-    if matches!(
-        interface::tabs_place(cx),
-        TabsPlace::Left | TabsPlace::Right
-    ) {
-        room -= kit::TABS_COLUMN;
+    let place = interface::tabs_place(cx);
+    if matches!(place, TabsPlace::Left | TabsPlace::Right) {
+        let strip = sheet::tabs(place, cx).strip;
+        room -= [strip.width, strip.margin.left, strip.margin.right]
+            .into_iter()
+            .flatten()
+            .sum::<f32>();
     }
     room
 }
@@ -258,9 +264,11 @@ impl Render for WorkspaceView {
         let run_state = workspaces.run_state(shown);
         // The home workspace is a project of the system: it has what a project has, and in time
         // less of it.
+        let parts = sheet::panel(cx);
+        let picture_size = parts.picture.width.unwrap_or(theme::PROJECT_PICTURE);
         let (picture, name, note) = match workspaces.shown() {
             Workspace::Home => (
-                kit::home_picture(theme::PROJECT_PICTURE, cx).into_any_element(),
+                kit::home_picture(picture_size, cx).into_any_element(),
                 SharedString::from(text(cx, Text::HomeWorkspace)),
                 SharedString::from(text(cx, Text::SystemProject)),
             ),
@@ -274,21 +282,19 @@ impl Render for WorkspaceView {
                 let picture = match self.tabs.read(cx).picture_of(workspaces.shown(), cx) {
                     Some(picture) => kit::given_picture(
                         picture.source,
-                        theme::PROJECT_PICTURE,
+                        picture_size,
                         theme::control_radius(cx),
                         {
                             let (name, radius) = (name.clone(), theme::control_radius(cx));
                             move || {
-                                kit::project_picture_rounded(&name, theme::PROJECT_PICTURE, radius)
+                                kit::project_picture_rounded(&name, picture_size, radius)
                                     .into_any_element()
                             }
                         },
                     )
                     .part(|| "project-picture".into())
                     .into_any_element(),
-                    None => {
-                        kit::project_picture(&name, theme::PROJECT_PICTURE, cx).into_any_element()
-                    }
+                    None => kit::project_picture(&name, picture_size, cx).into_any_element(),
                 };
                 (picture, name, SharedString::from(folder))
             }
@@ -301,9 +307,7 @@ impl Render for WorkspaceView {
             .role(Role::TabList)
             .flex()
             .flex_col()
-            .px(px(theme::SPACE_WIDE))
-            .pb(px(theme::SPACE_WIDE))
-            .gap(px(theme::LIST_GAP));
+            .styled_by(&parts.list);
         let width = SidePanel::width(room, cx);
         for (at, feature) in features::order(cx).features().into_iter().enumerate() {
             // The stop of the keyboard goes with the entry.
@@ -322,18 +326,14 @@ impl Render for WorkspaceView {
         );
         let panel = div()
             .child(Self::identity(picture, name, note, cx))
-            .child(
-                div()
-                    .flex_none()
-                    .p(px(theme::SPACE_WIDE))
-                    .pb(px(theme::SPACE))
-                    .child(search),
-            )
+            .child(div().flex_none().styled_by(&parts.head).child(search))
             // Clear of the edge that is dragged.
-            .child(
-                self.list
-                    .area("project-panel-bar", features, theme::RESIZE_GRIP, cx),
-            )
+            .child(self.list.area(
+                "project-panel-bar",
+                features,
+                side_panel::grip_width(cx),
+                cx,
+            ))
             .child(workspace_footer::foot(
                 shown, run_state, &self.tabs, &self.foot, window, cx,
             ));
@@ -372,6 +372,7 @@ mod tests {
     use crate::features::{self, Feature, FeatureOrder};
     use crate::interface::{self, Side, TabsPlace};
     use crate::shading::is_filled;
+    use crate::sheet;
     use crate::shell::Shell;
     use crate::shortcuts;
     use crate::style;
@@ -412,6 +413,16 @@ mod tests {
         window.debug_bounds(part).is_some()
     }
 
+    /// What the style table says of the panel.
+    fn look(window: &mut VisualTestContext) -> sheet::Panel {
+        window.update(|_, cx| sheet::panel(cx))
+    }
+
+    /// A number the table has to set.
+    fn units(value: Option<f32>) -> Pixels {
+        px(value.unwrap())
+    }
+
     #[gpui::test]
     fn every_workspace_has_the_panel_and_it_names_the_shown_one(cx: &mut TestAppContext) {
         let window = window(cx);
@@ -450,8 +461,9 @@ mod tests {
         assert_eq!(path.size.height, system.size.height);
         assert!(path.size.height < name.size.height);
         assert_eq!(name.size.height, project.size.height);
-        // A font of 10 units has a line of a little over that.
-        assert!(path.size.height <= px(theme::PROJECT_NOTE * 1.6));
+        // A font has a line of a little over its size.
+        let note = look(window).note.text_size.unwrap();
+        assert!(path.size.height <= px(note * 1.6));
     }
 
     #[gpui::test]
@@ -480,7 +492,14 @@ mod tests {
                 assert!(content.size.width >= px(200.0), "{place:?} {width}");
                 // The name and the path are cut and do not push the panel wider.
                 assert!(head.right() <= panel.right(), "{place:?} {width}");
-                assert_eq!(head.size.height, px(57.0), "{place:?} {width}");
+                // The picture with its space around and the line under it.
+                let look = look(window);
+                let padding = look.identity.padding;
+                let tall = units(look.picture.height)
+                    + units(padding.top)
+                    + units(padding.bottom)
+                    + px(theme::LINE_THICKNESS);
+                assert_eq!(head.size.height, tall, "{place:?} {width}");
             }
         }
     }
@@ -568,9 +587,10 @@ mod tests {
             bounds(window, "project-panel"),
         );
         let button = bounds(window, "project-search");
-        assert_eq!(button.top(), head.bottom() + px(theme::SPACE_WIDE));
-        assert_eq!(button.left(), panel.left() + px(theme::SPACE_WIDE));
-        assert_eq!(button.size.height, px(theme::SIDE_ENTRY_HEIGHT));
+        let look = look(window);
+        assert_eq!(button.top(), head.bottom() + units(look.head.padding.top));
+        assert_eq!(button.left(), panel.left() + units(look.head.padding.left));
+        assert_eq!(button.size.height, units(look.entry.height));
 
         let center = button.center();
         window.simulate_click(center, Modifiers::default());
@@ -906,7 +926,8 @@ mod tests {
     fn the_foot_is_pinned_to_the_bottom_of_the_panel_at_every_place(cx: &mut TestAppContext) {
         let window = window(cx);
         add(window, &["c:/work/cronus"]);
-        let (pad, line) = (px(theme::SPACE_WIDE), px(theme::LINE_THICKNESS));
+        let pad = look(window).foot.padding;
+        let line = px(theme::LINE_THICKNESS);
 
         for place in TabsPlace::ALL {
             window.update(|_, cx| interface::place_tabs(cx, place));
@@ -929,11 +950,11 @@ mod tests {
                     bounds(window, "project-help"),
                 );
                 let player = bounds(window, "project-run");
-                assert_eq!(settings.left() - foot.left(), pad, "{case}");
-                assert_eq!(foot.right() - player.right(), pad, "{case}");
+                assert_eq!(settings.left() - foot.left(), units(pad.left), "{case}");
+                assert_eq!(foot.right() - player.right(), units(pad.right), "{case}");
                 for part in [settings, help, player] {
-                    assert_eq!(part.top() - (foot.top() + line), pad, "{case}");
-                    assert_eq!(foot.bottom() - part.bottom(), pad, "{case}");
+                    assert_eq!(part.top() - (foot.top() + line), units(pad.top), "{case}");
+                    assert_eq!(foot.bottom() - part.bottom(), units(pad.bottom), "{case}");
                 }
                 assert!(settings.right() <= help.left() && help.right() < player.left());
             }
@@ -1134,8 +1155,9 @@ mod tests {
         );
         let search = bounds(window, "project-settings-search");
         assert!(search.top() >= back.bottom());
-        assert_eq!(search.left(), panel.left() + px(theme::SPACE_WIDE));
-        assert_eq!(search.size.height, px(theme::SIDE_ENTRY_HEIGHT));
+        let look = look(window);
+        assert_eq!(search.left(), panel.left() + units(look.head.padding.left));
+        assert_eq!(search.size.height, units(look.entry.height));
         assert!(bounds(window, "project-settings-section").top() >= search.bottom());
         // The search of the project is there as well, for what the project holds.
         assert!(shown(window, "project-search"));
@@ -1214,7 +1236,7 @@ mod tests {
 
         // The pointer takes the edge at the middle of its strip, and the width follows it step by
         // step without the panel beside it moving, which would move the edge under the pointer.
-        let grip = theme::RESIZE_GRIP / 2.0;
+        let grip = look(window).grip.width.unwrap() / 2.0;
         let from = bounds(window, "project-settings-panel-edge").center();
         window.simulate_mouse_down(from, MouseButton::Left, Modifiers::default());
         // The first move starts the drag.

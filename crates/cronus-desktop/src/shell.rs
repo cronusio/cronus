@@ -525,7 +525,11 @@ pub(crate) fn open_main_window(cx: &mut App) -> Task<gpui::Result<WindowHandle<S
     kit::init(cx);
     // After the library, which brings an inspector of its own.
     #[cfg(feature = "devtools")]
-    crate::devtools::init(cx);
+    {
+        crate::devtools::init(cx);
+        let project = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        crate::sheet::follow(cx, project.join("src").join("style.ron"));
+    }
     // Before the interface file, which may name a font.
     fonts::load(cx);
     commands::start(cx);
@@ -682,9 +686,11 @@ mod tests {
 
         assert_eq!((item.right(), item.top()), (bar.right(), bar.top()));
         assert_eq!(item.bottom(), bar.bottom());
-        // As far from the sides as the capitals are from the top and bottom of the bar.
-        assert_eq!(text.right(), item.right() - px(9.0));
-        assert_eq!(text.left(), item.left() + px(9.0));
+        // As far from the sides as the capitals are from the top and bottom of the bar, unless the
+        // style table says otherwise.
+        let sides = window.update(|_, cx| crate::sheet::status_bar(cx).version.padding);
+        assert_eq!(text.right(), item.right() - px(sides.right.unwrap_or(9.0)));
+        assert_eq!(text.left(), item.left() + px(sides.left.unwrap_or(9.0)));
     }
 
     #[gpui::test]

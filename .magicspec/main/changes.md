@@ -989,3 +989,103 @@
 - Evidence: a test finds the field, the picture, the buttons and a heading inside their card and apart from each other in both languages at six widths down to the least one of the window, and failed before the repair; pictures of the real window at 1000, 800 and 640 units show it
 - Why: beside two panels a card is narrow in a window of a common width
 - Layer: neutral
+
+## C85 — The style table shapes each part and is followed as it is saved
+
+- Source: request of the user, 2026-12-23: a table like a style sheet with blocks for the parts, without repeated values, so that the developer adjusts the look by hand and need not ask for every small thing; the form, a package of its own and the strip of tabs as the first step were agreed the same day
+- Kind: revision
+- Status: built
+- Affects: P40, design.16, design.17, design.18, design.b8, design.b9, design.b10
+- Changes: P40 — new; design.16, design.b8 — the numbers of the table become its named values, beside which stand the parts; design.17, design.b9, design.b10 — new, the parts with their properties, sides and variants; design.18 — new, the development build follows the table
+- Built by: M75
+- Evidence: tests read every property in every form, the variants and the faults with their lines, and drive the window with a table that is changed, broken, repaired and removed; the window tests pass with other numbers in the table too; in the real window the strip is the same dot for dot at its four places, a saved change is seen without a build, a fault keeps the window and is told in the log; a build with a word for a number stops with the line
+- Why: the paddings of the tabs stood in the code, one space held for the row and the column alike, and every change of a number needed a build
+- Layer: neutral
+
+## C86 — The side panel is shaped by the style table
+
+- Source: request of the user, 2026-12-23: move the side panel into the table
+- Kind: revision
+- Status: built
+- Affects: design.17, design.b10
+- Built by: M76
+- Changes: design.17 — the size of letters and one number for width and height join the properties, the side panel joins the parts; design.b10 — the parts of the side panels
+- Evidence: the bounds of 63 parts of the side panels are the same before and after at two window sizes; the window tests pass with other numbers in the table
+- Layer: neutral
+
+## C87 — The cards of the settings are shaped by the style table
+
+- Source: request of the user, 2026-12-23: move the settings cards into the table
+- Kind: revision
+- Status: built
+- Affects: design.17, design.b10
+- Built by: M77
+- Changes: design.17 — the cards of the settings join the parts; design.b10 — the parts of the cards
+- Evidence: pictures of the real window before and after are the same dot for dot on both pages of the settings and on the page of a project; a saved change of the cards is seen in the running development build; the bounds of the parts of the cards are the same at three widths
+- Layer: neutral
+
+## C88 — The dialogs are shaped by the style table
+
+- Source: request of the user, 2026-12-23: move the dialogs into the table
+- Kind: revision
+- Status: built
+- Affects: design.17, design.b10
+- Built by: M78
+- Changes: design.17 — the dialogs join the parts; design.b10 — the parts of a dialog
+- Evidence: the bounds of the parts of the dialog are the same before and after; pictures of the real window are the same dot for dot; a saved change is seen in the running development build
+- Layer: neutral
+
+## C89 — The command palette is shaped by the style table
+
+- Source: request of the user, 2026-12-23: move the command palette into the table
+- Kind: revision
+- Status: built
+- Affects: design.17, design.b10
+- Built by: M79
+- Changes: design.17 — the command palette joins the parts; design.b10 — the parts of the palette
+- Evidence: pictures of the real window before and after are the same dot for dot with the commands, the values of one, the settings and nothing found; a saved change is seen in the running development build; the window tests pass with other numbers in the table
+- Layer: neutral
+
+## C90 — The menus are shaped by the style table
+
+- Source: request of the user, 2026-12-23: move the menus into the table
+- Kind: revision
+- Status: built
+- Affects: design.17, design.b6, design.b10
+- Built by: M80
+- Changes: design.17 — the menus join the parts; design.b6 — the sizes of the lists are the table's; design.b10 — the parts of the menus
+- Evidence: pictures of the real window show the main menu with its lists, the menus of a tab, of the add button and of help and the list of a field the same dot for dot; a saved change is seen in the running development build
+- Layer: neutral
+
+## C91 — The title strip and the status bar are shaped by the style table
+
+- Source: request of the user, 2026-12-23: move the title of the window and the status bar into the table
+- Kind: revision
+- Status: built
+- Affects: design.17, design.b10
+- Built by: M81
+- Changes: design.17 — the two strips join the parts; design.b10 — the parts of the two strips
+- Evidence: pictures of the real window before and after are the same dot for dot with the strips, the version panel, the main menu and the settings; a saved change is seen in the running development build; the window tests pass with other numbers in the table
+- Layer: neutral
+
+## C92 — The pages are shaped by the style table
+
+- Source: request of the user, 2026-12-23: move the pages into the table
+- Kind: revision
+- Status: built
+- Affects: design.17, design.b10
+- Built by: M82
+- Changes: design.17 — the pages join the parts; design.b10 — the parts of a page
+- Evidence: pictures of the real window before and after are the same dot for dot with the pages of the settings, of a project, of a feature and the chat, wide and narrow; a saved change is seen in the running development build; the window tests pass with other numbers in the table
+- Layer: neutral
+
+## C93 — The chat is shaped by the style table
+
+- Source: request of the user, 2026-12-24: move the chat into the table
+- Kind: revision
+- Status: built
+- Affects: design.17, design.b10
+- Built by: M83
+- Changes: design.17 — the chat joins the parts; design.b10 — the parts of the chat
+- Evidence: pictures of the real window before and after are the same dot for dot with the chat empty, with messages and narrow; a saved change is seen in the running development build; the window tests pass with other numbers in the table
+- Layer: neutral

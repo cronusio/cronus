@@ -15,6 +15,7 @@ use crate::language::{Text, in_use, text, title};
 use crate::part::Part as _;
 use crate::project_settings_index::{self, GoToProjectSection, ProjectSection};
 use crate::settings_index::{self, GoTo, Target};
+use crate::sheet::{self, StyledBy as _};
 use crate::theme;
 
 /// What the palette looks in.
@@ -227,10 +228,14 @@ impl Render for CommandPalette {
         let ceiling = theme::title_strip_height(cx);
         let floor = f32::from(size.height) - theme::status_bar_height(cx);
         let top = ceiling + ((floor - ceiling) * theme::PALETTE_DROP).round();
-        let left = ((f32::from(size.width) - theme::PALETTE_WIDTH) / 2.0).round();
+        let parts = sheet::command_palette(cx);
+        let width = parts.frame.width.unwrap_or_default();
+        let left = ((f32::from(size.width) - width) / 2.0).round();
         // As many rows as fit, up to the most.
-        let around = theme::PALETTE_FIELD_HEIGHT + 3.0 * theme::LINE_THICKNESS;
-        let most = theme::PALETTE_ROWS * theme::PALETTE_ROW_HEIGHT + 2.0 * theme::PANEL_PADDING;
+        let field = parts.field.height.unwrap_or_default();
+        let row = parts.row.height.unwrap_or_default();
+        let around = field + 3.0 * theme::LINE_THICKNESS;
+        let most = theme::PALETTE_ROWS * row + 2.0 * theme::PANEL_PADDING;
         let height = most.min(floor - top - around - theme::SPACE_WIDE);
 
         let palette = theme::palette(cx);
@@ -255,7 +260,7 @@ impl Render for CommandPalette {
             .absolute()
             .left(px(left))
             .top(px(top))
-            .w(px(theme::PALETTE_WIDTH))
+            .styled_by(&parts.frame)
             .rounded(px(theme::block_radius(cx)))
             .border(px(theme::LINE_THICKNESS))
             .border_color(palette.line)
@@ -332,7 +337,7 @@ mod tests {
     use crate::commands::{self, PALETTE_OPEN, Run, SETTINGS_OPEN};
     use crate::language::{self, LanguageChoice};
     use crate::shell::Shell;
-    use crate::{shortcuts, theme};
+    use crate::shortcuts;
 
     fn window(cx: &mut TestAppContext) -> &mut VisualTestContext {
         cx.update(|cx| {
@@ -654,14 +659,16 @@ mod tests {
             open(window);
             let panel = window.debug_bounds("command-palette").unwrap();
             let field = window.debug_bounds("finder-field").unwrap();
+            let parts = window.update(|_, cx| crate::sheet::command_palette(cx));
+            let wide = parts.frame.width.unwrap();
 
             assert_eq!(panel.top(), px(top));
-            assert_eq!(panel.size.width, px(theme::PALETTE_WIDTH));
-            assert_eq!(panel.left(), px((width - theme::PALETTE_WIDTH) / 2.0));
-            assert_eq!(field.size.height, px(theme::PALETTE_FIELD_HEIGHT + 1.0));
+            assert_eq!(panel.size.width, px(wide));
+            assert_eq!(panel.left(), px(((width - wide) / 2.0).round()));
+            assert_eq!(field.size.height, px(parts.field.height.unwrap() + 1.0));
             let rows = ["found-settings.open", "found-settings.search"]
                 .map(|row| window.debug_bounds(row).unwrap());
-            assert_eq!(rows[1].top() - rows[0].top(), px(theme::PALETTE_ROW_HEIGHT));
+            assert_eq!(rows[1].top() - rows[0].top(), px(parts.row.height.unwrap()));
 
             // The top stays while the list shrinks.
             window.simulate_input("zzz");
@@ -723,7 +730,10 @@ mod tests {
         window.simulate_resize(size(px(1280.0), px(800.0)));
         window.dispatch_action(Run::new(PALETTE_OPEN.name));
         let panel = window.debug_bounds("command-palette").unwrap();
-        assert_eq!(panel.size.height, px(2.0 + 40.0 + 1.0 + 8.0 + 320.0));
+        let parts = window.update(|_, cx| crate::sheet::command_palette(cx));
+        let (field, row) = (parts.field.height.unwrap(), parts.row.height.unwrap());
+        // The edge of the panel, the field with its line, the room of the list and its rows.
+        assert_eq!(panel.size.height, px(2.0 + field + 1.0 + 8.0 + 10.0 * row));
     }
 
     /// Opens the search of the settings by its keys.

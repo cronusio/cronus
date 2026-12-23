@@ -17,6 +17,7 @@ use crate::language::{Text, fitting, shown, text};
 use crate::new_project::{self, Refusal};
 use crate::part::Part as _;
 use crate::projects_folder;
+use crate::sheet::{self, StyledBy as _};
 use crate::theme;
 
 /// How the dialog ends.
@@ -147,6 +148,8 @@ impl ProjectDialog {
             None => words.to_owned(),
         };
         let palette = theme::palette(cx);
+        let parts = sheet::dialog(cx);
+        let sign = parts.trouble.text_size.unwrap_or(theme::SIDE_GLYPH);
         div()
             .id("new-project-outcome")
             .part(|| "new-project-outcome".into())
@@ -154,7 +157,7 @@ impl ProjectDialog {
             .aria_label(read)
             .flex()
             .items_center()
-            .gap(px(theme::SPACE))
+            .styled_by(&parts.outcome)
             .text_size(px(theme::text_small(cx)))
             .text_color(palette.text_secondary)
             .when(is_trouble, |line| {
@@ -162,7 +165,7 @@ impl ProjectDialog {
                     div()
                         .part(|| "new-project-trouble".into())
                         .flex_none()
-                        .child(icon("\u{e7ba}", theme::SIDE_GLYPH, cx)),
+                        .child(icon("\u{e7ba}", sign, cx)),
                 )
             })
             .child(
@@ -181,17 +184,18 @@ impl Render for ProjectDialog {
         let palette = theme::palette(cx);
         let title = text(cx, Text::CreateProject);
         let is_ready = self.place.is_ok();
+        let parts = sheet::dialog(cx);
         let label = |words: Text| {
             shown(text(cx, words))
                 .text_size(px(theme::text_small(cx)))
                 .text_color(palette.text_secondary)
         };
-        let block = || div().flex().flex_col().gap(px(theme::SPACE));
+        let block = || div().flex().flex_col().styled_by(&parts.field);
 
         let content = div()
             .flex()
             .flex_col()
-            .gap(px(theme::SPACE_WIDE))
+            .styled_by(&parts.body)
             .child(
                 shown(title)
                     .text_size(px(theme::text_card_heading(cx)))
@@ -212,7 +216,7 @@ impl Render for ProjectDialog {
                     div()
                         .flex()
                         .items_center()
-                        .gap(px(theme::SPACE_WIDE))
+                        .styled_by(&parts.row)
                         .child(
                             fitting(self.folder.display().to_string())
                                 .part(|| "new-project-folder".into())
@@ -238,7 +242,7 @@ impl Render for ProjectDialog {
                 div()
                     .flex()
                     .justify_end()
-                    .gap(px(theme::SPACE))
+                    .styled_by(&parts.buttons)
                     .child(
                         button(
                             "new-project-cancel",
@@ -592,14 +596,15 @@ mod tests {
             assert_eq!(window.debug_bounds("dialog-shade"), Some(content));
 
             let panel = window.debug_bounds("new-project").unwrap();
-            assert_eq!(panel.size.width, px(theme::DIALOG_WIDTH));
+            let frame = window.update(|_, cx| crate::sheet::dialog(cx).frame);
+            assert_eq!(panel.size.width, px(frame.width.unwrap()));
             assert_eq!(
                 panel.left() - content.left(),
                 content.right() - panel.right()
             );
             assert!(panel.top() > content.top() && panel.bottom() < content.bottom());
             // What it holds stands equally far from its sides.
-            let inset = px(theme::CARD_PADDING + theme::LINE_THICKNESS);
+            let inset = px(frame.padding.left.unwrap() + theme::LINE_THICKNESS);
             let button = window.debug_bounds("new-project-create").unwrap();
             assert_eq!(panel.right() - button.right(), inset);
             assert_eq!(panel.bottom() - button.bottom(), inset);

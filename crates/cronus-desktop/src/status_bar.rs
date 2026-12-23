@@ -6,6 +6,7 @@ use gpui::{
 };
 
 use crate::part::Part as _;
+use crate::sheet::{self, StyledBy as _};
 use crate::theme;
 use crate::version_panel::VersionPanel;
 
@@ -35,6 +36,7 @@ impl RenderOnce for StatusBar {
             .justify_end()
             .w_full()
             .h(px(theme::status_bar_height(cx)))
+            .styled_by(&sheet::status_bar(cx).bar)
             // The item reaches the edges of the window and pads its own text.
             .text_size(px(theme::text_status(cx)))
             .text_color(theme::palette(cx).text_secondary)

@@ -18,6 +18,7 @@ use crate::kit::Keycaps;
 use crate::language::{Text, shown, text};
 use crate::part::Part as _;
 use crate::settings::keep_panel_width;
+use crate::sheet::{self, StyledBy as _};
 use crate::theme;
 
 /// What is dragged while the edge of a side panel is moved: the name of the panel it belongs to,
@@ -155,15 +156,27 @@ pub(crate) fn entry(id: impl Into<ElementId>, cx: &App) -> Stateful<Div> {
         .flex()
         .flex_none()
         .items_center()
-        .gap(px(theme::SPACE_WIDE))
-        .h(px(theme::SIDE_ENTRY_HEIGHT))
-        .px(px(theme::SPACE_WIDE))
+        .styled_by(&sheet::panel(cx).entry)
         .rounded(px(theme::control_radius(cx)))
 }
 
 /// A symbol of the Windows icon fonts in front of a name.
 pub(crate) fn glyph(symbol: &'static str, cx: &App) -> Div {
-    icon(symbol, theme::SIDE_GLYPH, cx)
+    icon(symbol, glyph_size(cx), cx)
+}
+
+/// The size of the symbol beside an entry.
+pub(crate) fn glyph_size(cx: &App) -> f32 {
+    sheet::panel(cx)
+        .glyph
+        .text_size
+        .unwrap_or(theme::SIDE_GLYPH)
+}
+
+/// The width of the strip along the edge of a panel, which the scroll bar of its list keeps clear
+/// of.
+pub(crate) fn grip_width(cx: &App) -> f32 {
+    sheet::panel(cx).grip.width.unwrap_or_default()
 }
 
 /// The button that opens a search: a field to look at, which the palette of the search stands for.
@@ -244,7 +257,7 @@ fn edge(
         .absolute()
         .top_0()
         .h_full()
-        .w(px(theme::RESIZE_GRIP))
+        .w(px(grip_width(cx)))
         .occlude()
         .cursor_col_resize()
         .hover(move |style| style.bg(hover))

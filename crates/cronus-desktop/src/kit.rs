@@ -32,9 +32,7 @@ pub(crate) use picture::{given_picture, home_picture, project_picture, project_p
 pub(crate) use reset::reset_sign;
 pub(crate) use running::running;
 pub(crate) use select::{Choice, Select};
-pub(crate) use tabs::{
-    Adds, AskedMenu, Pinned, Pressed, Sign, TabAction, Tabs, WIDEST as TABS_COLUMN, is_menu_open,
-};
+pub(crate) use tabs::{Adds, AskedMenu, Pinned, Pressed, Sign, TabAction, Tabs, is_menu_open};
 pub(crate) use tip::{Tipped, tip};
 pub(crate) use words::Words;
 

@@ -897,6 +897,7 @@ mod tests {
     use crate::language::LanguageChoice;
     use crate::project_pictures;
     use crate::shading::{is_filled, point_at};
+    use crate::sheet;
     use crate::shell::{SMALLEST_SIZE, Shell};
     use crate::theme;
     use crate::workspaces::{RunState, Workspace};
@@ -959,6 +960,17 @@ mod tests {
         "c:/a/project-14",
     ];
 
+    /// What the style table says of the strip. The tests take the sizes from it, so that a number
+    /// is changed there and nowhere else.
+    fn look(window: &mut VisualTestContext, place: TabsPlace) -> sheet::Tabs {
+        window.update(|_, cx| sheet::tabs(place, cx))
+    }
+
+    /// The space the table leaves at the left edge of the strip.
+    fn inset(window: &mut VisualTestContext, place: TabsPlace) -> Pixels {
+        px(look(window, place).strip.padding.left.unwrap())
+    }
+
     /// Whether the tab is whole between the home tab and the button that adds.
     fn in_sight(window: &mut VisualTestContext, tab: &'static str) -> bool {
         let home = window.debug_bounds("tab-pinned").unwrap();
@@ -979,7 +991,7 @@ mod tests {
         // The home tab starts a little in from the left edge, and at the top of the strip.
         assert_eq!(
             home.origin,
-            strip.origin + point(px(theme::TABS_INSET), px(0.0))
+            strip.origin + point(inset(window, TabsPlace::Top), px(0.0))
         );
         assert!(!shown(window, "tab-menu-0"));
     }
@@ -1231,7 +1243,7 @@ mod tests {
         let strip = window.debug_bounds("tab-strip").unwrap();
         let home = window.debug_bounds("tab-pinned").unwrap();
         let button = window.debug_bounds("tab-add").unwrap();
-        assert_eq!(home.left(), strip.left() + px(theme::TABS_INSET));
+        assert_eq!(home.left(), strip.left() + inset(window, TabsPlace::Top));
         assert!(button.right() <= strip.right());
 
         window.simulate_event(ScrollEvent {
@@ -1273,7 +1285,7 @@ mod tests {
             };
             assert_eq!(
                 home.left() - strip.left(),
-                line + px(theme::TABS_INSET),
+                line + inset(window, side),
                 "{side:?}"
             );
         }
@@ -1369,7 +1381,8 @@ mod tests {
         assert!(!shown(window, "tab-list"));
 
         // The narrowest window the tabs fit, to the pixel.
-        let fits = f32::from(bounds(window, "tab-add").right()) + 4.0;
+        let after = look(window, TabsPlace::Top).buttons.padding.right.unwrap();
+        let fits = f32::from(bounds(window, "tab-add").right()) + after;
         resize(window, fits, 800.0);
         assert!(!shown(window, "tab-list"));
         resize(window, fits - 10.0, 800.0);
@@ -1402,7 +1415,8 @@ mod tests {
                 tab.bottom() - dots.bottom(),
                 tab.right() - dots.right(),
             ];
-            assert_eq!(from, [px(6.0); 3], "{side:?}");
+            assert!(from[0] > px(0.0), "{side:?}");
+            assert_eq!(from, [from[0]; 3], "{side:?}");
         }
     }
 
@@ -1432,9 +1446,10 @@ mod tests {
         );
 
         let width = |window: &mut VisualTestContext, tab| bounds(window, tab).size.width;
-        assert_eq!(width(window, "tab-x"), px(120.0));
+        let tab = look(window, TabsPlace::Top).tab;
+        assert_eq!(width(window, "tab-x"), px(tab.min_width.unwrap()));
         let long = "tab-a-project-with-a-rather-long-name-of-its-own";
-        assert_eq!(width(window, long), px(200.0));
+        assert_eq!(width(window, long), px(tab.max_width.unwrap()));
     }
 
     #[gpui::test]
@@ -2559,12 +2574,11 @@ mod tests {
                 window.run_until_parked();
                 let at = format!("{language:?}, {width}");
                 let column = bounds(window, "project-settings-column");
-                let side = if width < theme::NARROW_WINDOW {
-                    theme::PAGE_PADDING_NARROW
-                } else {
-                    theme::PAGE_PADDING
-                };
-                let inside = px(side + theme::CARD_PADDING + theme::LINE_THICKNESS);
+                let (page, card) = window
+                    .update(|_, cx| (crate::sheet::page(px(width), cx), crate::sheet::card(cx)));
+                let side = page.column.padding.left.unwrap();
+                let padding = card.frame.padding.left.unwrap();
+                let inside = px(side + padding + theme::LINE_THICKNESS);
                 let (start, end) = (column.left() + inside, column.right() - inside);
                 let parts = [
                     "project-name-field",
@@ -2584,7 +2598,7 @@ mod tests {
                     }
                 }
                 let field = parts[0].1.size.width;
-                let enough = px(theme::CARD_COLUMN).min(end - start);
+                let enough = px(card.beside.width.unwrap()).min(end - start);
                 assert!(field >= enough - px(0.5), "{at}: a field of {field:?}");
                 assert!(
                     bounds(window, heading).right() <= end + px(0.5),
@@ -3184,8 +3198,9 @@ mod tests {
         assert!(!shown(window, "project-picture"));
         click(window, "tab-one");
         let head = window.debug_bounds("project-picture").unwrap();
-        assert_eq!(head.size.width, px(theme::PROJECT_PICTURE));
-        assert_eq!(head.size.height, px(theme::PROJECT_PICTURE));
+        let picture = window.update(|_, cx| sheet::panel(cx).picture);
+        assert_eq!(head.size.width, px(picture.width.unwrap()));
+        assert_eq!(head.size.height, px(picture.height.unwrap()));
         click(window, "tab-two");
         assert!(!shown(window, "project-picture"));
         click(window, "tab-pinned");

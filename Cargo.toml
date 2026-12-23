@@ -13,6 +13,7 @@ publish = false
 cronus-commands = { path = "crates/cronus-commands" }
 cronus-comments = { path = "crates/cronus-comments" }
 cronus-core = { path = "crates/cronus-core" }
+cronus-style = { path = "crates/cronus-style" }
 
 [workspace.lints.clippy]
 unwrap_used = "deny"

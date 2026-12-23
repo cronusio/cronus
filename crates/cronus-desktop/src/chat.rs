@@ -16,13 +16,12 @@ use crate::kit::{Words, tip};
 use crate::language::{Text, shown, text};
 use crate::part::Part as _;
 use crate::scroll::Scrolling;
+use crate::sheet::{self, StyledBy as _};
 use crate::tab_strip::TabStrip;
 use crate::theme;
 
 /// The lines of the field, from an empty one to the most in sight at once.
 const LINES: (usize, usize) = (1, 8);
-/// The widest a message grows, as a part of the column.
-const MESSAGE_PART: f32 = 0.8;
 
 /// What was said in one workspace, and what was begun to be said.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -148,9 +147,8 @@ impl Chat {
                 .part(move || format!("chat-message-{at}"))
                 .role(Role::Article)
                 .aria_label(words.clone())
-                .max_w(relative(MESSAGE_PART))
-                .px(px(theme::SPACE_WIDE))
-                .py(px(theme::MESSAGE_PADDING))
+                .max_w(relative(theme::MESSAGE_PART))
+                .styled_by(&sheet::chat(cx).message)
                 .rounded(px(theme::block_radius(cx)))
                 .border(px(theme::LINE_THICKNESS))
                 .border_color(palette.line)
@@ -165,6 +163,10 @@ impl Chat {
         let palette = theme::palette(cx);
         let ready = !self.words.is_empty(cx);
         let radius = theme::control_radius(cx);
+        let parts = sheet::chat(cx);
+        // A line of words stands level with the button, and follows its height.
+        let high = parts.send.height.unwrap_or(theme::FOOT_BUTTON);
+        let inset = parts.field.padding.left.unwrap_or_default();
         let send = text(cx, Text::Send);
         let button = div()
             .id("chat-send")
@@ -176,10 +178,14 @@ impl Chat {
             .flex_none()
             .items_center()
             .justify_center()
-            .size(px(theme::FOOT_BUTTON))
-            .rounded(px(theme::radius_inside(radius, theme::SPACE, cx)))
+            .styled_by(&parts.send)
+            .rounded(px(theme::radius_inside(radius, inset, cx)))
             .tooltip(tip(format!("{send} (Enter)"), None))
-            .child(icon("\u{e74a}", theme::SIDE_GLYPH, cx))
+            .child(icon(
+                "\u{e74a}",
+                parts.send.text_size.unwrap_or(theme::SIDE_GLYPH),
+                cx,
+            ))
             .map(|button| {
                 if ready {
                     button
@@ -208,8 +214,7 @@ impl Chat {
             .flex()
             .flex_col()
             .flex_none()
-            .gap(px(theme::SPACE))
-            .pb(px(theme::SPACE_WIDE))
+            .styled_by(&parts.composer)
             .child(
                 div()
                     .id("chat-box")
@@ -228,8 +233,7 @@ impl Chat {
                     )
                     .flex()
                     .items_end()
-                    .gap(px(theme::SPACE))
-                    .p(px(theme::SPACE))
+                    .styled_by(&parts.field)
                     .rounded(px(radius))
                     .border(px(theme::LINE_THICKNESS))
                     .border_color(palette.line)
@@ -242,8 +246,8 @@ impl Chat {
                             .flex()
                             .flex_1()
                             .min_w_0()
-                            .pl(px(Words::side(theme::FOOT_BUTTON, cx)))
-                            .py(px((theme::FOOT_BUTTON - Words::LINE) / 2.0))
+                            .pl(px(Words::side(high, cx)))
+                            .py(px(((high - Words::LINE) / 2.0).max(0.0)))
                             .child(field),
                     )
                     .child(button),
@@ -263,18 +267,16 @@ impl Render for Chat {
         if self.feed.is_at_end() {
             self.feed.handle.scroll_to_bottom();
         }
-        let side = if window.viewport_size().width < px(theme::NARROW_WINDOW) {
-            theme::PAGE_PADDING_NARROW
-        } else {
-            theme::PAGE_PADDING
-        };
+        // The messages and the field stand as far from the sides as the column of a page.
+        let sides = sheet::page(window.viewport_size().width, cx).column.padding;
         let column = || {
             div()
                 .flex()
                 .flex_col()
                 .w_full()
                 .max_w(px(interface::current(cx).page.max_width))
-                .px(px(side))
+                .pl(px(sides.left.unwrap_or_default()))
+                .pr(px(sides.right.unwrap_or_default()))
         };
         let said = self.talks.of(self.folder.as_deref());
         let messages: Vec<_> = said
@@ -294,8 +296,7 @@ impl Render for Chat {
                 .child(
                     column()
                         .flex_none()
-                        .gap(px(theme::SPACE_WIDE))
-                        .py(px(theme::SPACE_WIDE))
+                        .styled_by(&sheet::chat(cx).feed)
                         .children(messages),
                 );
             self.feed
@@ -333,7 +334,7 @@ mod tests {
     use super::Talks;
     use crate::kit::Words;
     use crate::shell::Shell;
-    use crate::{commands, kit, shortcuts, theme};
+    use crate::{commands, kit, sheet, shortcuts, theme};
 
     /// The window with the chat of the home workspace open.
     fn window(cx: &mut TestAppContext) -> &mut VisualTestContext {
@@ -426,8 +427,10 @@ mod tests {
         let (words, button) = (bounds(window, "chat-words"), bounds(window, "chat-send"));
         assert_eq!(words.size.height, px(Words::LINE));
         assert_eq!(words.center().y, button.center().y);
-        let around = theme::SPACE + theme::LINE_THICKNESS;
-        assert_eq!(one.size.height, px(theme::FOOT_BUTTON + around * 2.0));
+        let parts = window.update(|_, cx| sheet::chat(cx));
+        let padding = parts.field.padding;
+        let around = padding.top.unwrap() + padding.bottom.unwrap() + theme::LINE_THICKNESS * 2.0;
+        assert_eq!(one.size.height, px(parts.send.height.unwrap() + around));
         window.simulate_input("a");
         window.simulate_keystrokes("shift-enter");
         window.simulate_input("b");
@@ -492,13 +495,16 @@ mod tests {
             window.run_until_parked();
             let (place, field) = (bounds(window, "chat"), bounds(window, "chat-box"));
             assert!(field.bottom() < place.bottom(), "{width}");
-            assert!(field.left() >= place.left() + px(theme::PAGE_PADDING_NARROW));
-            assert!(field.right() <= place.right() - px(theme::PAGE_PADDING_NARROW));
+            let sides = window.update(|_, cx| sheet::page(px(width), cx).column.padding);
+            assert!(field.left() >= place.left() + px(sides.left.unwrap()));
+            assert!(field.right() <= place.right() - px(sides.right.unwrap()));
         }
         assert!(bounds(window, "chat-message-29").bottom() <= bounds(window, "chat-box").top());
 
         // Who went back to read is not taken to the end by the next drawing.
-        let over = bounds(window, "chat").center();
+        // Over the messages, however tall the field under them is.
+        let place = bounds(window, "chat");
+        let over = gpui::point(place.center().x, place.top() + px(20.0));
         window.simulate_event(gpui::ScrollEvent {
             position: over,
             delta: gpui::ScrollDelta::Pixels(gpui::point(px(0.0), px(200.0))),

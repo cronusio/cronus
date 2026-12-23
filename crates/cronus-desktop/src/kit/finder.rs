@@ -13,6 +13,7 @@ use gpui_kit::component::{Icon, IconName, IndexPath, Sizable as _, Size};
 
 use crate::language::{fitting, shown};
 use crate::part::Part as _;
+use crate::sheet::{self, StyledBy as _};
 use crate::theme;
 
 /// The library's unit that its spaces are parts of.
@@ -123,8 +124,9 @@ impl Finder {
             });
         }
         let field = self.field.clone();
-        let row_height =
-            theme::PALETTE_ROW_HEIGHT - f32::from(window.rem_size()) * REM_PADDING * 2.0;
+        let line = sheet::command_palette(cx).row.height.unwrap_or_default();
+        // The library adds its own space above and below what a row holds.
+        let row_height = (line - f32::from(window.rem_size()) * REM_PADDING * 2.0).max(0.0);
 
         Command::new(&self.list)
             // The field is ours, since that of the list has sizes of its own.
@@ -137,15 +139,19 @@ impl Finder {
             .max_h(px(height))
             .header(move |_, _, cx| {
                 let palette = theme::palette(cx);
+                let parts = sheet::command_palette(cx);
+                let height = parts.field.height.unwrap_or_default();
+                let glyph = parts.glyph.text_size.unwrap_or(theme::SIDE_GLYPH);
                 div()
                     .part(|| "finder-field".into())
                     .flex()
                     .flex_none()
                     .items_center()
-                    .h(px(theme::PALETTE_FIELD_HEIGHT + theme::LINE_THICKNESS))
+                    .styled_by(&parts.field)
+                    // The line under the field comes on top of its height.
+                    .h(px(height + theme::LINE_THICKNESS))
                     .border_b(px(theme::LINE_THICKNESS))
                     .border_color(palette.line)
-                    .px(px(theme::SPACE_WIDE))
                     .child(
                         Input::new(&field)
                             .aria_label(name.clone())
@@ -154,7 +160,7 @@ impl Finder {
                             .p_0()
                             .prefix(
                                 Icon::new(IconName::Search)
-                                    .size(px(theme::SIDE_GLYPH))
+                                    .size(px(glyph))
                                     .text_color(palette.text_secondary),
                             ),
                     )
@@ -166,8 +172,8 @@ impl Finder {
                     .aria_label(nothing.clone())
                     .flex()
                     .items_center()
-                    .h(px(theme::PALETTE_ROW_HEIGHT))
-                    .px(px(theme::SPACE_WIDE - theme::PANEL_PADDING))
+                    .styled_by(&sheet::command_palette(cx).nothing)
+                    .h(px(line))
                     .text_size(px(theme::text_body(cx)))
                     .text_color(theme::palette(cx).text_secondary)
                     .child(shown(nothing.clone()))
@@ -198,6 +204,8 @@ fn item(row: FinderRow, height: f32) -> CommandItem {
         .action(action)
         .child(move |_, cx| {
             let palette = theme::palette(cx);
+            let parts = sheet::command_palette(cx);
+            let glyph = parts.glyph.text_size.unwrap_or(theme::SIDE_GLYPH);
             let name = name.clone();
             div()
                 .part(move || format!("found-{name}"))
@@ -205,8 +213,9 @@ fn item(row: FinderRow, height: f32) -> CommandItem {
                 .items_center()
                 .w_full()
                 .min_w_0()
+                .styled_by(&parts.row)
+                // Inside the space of the library, which makes up the rest of the row.
                 .h(px(height))
-                .gap(px(theme::SPACE_WIDE))
                 .text_size(px(theme::text_body(cx)))
                 .text_color(palette.text_primary)
                 .child(fitting(label.clone()))
@@ -228,7 +237,7 @@ fn item(row: FinderRow, height: f32) -> CommandItem {
                             .part(|| "found-in-force".into())
                             .ml_auto()
                             .flex_none()
-                            .child(Icon::new(IconName::Check).size(px(theme::SIDE_GLYPH))),
+                            .child(Icon::new(IconName::Check).size(px(glyph))),
                     )
                 })
         })

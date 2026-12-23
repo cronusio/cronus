@@ -14,6 +14,7 @@ use crate::icons::icon;
 use crate::kit::tip;
 use crate::language::{Text, text};
 use crate::part::Part as _;
+use crate::sheet::{self, StyledBy as _};
 use crate::theme;
 use crate::workspaces::RunState;
 
@@ -41,11 +42,9 @@ fn button(
 ) -> Stateful<Div> {
     let palette = theme::palette(cx);
     let name = text(cx, name);
-    let rounding = theme::radius_inside(
-        theme::control_radius(cx),
-        theme::LINE_THICKNESS + theme::PLAYER_PADDING,
-        cx,
-    );
+    let parts = sheet::panel(cx);
+    let inset = theme::LINE_THICKNESS + parts.player.padding.top.unwrap_or_default();
+    let rounding = theme::radius_inside(theme::control_radius(cx), inset, cx);
     let hover = palette.hover;
 
     let button = div()
@@ -57,8 +56,7 @@ fn button(
         .flex_none()
         .items_center()
         .justify_center()
-        .w(px(theme::PLAYER_BUTTON_WIDTH))
-        .h(px(theme::PLAYER_BUTTON_HEIGHT))
+        .styled_by(&parts.player_button)
         .rounded(px(rounding))
         .tooltip(tip(name, None))
         .child(icon(symbol, theme::STRIP_GLYPH, cx));
@@ -104,8 +102,7 @@ pub(crate) fn player(
         .flex()
         .flex_none()
         .items_center()
-        .gap(px(theme::LIST_GAP))
-        .p(px(theme::PLAYER_PADDING))
+        .styled_by(&sheet::panel(cx).player)
         .rounded(px(theme::control_radius(cx)))
         .bg(palette.control)
         .border(px(theme::LINE_THICKNESS))

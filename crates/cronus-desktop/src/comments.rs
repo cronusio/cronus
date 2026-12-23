@@ -1009,7 +1009,17 @@ mod tests {
         );
         assert!(place.line > 0);
         assert_eq!(place.window, [1280.0, 800.0]);
-        assert_eq!(place.bounds, [1110.0, 0.0, 32.0, 32.0]);
+        // The gear stands before the three buttons of the window.
+        let (high, parts) = window.update(|_, cx| {
+            (
+                crate::theme::title_strip_height(cx),
+                crate::sheet::title_strip(cx),
+            )
+        });
+        let button = parts.button.width.unwrap_or(high);
+        let caption = parts.window_button.width.unwrap_or(high);
+        let left = 1280.0 - 3.0 * caption - button;
+        assert_eq!(place.bounds, [left, 0.0, button, high]);
         assert_eq!(
             [place.theme, place.scheme, place.language],
             ["cronus", "light", "en"]

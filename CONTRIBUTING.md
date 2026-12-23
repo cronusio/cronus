@@ -53,6 +53,8 @@ cargo comments remove 3     # forgets it with its picture
 
 The number of a comment stands at its part in the window and shows how far it has come; press it to read the answer, or to change the words and ask again.
 
+Sizes and spaces are in [`crates/cronus-desktop/src/style.ron`](crates/cronus-desktop/src/style.ron). While `cargo dev` runs, save the file and the window follows it: today for the strip of tabs, the block `tabs`, the panels at the side, the block `side_panel`, the cards of the settings, the block `card`, the dialogs, the block `dialog`, the command palette, the block `command_palette`, the menus, the block `menu`, the title strip, the block `title_strip`, the status bar, the block `status_bar`, the pages, the block `page`, and the chat, the block `chat`. The named values at the top that the code reads itself follow with the next build. After a mistake the window stays as it was, and the terminal says the line and what is wrong. The notes at the top of the file list what can be set.
+
 The checks are:
 
 ```sh

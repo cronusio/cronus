@@ -37,6 +37,8 @@ mod settings_page;
 mod settings_sections;
 #[cfg(test)]
 mod shading;
+mod sheet;
+mod sheet_names;
 mod shell;
 mod shortcuts;
 mod side_panel;

@@ -18,6 +18,7 @@ use crate::language::{Text, fitting, shown, text};
 use crate::part::Part as _;
 use crate::scroll::Scrolling;
 use crate::settings_page::{card, note};
+use crate::sheet::{self, StyledBy as _};
 use crate::side_panel::{self, SidePanel, glyph};
 use crate::tab_strip::TabStrip;
 use crate::theme;
@@ -104,7 +105,7 @@ impl ProjectSettings {
                     .flex()
                     .flex_none()
                     .justify_center()
-                    .w(px(theme::SIDE_GLYPH))
+                    .w(px(side_panel::glyph_size(cx)))
                     .child(icon("\u{e72b}", theme::STRIP_GLYPH, cx)),
             )
             .child(shown(name))
@@ -185,6 +186,7 @@ impl ProjectSettings {
             NAME_STOP,
             cx,
         );
+        let parts = sheet::card(cx);
         let is_given = self.tabs.read(cx).workspaces().title(folder).is_some();
         let reset = is_given.then(|| {
             let folder = folder.to_path_buf();
@@ -208,8 +210,8 @@ impl ProjectSettings {
                         .flex()
                         .flex_wrap()
                         .items_center()
-                        .gap(px(theme::SPACE_WIDE))
-                        .child(card_column().child(field))
+                        .styled_by(&parts.row)
+                        .child(beside(&parts).child(field))
                         .children(reset),
                 ),
         )
@@ -230,7 +232,8 @@ impl ProjectSettings {
             .as_ref()
             .is_some_and(|picture| picture.found.is_none());
         let found = picture.as_ref().and_then(|picture| picture.found.clone());
-        let size = theme::PROJECT_PICTURE * 2.0;
+        let parts = sheet::card(cx);
+        let size = parts.picture.width.unwrap_or(theme::PROJECT_PICTURE * 2.0);
         let name = gpui::SharedString::from(name.to_owned());
         let preview = match picture {
             Some(picture) => {
@@ -279,7 +282,7 @@ impl ProjectSettings {
                     .flex()
                     .flex_wrap()
                     .items_center()
-                    .gap(px(theme::CARD_PADDING))
+                    .styled_by(&parts.picture_row)
                     .child(
                         div()
                             .part(|| "project-settings-picture".into())
@@ -287,10 +290,10 @@ impl ProjectSettings {
                             .child(preview),
                     )
                     .child(
-                        card_column()
+                        beside(&parts)
                             .flex()
                             .flex_col()
-                            .gap(px(theme::SPACE_WIDE))
+                            .styled_by(&parts.words)
                             .child(note(Text::ProjectPictureNote, cx))
                             .children(found.map(|file| {
                                 fitting(format!(
@@ -306,7 +309,7 @@ impl ProjectSettings {
                                 div()
                                     .flex()
                                     .flex_wrap()
-                                    .gap(px(theme::SPACE_WIDE))
+                                    .styled_by(&parts.row)
                                     .child(choose)
                                     .children(remove),
                             ),
@@ -318,11 +321,7 @@ impl ProjectSettings {
     /// The page of the section: the name and the picture of the project; the home workspace has
     /// neither.
     fn page(&self, window: &Window, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let side = if window.viewport_size().width < px(theme::NARROW_WINDOW) {
-            theme::PAGE_PADDING_NARROW
-        } else {
-            theme::PAGE_PADDING
-        };
+        let page = sheet::page(window.viewport_size().width, cx);
         let heading = text(cx, Text::General);
 
         let column = div()
@@ -332,9 +331,7 @@ impl ProjectSettings {
             .flex_none()
             .w_full()
             .max_w(px(interface::current(cx).page.max_width))
-            .gap(px(theme::SPACE_WIDE))
-            .px(px(side))
-            .py(px(theme::PAGE_TOP))
+            .styled_by(&page.column)
             .child(
                 div()
                     .id("project-settings-heading")
@@ -376,13 +373,12 @@ impl Render for ProjectSettings {
         // What is left of the window beside the side panel of the project.
         let room = workspace_view::room_beside_panel(window, cx);
         // The way back and the search stand still above the sections.
+        let parts = sheet::panel(cx);
         let head = div()
             .flex()
             .flex_col()
             .flex_none()
-            .p(px(theme::SPACE_WIDE))
-            .pb(px(theme::SPACE))
-            .gap(px(theme::LIST_GAP))
+            .styled_by(&parts.head)
             .child(self.back(cx))
             .child(side_panel::search_button(
                 "project-settings-search",
@@ -401,10 +397,9 @@ impl Render for ProjectSettings {
                     .role(Role::TabList)
                     .flex()
                     .flex_col()
-                    .px(px(theme::SPACE_WIDE))
-                    .pb(px(theme::SPACE_WIDE))
+                    .styled_by(&parts.list)
                     .child(self.section(cx)),
-                theme::RESIZE_GRIP,
+                side_panel::grip_width(cx),
                 cx,
             ),
         );
@@ -418,9 +413,9 @@ impl Render for ProjectSettings {
 
 /// The part of a row of a card that takes the room its neighbour leaves. Where that is too little
 /// the row, which wraps, puts one under the other.
-fn card_column() -> Div {
+fn beside(parts: &sheet::Card) -> Div {
     div()
-        .flex_basis(px(theme::CARD_COLUMN))
+        .flex_basis(px(parts.beside.width.unwrap_or_default()))
         .flex_grow(1.0)
         .flex_shrink(1.0)
         .min_w_0()

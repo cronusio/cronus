@@ -250,7 +250,8 @@ mod tests {
         let sign = window.debug_bounds("reset-tabs").unwrap();
         let field = window.debug_bounds("tabs-field").unwrap();
         assert!(sign.left() > card.left() && sign.right() < field.left());
-        assert_eq!(sign.size, size(px(20.0), px(20.0)));
+        let side = window.update(|_, cx| crate::sheet::card(cx).reset.width.unwrap());
+        assert_eq!(sign.size, size(px(side), px(side)));
         std::fs::remove_file(&file).unwrap();
     }
 
