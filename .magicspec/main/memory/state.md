@@ -181,3 +181,14 @@
 - Done: M69.T1 — ran and passed: the kept files are changed under a lock and followed every half second, and a damaged one is never written over; the broken parts were found by the tests
 - Done: M69.T2 — ran and passed: cronus adds, lists and closes projects and chooses the theme, the colour scheme and the language; each change was seen in the open window, and the exit codes are 0, 1 and 2
 - Done: M69 — the person, a script or an agent opens, lists and closes projects and chooses the theme, the colour scheme and the language by `cronus`, and an open window follows
+- Done: M70.T1 — ran and passed: each workspace has a chat of its own that is written and read with no model connected; the broken parts were found by the tests, and the real window was seen in dark and light and at its smallest size
+- Done: M70 — the person opens the chat of a workspace, writes, sends and reads what was said, each workspace apart
+- Done: M71.T1 — ran and passed: the question mark opens five commands, which the main menu and the palette hold too; the broken parts were found by the tests, and the real window showed the menu in dark and light
+- Done: M71 — the person comes from the question mark in the foot to the palette, the documentation, what is new, the report of a problem and the look for updates
+- Done: M72.T1 — ran and passed: the queue keeps comments with their pictures, and cargo comments lists, takes, answers, removes and waits; the broken parts were found by the tests
+- Done: M72.T2 — ran and passed: a comment went from the real window through the commands and back in dark and light; the broken parts were found by the tests, and all tests pass with the feature and without it
+- Done: M72 — the person points at a part of the running window, leaves a comment, and sees the answer of whoever carried it out
+- Done: M73.T1 — ran and passed: the picture fills its square with round corners on the tab, in the head of the panel and on the card, seen in the real window in dark and light
+- Done: M73 — the picture of a project fills its square on the tab, in the head of the panel and in the settings, with round corners
+- Done: M74.T1 — ran and passed: the field, the buttons and the headings of the cards stay inside them in both languages down to the least width, seen in the real window at 1000, 800 and 640
+- Done: M74 — the buttons and the field in the settings of a project stay inside their cards at every width of the window

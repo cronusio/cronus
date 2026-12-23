@@ -32,13 +32,13 @@ expect_used = "deny"
 panic = "deny"
 ```
 
-`crates/cronus-desktop/Cargo.toml` inherits the version, edition, licence, repository, `publish` and lints from the workspace and takes the crates of commands and of what Cronus knows without a window from it. It is the one `cargo run` starts, by `default-run`. Every other library of the program, the build dependencies and the development ones included, is named in it with its version; `gpui-devtools` is optional, behind the feature `devtools`, and the development dependencies add `gpui` with the feature `test-support`. `clippy.toml` at the root sets `allow-unwrap-in-tests`, `allow-expect-in-tests` and `allow-panic-in-tests` to `true`. `Cargo.lock` is tracked.
+`crates/cronus-desktop/Cargo.toml` inherits the version, edition, licence, repository, `publish` and lints from the workspace and takes the crates of commands and of what Cronus knows without a window from it. It is the one `cargo run` starts, by `default-run`. Every other library of the program, the build dependencies and the development ones included, is named in it with its version; `gpui-devtools` and `cronus-comments` are optional, behind the feature `devtools`, which also asks `gpui_platform` for `test-support`, without which GPUI draws no picture of a window, and the development dependencies add `gpui` with the feature `test-support`. `clippy.toml` at the root sets `allow-unwrap-in-tests`, `allow-expect-in-tests` and `allow-panic-in-tests` to `true`. `Cargo.lock` is tracked.
 
 - Defines: —
 - Visibility: internal
 - Realizes: —
 - Accept: `cargo build` succeeds from a clean checkout and `cargo tree -d` shows no second version of `gpui` or `gpui_platform`; the locked versions are those that were locked before the libraries moved
-- Rev: 3 — C79
+- Rev: 4 — C82
 
 ### shell.b2 — Logging
 
@@ -151,13 +151,13 @@ What is laid over the window stays between the strips: the main menu opens below
 
 ### shell.b13 — The commands of Cronus
 
-`crate::commands` of `cronus-desktop` takes the declarations of Cronus from `cronus-core` (commands.b6), gives each its `Handler`, which acts on the window or tells the value in force and puts another one in force, and registers them with the owner `cronus` when the main window opens, in a registry that is a global. Dropped combinations and a refusal go to the log as warnings. `Run` is the one GPUI action for all commands and carries the name and, where one is told, the code of the value; `Shell` handles it by `run`, which takes the handler out of the registry before it calls it, and logs a name it does not find. GPUI fixes its list of actions when the program is built, so a command that arrives later can have no action of its own. `palette.open` and `settings.search` are handled by the palette (palette.b1, settings.b9), and `project.add` as workspaces.b4 says. The development build adds `devtools.toggle-inspector` to the same set. `CloseSettings` stays an action of the settings page: it is the way out of one page and nothing the person asks for elsewhere.
+`crate::commands` of `cronus-desktop` takes the declarations of Cronus from `cronus-core` (commands.b6), gives each its `Handler`, which acts on the window or tells the value in force and puts another one in force, and registers them with the owner `cronus` when the main window opens, in a registry that is a global. Dropped combinations and a refusal go to the log as warnings. `Run` is the one GPUI action for all commands and carries the name and, where one is told, the code of the value; `Shell` handles it by `run`, which takes the handler out of the registry before it calls it, and logs a name it does not find. GPUI fixes its list of actions when the program is built, so a command that arrives later can have no action of its own. `palette.open` and `settings.search` are handled by the palette (palette.b1, settings.b9), and `project.add` as workspaces.b4 says. The commands of help open the pages of the module `pages` with `App::open_url`, or ask the version panel to open and look. The development build adds `devtools.comment` (comments.b3) and `devtools.toggle-inspector` to the same set; the first of them runs without closing what is open. `CloseSettings` stays an action of the settings page: it is the way out of one page and nothing the person asks for elsewhere.
 
 - Defines: Run
 - Visibility: internal
 - Realizes: commands.1, commands.3, commands.4, commands.6, commands.8
 - Accept: a unit test registers the set of Cronus with no refusal and no dropped combination; a `#[gpui::test]` runs each command from the menu and by its keys, and an unknown name, and finds the same result and the line in the log
-- Rev: 5 — C79
+- Rev: 6 — C82
 
 ### shell.b14 — Icon
 

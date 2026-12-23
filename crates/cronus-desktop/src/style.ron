@@ -86,6 +86,9 @@
     page_top: 40,
     // Space between the edge of a card and what it holds.
     card_padding: 22,
+    // Width that a field or the words of a card keep beside something else. Where less is left for
+    // them, one goes under the other.
+    card_column: 200,
     // Height of the small picture of a window on the choice of a colour scheme.
     preview_height: 64,
     // Thickness of a bar in that picture that stands for a line of text.
@@ -98,9 +101,6 @@
     // ---- Chat.
     // Space between the words of a message and the top and the bottom of its box.
     message_padding: 8,
-    // How far the words in the field of the chat stand under its top, so that one line of them is
-    // level with the button beside it.
-    words_drop: 3,
 
     // ---- Menus and panels.
     // Height of an entry of a menu.

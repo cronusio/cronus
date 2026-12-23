@@ -2,8 +2,8 @@
 //! the avatar of the library, which also takes a picture from a file.
 
 use gpui::{
-    AnyElement, App, Div, ImageSource, IntoElement, ObjectFit, ParentElement as _, Styled as _,
-    StyledImage as _, div, img, px,
+    AnyElement, App, Div, ImageSource, Img, IntoElement, ObjectFit, ParentElement as _,
+    Styled as _, StyledImage as _, div, img, px,
 };
 use gpui_kit::component::Sizable as _;
 use gpui_kit::component::avatar::Avatar;
@@ -28,9 +28,8 @@ pub(crate) fn project_picture_rounded(
         .rounded(px(radius))
 }
 
-/// The picture a project has, read from `source`: `size` wide and high, rounded by `radius`,
-/// whole and with its proportions, as wide or as high as it can be. `missing` stands in its place
-/// when it cannot be read.
+/// The picture a project has, read from `source`: a square `size` wide and high, rounded by
+/// `radius`. `missing` stands in its place when it cannot be read.
 pub(crate) fn given_picture(
     source: ImageSource,
     size: f32,
@@ -40,14 +39,17 @@ pub(crate) fn given_picture(
     div()
         .flex_none()
         .size(px(size))
+        .child(covering(source, radius).with_fallback(missing))
+}
+
+/// The picture from `source` over the whole of its place, with its proportions: what is longer than
+/// the place is cut equally at both ends. The rounding is its own, for a rounded box around it does
+/// not cut its corners.
+fn covering(source: ImageSource, radius: f32) -> Img {
+    img(source)
+        .size_full()
         .rounded(px(radius))
-        .overflow_hidden()
-        .child(
-            img(source)
-                .size_full()
-                .object_fit(ObjectFit::Contain)
-                .with_fallback(missing),
-        )
+        .object_fit(ObjectFit::Cover)
 }
 
 /// The picture of the home workspace: a house on the shade of a control, as high and wide as that
@@ -79,7 +81,23 @@ fn words(name: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::words;
+    use gpui::{Styled as _, px};
+
+    use super::{covering, words};
+
+    #[test]
+    fn a_picture_is_rounded_itself() {
+        let mut picture = covering("a.png".into(), 3.0);
+        let corners = &picture.style().corner_radii;
+        for corner in [
+            corners.top_left,
+            corners.top_right,
+            corners.bottom_left,
+            corners.bottom_right,
+        ] {
+            assert_eq!(corner, Some(px(3.0).into()));
+        }
+    }
 
     #[test]
     fn the_words_of_a_folder_are_told_apart() {

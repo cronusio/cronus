@@ -616,7 +616,8 @@ fn named(name: Div, reset: Option<Stateful<Div>>) -> Div {
         .flex()
         .items_center()
         .gap(px(theme::SPACE))
-        .child(name)
+        // A name longer than its card goes on in the next line.
+        .child(name.min_w_0())
         .children(reset)
 }
 

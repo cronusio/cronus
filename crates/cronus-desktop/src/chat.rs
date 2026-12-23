@@ -243,7 +243,7 @@ impl Chat {
                             .flex_1()
                             .min_w_0()
                             .pl(px(Words::side(theme::FOOT_BUTTON, cx)))
-                            .py(px(theme::WORDS_DROP))
+                            .py(px((theme::FOOT_BUTTON - Words::LINE) / 2.0))
                             .child(field),
                     )
                     .child(button),

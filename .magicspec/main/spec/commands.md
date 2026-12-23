@@ -24,18 +24,18 @@ A command declares its name (commands.3), its title in each language of the prod
 
 ### commands.3 — Names
 
-The name of a command is what it acts on and what it does, joined by a full stop, as in `settings.open`. Each half is made of the letters a to z, the digits 0 to 9 and the hyphen, begins with a letter and does not end with a hyphen. A name is the same in every language, belongs to one command and is not shown to the person in place of the title. Cronus declares `settings.open`, `project.add`, `app.exit`, `palette.open`, `settings.search`, `window.toggle-full-screen`, `theme.choose`, `color-scheme.choose`, `language.choose`, `project.list` and `project.close` among others.
+The name of a command is what it acts on and what it does, joined by a full stop, as in `settings.open`. Each half is made of the letters a to z, the digits 0 to 9 and the hyphen, begins with a letter and does not end with a hyphen. A name is the same in every language, belongs to one command and is not shown to the person in place of the title. Cronus declares `settings.open`, `project.add`, `app.exit`, `palette.open`, `settings.search`, `window.toggle-full-screen`, `theme.choose`, `color-scheme.choose`, `language.choose`, `help.documentation`, `help.whats-new`, `help.report-problem`, `help.check-updates`, `project.list` and `project.close` among others.
 
 - Accept: the names are in the list, the last two in that of the command line alone; `Settings.open`, `settings`, `settings.open.now`, `settings.`, `1st.open` and `settings.open-` are refused as names
-- Rev: 5 — C79
+- Rev: 6 — C81
 - Assumption: names may change freely until the first published release — if wrong: an old name goes on being answered beside the new one from now on
 
 ### commands.4 — What a command changes and reaches
 
 A command declares the farthest that it changes: `nothing`, it only tells; `view`, what the window shows now; `kept`, something that stays after the command and can be set back; `final`, something that cannot be taken back, or the end of work that runs. It declares what it reaches: `device`, or `outside` when it sends anything off the device. Who offers or runs a command for the person can then decide by the declaration and not by its name.
 
-- Accept: `settings.open`, `settings.search`, `project.search`, `palette.open`, `workspace.back`, `workspace.forward` and `window.toggle-full-screen` are declared `view`, `project.add`, `project.create`, `project.close`, `theme.choose`, `color-scheme.choose` and `language.choose` `kept`, `app.exit` `final` and `project.list` `nothing`, and all reach the `device`
-- Rev: 8 — C79
+- Accept: `settings.open`, `settings.search`, `project.search`, `palette.open`, `workspace.back`, `workspace.forward` and `window.toggle-full-screen` are declared `view`, `project.add`, `project.create`, `project.close`, `theme.choose`, `color-scheme.choose` and `language.choose` `kept`, `app.exit` `final` and `project.list` `nothing`, and all of these reach the `device`; the four commands of `help` are declared `view` and reach `outside`
+- Rev: 9 — C81
 
 ### commands.5 — Joining the list
 

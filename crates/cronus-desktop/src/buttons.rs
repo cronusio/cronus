@@ -5,7 +5,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, div, px,
 };
 
-use crate::language::shown;
+use crate::language::fitting;
 use crate::part::Part as _;
 use crate::theme;
 
@@ -58,6 +58,8 @@ fn base(id: &'static str, name: &'static str, cx: &App) -> Stateful<Div> {
         .aria_label(name)
         .flex()
         .flex_none()
+        // In a place narrower than its words it is cut to it.
+        .max_w_full()
         .items_center()
         .justify_center()
         .h(px(theme::MENU_ENTRY_HEIGHT))
@@ -65,5 +67,5 @@ fn base(id: &'static str, name: &'static str, cx: &App) -> Stateful<Div> {
         .rounded(px(theme::control_radius(cx)))
         .border(px(theme::LINE_THICKNESS))
         .border_color(theme::palette(cx).line)
-        .child(shown(name))
+        .child(fitting(name))
 }

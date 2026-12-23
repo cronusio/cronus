@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use gpui::{
-    Context, Entity, FocusHandle, FontWeight, InteractiveElement as _, IntoElement,
+    Context, Div, Entity, FocusHandle, FontWeight, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, Role, StatefulInteractiveElement as _, Styled as _, Window, div,
     px,
 };
@@ -206,9 +206,10 @@ impl ProjectSettings {
                 .child(
                     div()
                         .flex()
+                        .flex_wrap()
                         .items_center()
                         .gap(px(theme::SPACE_WIDE))
-                        .child(field)
+                        .child(card_column().child(field))
                         .children(reset),
                 ),
         )
@@ -276,6 +277,7 @@ impl ProjectSettings {
             card(Text::ProjectPicture, cx).child(
                 div()
                     .flex()
+                    .flex_wrap()
                     .items_center()
                     .gap(px(theme::CARD_PADDING))
                     .child(
@@ -285,11 +287,9 @@ impl ProjectSettings {
                             .child(preview),
                     )
                     .child(
-                        div()
+                        card_column()
                             .flex()
                             .flex_col()
-                            .flex_1()
-                            .min_w_0()
                             .gap(px(theme::SPACE_WIDE))
                             .child(note(Text::ProjectPictureNote, cx))
                             .children(found.map(|file| {
@@ -305,6 +305,7 @@ impl ProjectSettings {
                             .child(
                                 div()
                                     .flex()
+                                    .flex_wrap()
                                     .gap(px(theme::SPACE_WIDE))
                                     .child(choose)
                                     .children(remove),
@@ -413,4 +414,14 @@ impl Render for ProjectSettings {
             // Without it the row is as wide as its page would like to be.
             .min_w_0()
     }
+}
+
+/// The part of a row of a card that takes the room its neighbour leaves. Where that is too little
+/// the row, which wraps, puts one under the other.
+fn card_column() -> Div {
+    div()
+        .flex_basis(px(theme::CARD_COLUMN))
+        .flex_grow(1.0)
+        .flex_shrink(1.0)
+        .min_w_0()
 }

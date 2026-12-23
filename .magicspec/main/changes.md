@@ -929,3 +929,63 @@
 - Evidence: unit tests of the reading of a line, of every command and of a damaged file; tests of the window follow a change of the file, merge it with one made here at the same moment and stay with a file that goes or breaks; four writers at once lose nothing; parts were broken and the tests found them; the program was run beside the real window, which showed the project it opened, the theme and the language it chose
 - Why: what the product does has to be reachable by scripts and agents, and the command line proves that it can be done without the interface
 - Layer: neutral
+
+## C80 — The page of the chat
+
+- Source: request of the user, 2026-12-22: go on with the plan and begin with the chat, while the connection to a model and the order of the other features wait until the base of the desktop version stands
+- Kind: addition
+- Status: built
+- Affects: P3, P37, workspaces.13, workspaces.24, workspaces.b24, design.b6
+- Changes: P37 — new; workspaces.24, workspaces.b24 — new; P3, workspaces.13 — the entry of the chat has a page behind it; design.b6 — a field of several lines
+- Built by: M70
+- Evidence: tests of the window type, send, go to another workspace and back, close a project, scroll away from the end and use the keyboard alone; parts were broken and the tests found them; pictures of the real window in both variants, and at 640 by 400 in the dark one, show two messages and one line of text level with the button
+- Why: how the person writes and reads can be judged before a model is connected, and the page is what every connection will need
+- Layer: neutral
+
+## C81 — A menu of help
+
+- Source: request of the user, 2026-12-22: the button with the question mark opens a menu of what helps, as others do
+- Kind: addition
+- Status: built
+- Affects: P38, workspaces.14, workspaces.25, workspaces.b10, workspaces.b25, commands.3, commands.4, shell.10, shell.12, shell.b13, design.b6
+- Changes: P38 — new; workspaces.25, workspaces.b25 — new; workspaces.14, workspaces.b10 — the button of help opens the menu; commands.3, commands.4 — four commands, the first that reach outside; shell.10 — the group of help in the main menu holds the same ones; shell.12 — the check is asked for by a command too; shell.b13 — the pages they open; design.b6 — a button of our own that opens a menu
+- Built by: M71
+- Evidence: tests of the window press every entry, read the page the system was asked to open, close the menu in each way and find the shade; parts were broken and the tests found them; pictures of the real window in both variants show the menu; the pages themselves were not opened
+- Why: the button stood without a use, and a person who is stuck looks for it there
+- Layer: neutral
+
+## C82 — Comments on the parts of the window
+
+- Source: request of the user, 2026-12-22: in the development build a button in the title strip lets the person point at a part of the window and leave a comment on it, which waits in a queue until an agent carries it out
+- Kind: addition
+- Status: built
+- Affects: P39, comments.1, comments.2, comments.3, comments.4, comments.5, comments.b1, comments.b2, comments.b3, comments.b4, shell.b1, shell.b13
+- Changes: P39 — new; comments — a new component with its units; shell.b1 — the development build takes the package of the queue and the test support of GPUI; shell.b13 — a second command of the development build
+- Built by: M72
+- Evidence: tests drive the mode over the main view, a menu, a dialog and the palette and work a queue off; parts were broken and the tests found them; in the real window a comment was written on an entry of the side panel in both variants, taken and answered by the commands beside it, and each of its states was seen at the part and the answer in the form; assistive technology reads the form
+- Why: the person judges the interface by using it, and a comment made on the spot says which part is meant, where it is written and how it looked, which a message in a chat does not
+- Layer: neutral
+
+## C83 — A picture covers its square
+
+- Source: comment 1 of the user on the picture of a tab, 2026-12-23: a square of the size it has, rounded by 3 pixels, which the picture covers without losing its proportions
+- Kind: revision
+- Status: built
+- Affects: workspaces.10, workspaces.b7
+- Changes: workspaces.10 — the picture fills its square and is cut in the middle instead of standing whole on the ground
+- Built by: M73
+- Evidence: a test finds the rounding on the picture itself; pictures of the real window in both variants show a picture wider than high over the whole of its square, with round corners, on the tab, in the head of the panel and on the card
+- Why: a strip of the ground above and below a picture looks like a mistake at so small a size
+- Layer: neutral
+
+## C84 — What a card of a project holds stays in it
+
+- Source: the user asked on 2026-12-23 to repair the button `Remove picture`, which stood out over the edge of its card in a window 1000 units wide
+- Kind: revision
+- Status: built
+- Affects: workspaces.16, workspaces.b12
+- Changes: workspaces.16 — the cards say what goes to the next line and what is cut where they are narrow
+- Built by: M74
+- Evidence: a test finds the field, the picture, the buttons and a heading inside their card and apart from each other in both languages at six widths down to the least one of the window, and failed before the repair; pictures of the real window at 1000, 800 and 640 units show it
+- Why: beside two panels a card is narrow in a window of a common width
+- Layer: neutral

@@ -894,9 +894,10 @@ mod tests {
     use crate::appearance::{self, ColorScheme};
     use crate::commands::{self, PALETTE_OPEN, PROJECT_ADD, Run, SETTINGS_OPEN};
     use crate::interface::{self, TabsPlace};
+    use crate::language::LanguageChoice;
     use crate::project_pictures;
     use crate::shading::{is_filled, point_at};
-    use crate::shell::Shell;
+    use crate::shell::{SMALLEST_SIZE, Shell};
     use crate::theme;
     use crate::workspaces::{RunState, Workspace};
     use crate::{kit, shortcuts};
@@ -2525,6 +2526,78 @@ mod tests {
     }
 
     #[gpui::test]
+    fn the_buttons_of_the_settings_stay_inside_their_cards(cx: &mut TestAppContext) {
+        let place = Place::new("picture-narrow");
+        let (file, one) = (place.file(), place.folder("one"));
+        let source = picture_file(&place, "mine.png", 400, 100);
+        {
+            let (strip, window) = strip_keeping(cx, &file);
+            strip.update(window, |strip, cx| strip.open(vec![one.clone()], cx));
+            strip.update(window, |strip, cx| strip.set_title(&one, "other", cx));
+        }
+        let window = shell_keeping(cx, &file);
+        click(window, "tab-other");
+        click(window, "project-settings");
+        choose_in_settings(window, vec![source]);
+
+        for (language, heading, words) in [
+            (
+                LanguageChoice::English,
+                "text:Name on the tab",
+                "text:Remove picture",
+            ),
+            (
+                LanguageChoice::Russian,
+                "text:Название на табе",
+                "text:Убрать картинку",
+            ),
+        ] {
+            window.update(|_, cx| crate::language::choose(cx, language));
+            // Down to the least width the window takes.
+            for width in [1280.0, 1000.0, 900.0, 800.0, 720.0, SMALLEST_SIZE.0] {
+                window.simulate_resize(size(px(width), px(800.0)));
+                window.run_until_parked();
+                let at = format!("{language:?}, {width}");
+                let column = bounds(window, "project-settings-column");
+                let side = if width < theme::NARROW_WINDOW {
+                    theme::PAGE_PADDING_NARROW
+                } else {
+                    theme::PAGE_PADDING
+                };
+                let inside = px(side + theme::CARD_PADDING + theme::LINE_THICKNESS);
+                let (start, end) = (column.left() + inside, column.right() - inside);
+                let parts = [
+                    "project-name-field",
+                    "project-name-reset",
+                    "project-settings-picture",
+                    "project-picture-choose",
+                    "project-picture-remove",
+                ]
+                .map(|part| (part, bounds(window, part)));
+                for (part, place) in parts {
+                    assert!(place.left() >= start - px(0.5), "{at}: {part}");
+                    assert!(place.right() <= end + px(0.5), "{at}: {part}");
+                }
+                for (one, (part, place)) in parts.iter().enumerate() {
+                    for (other, beside) in &parts[one + 1..] {
+                        assert!(!place.intersects(beside), "{at}: {part} over {other}");
+                    }
+                }
+                let field = parts[0].1.size.width;
+                let enough = px(theme::CARD_COLUMN).min(end - start);
+                assert!(field >= enough - px(0.5), "{at}: a field of {field:?}");
+                assert!(
+                    bounds(window, heading).right() <= end + px(0.5),
+                    "{at}: the heading"
+                );
+                // The words of a button that is cut stay in it too.
+                let words = bounds(window, words);
+                assert!(words.right() <= parts[4].1.right(), "{at}: the words");
+            }
+        }
+    }
+
+    #[gpui::test]
     fn the_settings_of_the_home_workspace_offer_no_picture(cx: &mut TestAppContext) {
         let place = Place::new("picture-home");
         let (file, one) = (place.file(), place.folder("one"));
@@ -2925,13 +2998,20 @@ mod tests {
             let field = window.debug_bounds("project-name-field").unwrap();
             let reset = window.debug_bounds("project-name-reset").unwrap();
             assert_eq!(page.right(), px(width));
-            assert!(field.left() > page.left() && field.right() < reset.left());
+            assert!(field.left() > page.left());
             assert!(
                 reset.right() < page.right(),
                 "{width}: {reset:?} in {page:?}"
             );
-            // The field and the button beside it are of one height.
-            assert_eq!((field.top(), field.bottom()), (reset.top(), reset.bottom()));
+            // The button stands beside the field, or under it where there is no room for both.
+            if width == 1280.0 {
+                assert!(field.right() < reset.left());
+                assert_eq!(field.top(), reset.top());
+            } else {
+                assert!(field.bottom() < reset.top());
+                assert_eq!(field.left(), reset.left());
+            }
+            assert_eq!(field.size.height, reset.size.height);
         }
         assert!(shown(window, "project-settings-content-bar"));
     }

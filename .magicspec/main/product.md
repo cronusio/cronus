@@ -10,7 +10,7 @@ This version holds the first visible part of the base: the main window with its 
 
 - P1 In (must): open one main window that looks like Cronus and closes cleanly → shell, design
 - P2 In (must): show a status bar along the bottom of the main window, with the version of the product → shell, design (rev 2, C1)
-- P3 Out: in this version the workspace of a project holds its side panel with the name of the project and nothing more: it shows no files, and there are no plugins (rev 4, C45)
+- P3 Out: in this version the workspace of a project holds its side panel with the name of the project and the page of the chat, where nothing answers: it shows no files, and there are no plugins (rev 5, C80)
 - P4 Out: in the first stage the product runs on no operating system other than Windows
 - P10 In (must): the window draws its own title strip with the logo, the main menu, back and forward, and the window buttons → shell, design (rev 1, C1)
 - P11 In (must): choose a light, dark or system colour scheme and a theme in the application settings → settings, design (rev 3, C6)
@@ -37,6 +37,9 @@ This version holds the first visible part of the base: the main window with its 
 - P34 In (should): close a project with the middle button of the mouse on its tab, and open the menu of a tab with the right one → workspaces (rev 1, C77)
 - P35 In (must): choose the theme, the colour scheme and the language from the palette → commands, palette (rev 1, C78)
 - P36 In (must): open, list and close projects and choose the theme, the colour scheme and the language from the command line, with a running window following → commands, settings, workspaces (rev 1, C79)
+- P37 In (must): write to the chat of each workspace, on the page where a model will answer later → workspaces (rev 1, C80)
+- P38 In (should): come to the documentation, to what is new, to the report of a problem and to the look for updates from one menu of help → workspaces, commands, shell (rev 1, C81)
+- P39 In (should): in a development build, comment on a part of the window by pointing at it, and have a queue on the device from which the comments are carried out and answered → comments, shell (rev 1, C82)
 
 ## Glossary
 
@@ -54,6 +57,8 @@ This version holds the first visible part of the base: the main window with its 
 - term:home — the home workspace: the one that belongs to no project, always open and always first
 - term:tab — a tab: the sign of one open workspace, which shows it when pressed
 - term:tabs — the strip of tabs: the strip that holds the tabs and the button that adds a project
+- term:part — a part of the window: anything in it that has a name in the source, such as a button, a card or a text
+- term:comment — a comment: what the person wrote about one part of the window, for whoever changes the interface
 - term:owner — the owner of a command: the part that brought it, Cronus itself or, later, a plugin
 
 ## Components
@@ -67,6 +72,7 @@ This version holds the first visible part of the base: the main window with its 
 | workspaces | code | The open workspaces, the one that is shown, and the strip of their tabs | commands, design, shell |
 | settings | code | The settings page of the application and the choices it keeps: colour scheme, theme, language and the interface file | design, shell |
 | language | code | The texts of the interface in each language, and which language is in use | — |
+| comments | code | The comments left on the parts of the window in a development build: pointing, the queue on the device and the commands that work it off | commands, design, shell |
 
 ## Cross-cutting decisions
 

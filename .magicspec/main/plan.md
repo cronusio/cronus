@@ -669,10 +669,61 @@
 - Revises: commands — the names, what a command changes; settings — the kept choices; workspaces — the kept projects; shell — the manifests, the commands of Cronus
 - Closes: —
 
+## M70 — The page of the chat
+
+- Priority: must
+- Works after it: the person opens the chat of a workspace, writes, sends and reads what was said, each workspace apart
+- Observed by: the checks of workspaces on the page of the chat pass; then the real window is driven through two messages in both variants
+- Needs: M21
+- Observed after: M69
+- Revises: workspaces — the features in the side panel; design — GPUI Kit
+- Closes: —
+
+## M71 — A menu of help
+
+- Priority: must
+- Works after it: the person comes from the question mark in the foot to the palette, the documentation, what is new, the report of a problem and the look for updates
+- Observed by: the checks of workspaces on the menu of help and of commands on the names pass; then the real window shows the menu in both variants
+- Needs: M1, M19, M21
+- Observed after: M70
+- Revises: workspaces — the foot of the side panel; commands — the names, what a command changes; shell — the main menu, the version panel, the commands of Cronus; design — GPUI Kit
+- Closes: —
+
+## M72 — Comments on the parts of the window
+
+- Priority: should
+- Works after it: the person points at a part of the running window, leaves a comment, and sees the answer of whoever carried it out
+- Observed by: the checks of comments pass with the feature of the development build; then one comment goes from the real window through the commands and back in both variants
+- Needs: M1, M19, M69
+- Observed after: M71
+- Revises: shell — the manifests, the commands of Cronus
+- Closes: comments
+
+## M73 — A picture covers its square
+
+- Priority: should
+- Works after it: the picture of a project fills its square on the tab, in the head of the panel and in the settings, with round corners
+- Observed by: the check of workspaces on the picture passes; then the real window shows a picture that is not square in both variants
+- Needs: M21
+- Observed after: M72
+- Revises: workspaces — a picture of one's own
+- Closes: —
+
+## M74 — What a card of a project holds stays in it
+
+- Priority: should
+- Works after it: the buttons and the field in the settings of a project stay inside their cards at every width of the window
+- Observed by: the check of workspaces on the settings of a project passes; then the real window shows the cards at 1000 units and at its least width
+- Needs: M21
+- Observed after: M73
+- Revises: workspaces — the settings of a project
+- Closes: —
+
 ## Backlog
 
 - The features behind the entries of the side panel: Dashboard, Chat, which holds the sessions, Kanban and Schedule, as plugins that come with Cronus. Plugins are installed, removed, switched off and updated on a page of the global settings; the settings of a project can only switch them off and update them. The model of a plugin is not thought out yet; the way the harness the person named does it is looked at then — must — after the look of the panel is approved
-- What the buttons of the foot do: the settings of the project and help open their pages, and the player runs, pauses and stops the work of the project — must — waits for work that Cronus can run
+- What the player of the foot does: it runs, pauses and stops the work of the project — must — waits for work that Cronus can run
+- What answers in the chat, how a chat is kept, and which of the features is built next — must — put off by the user on 2026-12-22 until the base of the desktop version stands
 - Sub-levels under a feature in the side panel, such as the sessions under Chat, one system for all such cases — must — decided with the user when Chat is built
 - A sign on a tab for a project that waits for the person, and signs that tell the truth about work that really runs — must — waits for work that Cronus can run; the signs of running and paused are drawn already and follow the buttons of the foot
 - A drop-down whose list outgrows the window has no scroll bar, against design.7 — must — waits for a set of choices that long; the only set has three
