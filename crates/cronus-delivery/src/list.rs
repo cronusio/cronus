@@ -188,7 +188,7 @@ pub(crate) mod tests {
     use minisign::{KeyAlgorithm, KeyPair};
     use semver::Version;
 
-    use super::{Installer, Interrupted, List, Refusal};
+    use super::{Installer, Interrupted, List, RELEASES, Refusal};
 
     /// A key made for one test.
     pub(crate) struct Signer(KeyPair);
@@ -216,9 +216,9 @@ pub(crate) mod tests {
             .map(|version| {
                 serde_json::json!({
                     "version": version,
-                    "notes": format!("https://github.com/cronusio/cronus/releases/tag/v{version}"),
+                    "notes": format!("{RELEASES}tag/v{version}"),
                     "installers": { "x86_64-pc-windows-msvc": {
-                        "address": format!("https://github.com/cronusio/cronus/releases/download/v{version}/setup.exe"),
+                        "address": format!("{RELEASES}download/v{version}/setup.exe"),
                         "length": 5,
                         "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
                     }},
@@ -277,21 +277,23 @@ pub(crate) mod tests {
     fn a_signed_list_that_leads_elsewhere_is_refused() {
         let signer = Signer::new();
         let good = list(&["0.2.0"]);
+        // Written from the address the program was built with: a trial has another one.
+        let beside = format!("{}-other/", RELEASES.trim_end_matches('/'));
+        let scheme = match RELEASES.strip_prefix("https://") {
+            Some(rest) => format!("http://{rest}"),
+            None => RELEASES.replacen("http://", "https://", 1),
+        };
+        let pages = format!("{RELEASES}tag");
+        let files = format!("{RELEASES}download");
         for (part, other) in [
-            ("releases/tag", "issues/tag"),
-            (
-                "https://github.com/cronusio/cronus/releases/download",
-                "https://example.com/download",
-            ),
-            (
-                "https://github.com/cronusio/cronus/releases/download",
-                "http://github.com/cronusio/cronus/releases/download",
-            ),
-            ("download/v0.2.0", "download/../../../other"),
-            ("download/v0.2.0", "download/%2e%2e/other"),
-            ("cronus/releases/download", "cronus-other/releases/download"),
+            (pages.as_str(), format!("{beside}tag")),
+            (&files, "https://example.com/download".into()),
+            (&files, format!("{scheme}download")),
+            (&files, format!("{beside}download")),
+            ("download/v0.2.0", "download/../../../other".into()),
+            ("download/v0.2.0", "download/%2e%2e/other".into()),
         ] {
-            let text = good.replace(part, other);
+            let text = good.replace(part, &other);
             assert_ne!(text, good, "{other}");
             let read = List::signed(text.as_bytes(), &signer.sign(&text), &signer.key());
             assert!(matches!(read, Err(Refusal::Address(_))), "{other}");

@@ -40,8 +40,10 @@ CODEX.md
 QWEN.md
 copilot-instructions.md
 /.*/skills/*
+!/.*/skills/cronus-comments
+!/.*/skills/cronus-steward
 !/.*/skills/cronus-release
-!/.*/skills/cronus-repo-steward
+!/.*/skills/cronus-build
 
 # >>> magicspec (managed by init; rewritten on every run) >>>
 /.claude/skills/magicspec
