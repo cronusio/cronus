@@ -1089,3 +1089,36 @@
 - Changes: design.17 — the chat joins the parts; design.b10 — the parts of the chat
 - Evidence: pictures of the real window before and after are the same dot for dot with the chat empty, with messages and narrow; a saved change is seen in the running development build; the window tests pass with other numbers in the table
 - Layer: neutral
+
+## C94 — One folder for the person, one for a project
+
+- Source: request of the user, 2026-12-24: the files of the home project, the plugins and the settings in a folder of the person, and `.cronus` in a project for what is shared, with caches and temporary files ignored; the place `~/.cronus` chosen the same day
+- Kind: addition
+- Status: built
+- Affects: P41, P46, folders.1, folders.2, folders.3, folders.4, folders.5, folders.b1, folders.b2, folders.b3, settings.b4, comments.b1
+- Changes: P41, P46 — new; folders — a new component with its units; settings.b4, comments.b1 — the files stand in the person's folder
+- Built by: M84
+- Evidence: settings.b4 keeps the settings in the application data of the system, where an installed program would lie by the default of common installers and be deleted with them; on other systems nothing is kept at all
+- Why: the program can be replaced and removed without touching what is the person's, and one folder is easy to find, copy and share
+
+## C95 — Installation and updates
+
+- Source: request of the user, 2026-12-24: installers and a mechanism for updates, for one person or for everyone, into a folder of one's choice; Inno Setup and Windows first chosen the same day
+- Kind: addition
+- Status: built
+- Affects: P42, P43, P44, P45, delivery.1, delivery.2, delivery.3, delivery.4, delivery.5, delivery.6, delivery.7, delivery.8, delivery.9, delivery.10, delivery.b1, delivery.b2, delivery.b3, delivery.b4, delivery.b5, settings.6, shell.12, settings.b4, shell.b9, folders.b1
+- Changes: P42, P43, P44, P45 — new; delivery — a new component with its units; settings.6 — a card for the updates; shell.12 — the check that was allowed, and getting the newer version; settings.b4, shell.b9, folders.b1 — the answer about new versions, who looks and where the day of the last look is kept
+- Built by: M85, M86, M87
+- Evidence: shell.12 shows a newer version and only links to its notes; no unit says how the program gets onto a computer
+- Why: until now the program is started from its source, which nobody but its maker does
+
+## C96 — A mark at the version while a newer one is known
+
+- Source: request of the user, 2026-12-24: a mark at the number of the version in the status bar
+- Kind: addition
+- Status: built
+- Affects: shell.6, shell.b9
+- Changes: shell.6 — a dot before the number while a newer version is known; shell.b9 — where that is remembered and what draws it
+- Built by: M87
+- Evidence: a look by itself finds a newer version, and nothing shows it until the panel is opened
+- Why: who allowed the looking learns of a new version without a message that interrupts

@@ -13,7 +13,16 @@ publish = false
 cronus-commands = { path = "crates/cronus-commands" }
 cronus-comments = { path = "crates/cronus-comments" }
 cronus-core = { path = "crates/cronus-core" }
+cronus-delivery = { path = "crates/cronus-delivery" }
 cronus-style = { path = "crates/cronus-style" }
+# Third-party crates that more than one manifest names. Features stay with the crate that needs them.
+gpui = "0.3.0"
+ron = "0.12.3"
+semver = "1.0.28"
+serde = "1.0.230"
+serde_json = "1.0.157"
+sys-locale = "0.3.2"
+tracing = "0.1.45"
 
 [workspace.lints.clippy]
 unwrap_used = "deny"

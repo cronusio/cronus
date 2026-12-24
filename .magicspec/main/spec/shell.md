@@ -43,10 +43,10 @@ The content area is drawn in the ground colour of the design system. At its top 
 
 ### shell.6 — Status bar
 
-The status bar is drawn in the ground colour, with a thin line between it and the content area (design.5). It shows one item, at its right end: the version of the running program, as in `0.1.0`, without the name of the product. The version is taken from the one place where it is declared. Under the pointer the item is shaded over the whole height of the bar and as far as the edge of the window. Pressing the version opens the version panel (shell.12).
+The status bar is drawn in the ground colour, with a thin line between it and the content area (design.5). It shows one item, at its right end: the version of the running program, as in `0.1.0`, without the name of the product. The version is taken from the one place where it is declared. Under the pointer the item is shaded over the whole height of the bar and as far as the edge of the window. While a newer version is known, a small dot in the accent colour stands before the number, and assistive technology reads which version it is; the number keeps its place and its width. A look that runs or fails does not take the dot away; an answer that nothing is newer does. Pressing the version opens the version panel (shell.12).
 
-- Accept: the text at the right end equals the declared version; after the declared version is changed and the program is built again, the new version is shown with no other edit; the shade of the item leaves no gap at the right edge; pressing it opens the panel
-- Rev: 6 — C50
+- Accept: the text at the right end equals the declared version; after the declared version is changed and the program is built again, the new version is shown with no other edit; the shade of the item leaves no gap at the right edge; pressing it opens the panel; the dot is there after an answer with a newer version and not after any other, and the number is not cut at the smallest window
+- Rev: 7 — C96
 
 ### shell.7 — Status bar at narrow widths
 
@@ -86,10 +86,10 @@ Back and forward move through the tabs the person visited most recently, as thos
 
 ### shell.12 — Version panel
 
-Pressing the version in the status bar opens a small panel above it with the name of the product, the running version and a button `Check for updates`. Nothing is contacted until that button is pressed or the command `help.check-updates` is asked for, which opens the panel and begins the check, and the request carries nothing about the person or their files. The panel shows where the check stands: not checked; checking, with the button unavailable; up to date; a newer version, with its number and a link to its notes that opens in the browser of the person; no release published yet; or that the check failed, after which it can be pressed again. A release is newer when its version number is higher. While the panel is open the version is shaded as under the pointer (design.11). Escape, a press outside or a second press on the version closes the panel.
+Pressing the version in the status bar opens a small panel above it with the name of the product, the running version and a button `Check for updates`. Nothing is contacted until that button is pressed, the command `help.check-updates` is asked for, which opens the panel and begins the check, or the person has allowed Cronus to look by itself (delivery.5), and the request carries nothing about the person or their files. The panel shows where the check stands: not checked; checking, with the button unavailable; up to date; a newer version, with its number, a link to its notes that opens in the browser of the person and what delivery.7 and delivery.9 say of getting it; no release published yet; or that the check failed, after which it can be pressed again. A release is newer when its version number is higher. While the panel is open the version is shaded as under the pointer (design.11). Escape, a press outside or a second press on the version closes the panel.
 
-- Accept: with the source of releases replaced in a test, each of the states is reached and shows what it states; without a press on the button or the command nothing is requested; the version is shaded with the pointer elsewhere while the panel is open and not after it is closed
-- Rev: 3 — C81
+- Accept: with the source of releases replaced in a test, each of the states is reached and shows what it states; without a press on the button, the command or the permission nothing is requested; the version is shaded with the pointer elsewhere while the panel is open and not after it is closed
+- Rev: 4 — C95
 
 ### shell.13 — Keyboard shortcuts
 

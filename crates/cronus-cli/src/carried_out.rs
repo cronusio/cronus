@@ -199,8 +199,8 @@ fn change_projects(
 fn no_place(asked: &Asked) -> Answer {
     Answer::failed(say(
         asked.shown,
-        "The system names no place for the data of programs",
-        "Система не называет места для данных программ",
+        "The folder .cronus in the home folder cannot be used",
+        "Папкой .cronus в домашней папке нельзя воспользоваться",
     ))
 }
 

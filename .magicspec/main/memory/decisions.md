@@ -398,3 +398,41 @@
 - Affects: workspaces.12, palette.1, commands.3
 - Moves to: stays
 - Revisit when: a feature of a project has something to find, or keys can depend on what the window shows
+
+## D49 — `~/.cronus` with a local part, in the same shape as in a project
+
+- Layer: neutral
+- Why: chosen by the user on 2026-12-24. One path on every system, found and copied at once, as the agents people use beside Cronus have it. The person's folder and that of a project have one shape, so that there is one rule to learn: directly in the folder travels, `local` stays. The local part follows the decision of the user of 2026-10-22 for projects. The earlier files are copied, not moved, so that the version from before still finds its own
+- Rejected: the application data of the system — another path on each system, two of them on Windows, and one is taken by files of the previous generation; searching upwards for `.cronus` — every project in the home folder would find the person's; moving the earlier files — an interrupted move or a step back loses them; a setting for the place — it would have to stand somewhere else than the settings, which is what the variable is for
+- Affects: folders.1, folders.2, folders.3, folders.4
+- Moves to: stays
+- Revisit when: settings are carried between devices, or an organisation needs the place its administrators prescribe
+
+## D50 — Inno Setup and an updater of our own, Windows first
+
+- Layer: rust
+- Why: chosen by the user on 2026-12-24 from three ways. Inno Setup 7 has the questions for whom and where built in and remembers both, installs without questions, and is free for any use; Zed, also made with GPUI, installs with it and updates by running the new installer silently. The updater is then small: read a signed list, check, start. One installer serves the first installation, the update and the way back
+- Rejected: Velopack 1.2.161 — its installer asks nothing, and it deletes its whole folder at a removal, by default the one where our settings were; only AppImage for Linux; cargo-packager 0.11.8 — with the choice of the audience it always asks for an administrator, it makes no rpm, and its last release is of November 2025; MSIX — no folder of the person's choice
+- For the other systems, when they come: on macOS an image with `Cronus.app` for `/Applications` or `~/Applications`, replaced whole by the update; on Linux an archive for `~/.local` that updates itself, and deb and rpm packages that the system updates. The list of releases names each target from the start, and the reading and checking of it is common to all
+- Sources: the help of Inno Setup, the documentation of Velopack, the readme and the configuration of cargo-packager, `zed.iss` and `auto_update.rs` of Zed, read 2026-12-24
+- Affects: delivery.1, delivery.2, delivery.7, delivery.8, delivery.b1, delivery.b4
+- Moves to: stays
+- Revisit when: the first build for macOS or Linux is made, or updates grow so large that sending only the difference matters
+
+## D51 — A running program is found by its file, not by a named mutex
+
+- Layer: rust
+- Why: the installer has to replace or remove two files, and whether they are in use is the very question. The file answers for the copy that is installed, in every session of the computer; a mutex would also answer for a build from the source that runs beside it, and would need a call to the system in the program
+- Rejected: `AppMutex` — for the reasons above; `CloseApplications` — in a run without questions it closes the window by itself, and it does nothing at a removal
+- Affects: delivery.b1, delivery.b4
+- Moves to: stays
+- Revisit when: the updating from inside waits for the window to close
+
+## D52 — The installer says by a file that it is ready, and only then the window closes
+
+- Layer: rust
+- Why: with an installation for everyone the system asks the person for the rights of an administrator, who may say no or walk away. The window must not close before the answer, and a program without those rights cannot look into one that has them. The program makes an empty file and tries to open it; the installer, which may already change the computer then, opens it for itself alone, and the refusal of the system is the sign. Nothing is written by one and read by the other, so nothing can be forged that matters
+- Rejected: closing first and asking afterwards — a no would leave the person without a window; a named event of the system — a call to it in the program and in the script, for the same answer; the end of the started process — the one that is started only starts another with the rights
+- Affects: delivery.b4, delivery.b1
+- Moves to: stays
+- Revisit when: the first update for another system is built

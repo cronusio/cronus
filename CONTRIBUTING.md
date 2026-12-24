@@ -40,7 +40,7 @@ cargo dev
 - `Ctrl+Alt+I` shows the sizes, the padding and the source line of any element of the running window.
 - `Ctrl+Alt+C`, or the button beside the gear, lets you comment on its parts. Point at a part, turn the wheel to choose the one around it, press it and write what should change. `Esc` or the button ends it.
 
-The comments wait in a queue on your device, in `%LOCALAPPDATA%\Cronus\comments.json`, each with a picture of the window beside it, until you or an agent takes them:
+The comments wait in a queue on your device, in `.cronus/local/comments.json` in your home folder, each with a picture of the window beside it, until you or an agent takes them:
 
 ```sh
 cargo comments              # what is waiting
@@ -64,6 +64,39 @@ cargo test
 ```
 
 A change of the developer tools, or of the names of the parts they show, is checked with `--features cronus-desktop/devtools` as well.
+
+## The Installer
+
+One command builds the programs and packs them into `target/installer/cronus-<version>-x64-setup.exe`:
+
+```sh
+powershell -ExecutionPolicy Bypass -File packaging/windows/build.ps1
+```
+
+The first run fetches [Inno Setup](https://jrsoftware.org/isinfo.php) into `target/tools`, checks its digest and leaves nothing in the system. What the installer decides about folders and the search path is in `packaging/windows/folders.iss`; `tests.iss` checks it at every build, without installing anything.
+
+An installer built this way is unsigned and for trials only. `-SignCommand` takes the command that signs a file.
+
+### Trying an Update
+
+Updating is tried without publishing anything. With `-Trial` the program takes its releases from the device it runs on, and believes the key it is given; no other address is accepted:
+
+```powershell
+$env:CRONUS_TRIAL_RELEASES = 'http://127.0.0.1:8099/releases/'
+$env:CRONUS_TRIAL_KEY = '<the public key of a minisign key made for the trial>'
+powershell -ExecutionPolicy Bypass -File packaging/windows/build.ps1 -Trial
+```
+
+Build two versions this way and serve from that address, in Windows Sandbox or another computer you can throw away, `latest/download/releases.json` with its signature `releases.json.minisig`, and each installer at the address the list gives for it:
+
+```json
+{ "releases": [ { "version": "0.1.1", "notes": "http://127.0.0.1:8099/releases/tag/v0.1.1", "installers": {
+  "x86_64-pc-windows-msvc": {
+    "address": "http://127.0.0.1:8099/releases/download/v0.1.1/setup.exe",
+    "length": 10585909, "sha256": "<in lowercase>" } } } ] }
+```
+
+The list names every version there is, the installed one as well: the way back needs its installer. A published release is never built with `-Trial`.
 
 ## Architecture Principles
 

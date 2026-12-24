@@ -7,6 +7,7 @@ pub mod kept_choices;
 pub mod kept_file;
 pub mod kept_projects;
 mod offers;
+pub mod places;
 
 pub use choices::{ColorScheme, LanguageChoice, Theme};
 pub use offers::*;

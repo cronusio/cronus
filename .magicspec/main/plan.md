@@ -809,6 +809,45 @@
 - Revises: design — the style table
 - Closes: —
 
+## M84 — One folder for the person
+
+- Priority: must
+- Works after it: the person finds the settings and everything else Cronus keeps for them in `.cronus` in their home folder, with what is true on this device only in `local` inside it, and their projects, pictures and choices are there as before
+- Observed by: the checks of folders pass; then the program is started with the files of the earlier place and no person's folder, shows the same tabs, theme and place of the window, and the earlier files are as they were; the command line and the comments find the same files
+- Needs: M4, M69, M72
+- Observed after: M1, M83
+- Revises: settings — where the kept choices stand; comments — where the queue stands
+- Closes: folders
+
+## M85 — An installer for Windows
+
+- Priority: must
+- Works after it: the person runs one file, says for whom and into which folder, and starts Cronus from the menu of the system; `cronus` works in a new terminal; removing Cronus leaves what is theirs
+- Observed by: the checks of delivery on installing, on the command and on removing are gone through on a disposable Windows with an unsigned build for trials: for one person, for everyone, into a chosen folder, over itself, without questions, and removed (P42 observed in M85)
+- Needs: M1, M84
+- Observed after: M4
+- Closes: delivery
+
+## M86 — Cronus looks for a new version when allowed
+
+- Priority: must
+- Works after it: the person allows Cronus in the settings to look for new versions once a day, and reads in the version panel only of versions the product published
+- Observed by: the checks of delivery on looking and on what the product published pass with a list served from the device; each forged list and file is refused
+- Needs: M1, M4, M85
+- Extends: delivery — the looking and the checking of what is found
+- Revises: settings — a card for the updates; shell — the check that was allowed; folders — the place of the day of the last look
+- Closes: —
+
+## M87 — Updating from inside, and the way back
+
+- Priority: must
+- Works after it: the person brings an installed Cronus to the next version with two presses and goes back to the one before with one, with the same projects open
+- Observed by: the checks of delivery on updating, on the way back and on who brings the updates are gone through on a disposable Windows with a list and two installers served from the device; nothing is published for it
+- Needs: M1, M4, M85, M86
+- Extends: delivery — the replacing of the program and the way back
+- Revises: settings — the way back in the card; shell — the states of getting a version, and the mark at its number; folders — the place of the received installers
+- Closes: —
+
 ## Backlog
 
 - The features behind the entries of the side panel: Dashboard, Chat, which holds the sessions, Kanban and Schedule, as plugins that come with Cronus. Plugins are installed, removed, switched off and updated on a page of the global settings; the settings of a project can only switch them off and update them. The model of a plugin is not thought out yet; the way the harness the person named does it is looked at then — must — after the look of the panel is approved
@@ -819,4 +858,6 @@
 - A drop-down whose list outgrows the window has no scroll bar, against design.7 — must — waits for a set of choices that long; the only set has three
 
 - The interface for a language that reads from right to left: every layout with logical edges, a mirrored side panel, strip and menus, and a translation to read it — should — waits for the first such translation, and the text of the chat and the editor (caret, selection, the direction of each paragraph) waits for them (design.14, D43)
-- The way Cronus reaches a person: a packaged build, its installation and its updates on Windows — should — waits until there is something worth installing; until then the program is built and started from its source
+- The first file in the Cronus folder of a project (folders.3, folders.b3) and the question before what a stranger's project brings takes effect (P46) — must — waits for the first setting or plugin that is shared by those who work on a project
+- The signature of the publisher (delivery.10), the key of the updates and the first published release — must — waits for the user to settle who signs; until then a build is for trials
+- Installation and updates on macOS and Linux (D50) — should — waits for the first build of the program on them, after the first stage

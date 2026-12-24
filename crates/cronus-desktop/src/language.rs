@@ -282,6 +282,30 @@ texts! {
     ReleaseNotes => "What is new", "Что нового";
     NoRelease => "No release has been published yet", "Выпусков пока не было";
     CheckFailed => "The check failed", "Проверить не удалось";
+    ReleasesRefused => "The list of versions is not signed by Cronus and was not used", "Список версий не подписан Cronus, поэтому он не использован";
+    LeftVersion => "is the newest one, and you went back from it", "самая новая, но вы от неё вернулись";
+    Update => "Update", "Обновить";
+    RestartAndUpdate => "Restart and update", "Перезапустить и обновить";
+    Downloading => "Downloading", "Загружается";
+    Downloaded => "is downloaded", "загружена";
+    InstallerStarts => "The installer is starting...", "Запускаю установщик...";
+    DownloadRefused => "The downloaded file is not the one Cronus published. It was deleted", "Загруженный файл — не тот, что выпустил Cronus. Он удалён";
+    DownloadLost => "The download broke off", "Загрузка прервалась";
+    DownloadNotKept => "The installer could not be saved on this computer or read from it", "Установщик не удалось сохранить на этом компьютере или прочитать";
+    NoInstaller => "It has no installer for this computer", "Для этого компьютера в ней нет установщика";
+    NotInstalled => "The installer did not start. Nothing was changed", "Установщик не запустился. Ничего не изменено";
+    NotReplaced => "could not be installed. Cronus runs as before", "не установилась. Cronus работает как раньше";
+    HeldUp => "was not installed: Cronus is open somewhere else, in a window or a terminal. Close it and try again", "не установлена: Cronus открыт где-то ещё, в окне или в терминале. Закройте его и попробуйте снова";
+    BuiltFromSource => "This copy is built from the source. Update the source and build it again.", "Эта копия собрана из исходников. Обновите их и соберите её заново.";
+    FromPackage => "This copy is updated by the package manager that installed it.", "Эту копию обновляет менеджер пакетов, который её установил.";
+    // The card of the updates in the settings.
+    PreviousVersion => "Previous version", "Прежняя версия";
+    GoBack => "Go back", "Вернуться";
+    Updates => "Updates", "Обновления";
+    LookForVersions => "Look for new versions", "Искать новые версии";
+    LookForVersionsNote => "Once a day at most, while Cronus is open. The request says nothing about you, your files or this computer.", "Не чаще раза в день, пока Cronus открыт. В запросе нет сведений о вас, ваших файлах и этом компьютере.";
+    SwitchedOn => "on", "включено";
+    SwitchedOff => "off", "выключено";
 }
 
 #[cfg(test)]

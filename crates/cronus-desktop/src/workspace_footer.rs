@@ -237,7 +237,7 @@ mod tests {
 
     #[gpui::test]
     fn the_check_for_a_newer_release_is_seen_over_the_status_bar(cx: &mut TestAppContext) {
-        let answer = Arc::new(Answer::release("v0.2.0"));
+        let answer = Arc::new(Answer::newer("0.2.0"));
         let source = Arc::clone(&answer);
         cx.update(|cx| updates::start(cx, source));
         let window = window(cx);

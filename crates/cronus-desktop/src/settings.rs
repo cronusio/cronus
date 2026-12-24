@@ -1,13 +1,13 @@
 //! What the person chose, kept on the device between starts.
 //!
-//! One JSON file under the user's local application data. Keys this version does not know are left
+//! One JSON file in the folder of the person. Keys this version does not know are left
 //! as they are, so that an earlier build does not drop what a later one kept.
 
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use cronus_core::kept_choices::{self, Choices};
+use cronus_core::kept_choices::Choices;
 use cronus_core::kept_file::{self, stamp};
 use cronus_core::kept_projects::{decode, encode};
 use gpui::{App, Global};
@@ -18,6 +18,7 @@ use crate::features::{self, FeatureOrder};
 use crate::interface::{self, ChosenPlace, ChosenSide, DraggedWidth, Side, TabsPlace};
 use crate::language::{self, LanguageChoice, LanguageSetting};
 use crate::projects_folder;
+use crate::updates;
 
 /// How often the file is looked at for a change made by another program.
 const CHECK_EVERY: Duration = Duration::from_millis(500);
@@ -41,11 +42,8 @@ pub(crate) struct Settings {
     pub(crate) features: FeatureOrder,
     /// The folder the projects are kept in, when one was chosen.
     pub(crate) projects_folder: Option<PathBuf>,
-}
-
-/// Where the file lives, or nothing when the system names no place for application data.
-pub(crate) fn default_path() -> Option<PathBuf> {
-    kept_choices::default_path()
+    /// Whether Cronus may look for new versions by itself, when the person said so here.
+    pub(crate) look_for_versions: Option<bool>,
 }
 
 /// Reads the kept choices. What cannot be read or is not known gives the default and a line in the
@@ -73,7 +71,17 @@ fn of(stored: &Map<String, Value>) -> Settings {
             .map(feature_order)
             .unwrap_or_default(),
         projects_folder: stored.get("projects_folder").and_then(folder),
+        look_for_versions: stored.get("look_for_versions").and_then(yes_or_no),
     }
+}
+
+/// The answer of the file, when it is one.
+fn yes_or_no(value: &Value) -> Option<bool> {
+    let answer = value.as_bool();
+    if answer.is_none() {
+        tracing::warn!("the kept answer about new versions cannot be read");
+    }
+    answer
 }
 
 /// The chosen place of the tabs of the file, when it is one.
@@ -158,6 +166,10 @@ pub(crate) fn save(path: &Path, settings: &Settings) -> io::Result<()> {
         Some(folder) => stored.insert("projects_folder".into(), encode(folder)),
         None => stored.remove("projects_folder"),
     };
+    match settings.look_for_versions {
+        Some(allowed) => stored.insert("look_for_versions".into(), allowed.into()),
+        None => stored.remove("look_for_versions"),
+    };
     if settings.features == FeatureOrder::default() {
         stored.remove("features");
     } else {
@@ -191,12 +203,13 @@ pub(crate) fn start(cx: &mut App, path: Option<PathBuf>) {
     interface::set_chosen_side(cx, settings.panel);
     features::set_order(cx, settings.features);
     projects_folder::set_chosen(cx, settings.projects_folder);
+    updates::set_chosen(cx, settings.look_for_versions);
     match path {
         Some(path) => {
             cx.set_global(Store { path, seen });
             watch(cx);
         }
-        None => tracing::warn!("no place for application data; choices will not be kept"),
+        None => tracing::warn!("no folder of the person; choices will not be kept"),
     }
 }
 
@@ -265,6 +278,14 @@ fn take_up(cx: &mut App) {
     if let Some(folder) = folder {
         projects_folder::set_chosen(cx, folder);
     }
+    let looking = news(
+        &seen.look_for_versions,
+        &mine.look_for_versions,
+        &now.look_for_versions,
+    );
+    if let Some(allowed) = looking {
+        updates::set_chosen(cx, allowed);
+    }
     cx.global_mut::<Store>().seen = now;
     cx.refresh_windows();
 }
@@ -316,6 +337,18 @@ pub(crate) fn choose_projects_folder(cx: &mut App, folder: PathBuf) {
     keep(cx);
 }
 
+/// Lets Cronus look for new versions by itself, or not, and keeps the choice.
+pub(crate) fn choose_looking(cx: &mut App, allowed: bool) {
+    updates::set_chosen(cx, Some(allowed));
+    keep(cx);
+}
+
+/// Goes back to what was answered about new versions at the installation, and keeps that.
+pub(crate) fn forget_looking(cx: &mut App) {
+    updates::set_chosen(cx, None);
+    keep(cx);
+}
+
 /// Gives the tabs of the projects back the place the interface file names, and keeps that.
 pub(crate) fn forget_tabs_place(cx: &mut App) {
     interface::set_chosen_place(cx, None);
@@ -350,6 +383,7 @@ fn in_force(cx: &App) -> Settings {
         panel: interface::chosen_side(cx),
         features: features::order(cx),
         projects_folder: projects_folder::chosen(cx),
+        look_for_versions: updates::chosen(cx),
     }
 }
 
@@ -424,6 +458,7 @@ mod tests {
         panel: None,
         features: FeatureOrder::STARTING,
         projects_folder: None,
+        look_for_versions: None,
     };
 
     #[test]
@@ -443,6 +478,7 @@ mod tests {
                         panel: None,
                         features: FeatureOrder::default(),
                         projects_folder: None,
+                        look_for_versions: None,
                     };
                     save(&file, &settings).unwrap();
                     assert_eq!(load(&file), settings);
@@ -537,6 +573,26 @@ mod tests {
             let file = folder.holding(text);
             assert_eq!(load(&file), Settings::default(), "{text}");
         }
+    }
+
+    #[test]
+    fn the_answer_about_new_versions_is_kept_and_forgotten() {
+        let folder = Folder::new("looking");
+        let file = folder.file();
+
+        for allowed in [true, false] {
+            let chosen = Settings {
+                look_for_versions: Some(allowed),
+                ..Settings::default()
+            };
+            save(&file, &chosen).unwrap();
+            assert_eq!(load(&file), chosen);
+        }
+        save(&file, &Settings::default()).unwrap();
+        assert!(!fs::read_to_string(&file).unwrap().contains("look_for"));
+
+        let unclear = folder.holding(r#"{"look_for_versions": "yes"}"#);
+        assert_eq!(load(&unclear).look_for_versions, None);
     }
 
     #[test]

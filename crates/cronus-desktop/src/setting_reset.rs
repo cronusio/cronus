@@ -5,10 +5,11 @@ use gpui::{App, SharedString};
 use crate::appearance::{self, ColorScheme, Theme};
 use crate::interface;
 use crate::kit::Choice as _;
-use crate::language::{self, LanguageChoice, title};
+use crate::language::{self, LanguageChoice, Text, text, title};
 use crate::projects_folder;
 use crate::settings;
 use crate::settings_index::Card;
+use crate::updates;
 
 /// What the setting of a card was at first, as a person reads it, when it is something else now.
 pub(crate) fn first_value(card: Card, cx: &App) -> Option<SharedString> {
@@ -31,6 +32,18 @@ pub(crate) fn first_value(card: Card, cx: &App) -> Option<SharedString> {
             &projects_folder::current(cx),
             &projects_folder::first(),
             |folder| folder.display().to_string().into(),
+        ),
+        Card::Updates => changed(
+            &updates::allowed(cx),
+            &updates::allowed_at_first(cx),
+            |allowed| {
+                let state = if *allowed {
+                    Text::SwitchedOn
+                } else {
+                    Text::SwitchedOff
+                };
+                text(cx, state).into()
+            },
         ),
         Card::ColorScheme => changed(
             &appearance::color_scheme(cx),
@@ -59,6 +72,7 @@ pub(crate) fn reset(card: Card, cx: &mut App) {
     match card {
         Card::Language => settings::choose_language(cx, LanguageChoice::default()),
         Card::ProjectsFolder => settings::forget_projects_folder(cx),
+        Card::Updates => settings::forget_looking(cx),
         Card::ColorScheme => settings::choose_color_scheme(cx, ColorScheme::default()),
         Card::Themes => settings::choose_theme(cx, Theme::default()),
         Card::TabsPlace => settings::forget_tabs_place(cx),
@@ -84,13 +98,14 @@ mod tests {
 
     /// The sign of each card, the section it is in, and what tests find the choice by that has the
     /// keyboard afterwards.
-    const SIGNS: [(Card, &str, &str); 6] = [
+    const SIGNS: [(Card, &str, &str); 7] = [
         (Card::Language, "reset-language", "settings-section-General"),
         (
             Card::ProjectsFolder,
             "reset-folder",
             "settings-section-General",
         ),
+        (Card::Updates, "reset-updates", "settings-section-General"),
         (
             Card::ColorScheme,
             "reset-scheme",
@@ -133,6 +148,7 @@ mod tests {
         window.update(|_, cx| {
             settings::choose_language(cx, LanguageChoice::English);
             settings::choose_projects_folder(cx, std::env::temp_dir());
+            settings::choose_looking(cx, true);
             settings::choose_color_scheme(cx, ColorScheme::Light);
             settings::choose_theme(cx, Theme::Nord);
             settings::choose_tabs_place(cx, TabsPlace::Left);
@@ -147,7 +163,7 @@ mod tests {
         let window = open(&file, cx);
         let first = projects_folder::first().display().to_string();
         change_all(window);
-        let expected = ["System", &first, "System", "Cronus", "Top", "Left"];
+        let expected = ["System", &first, "off", "System", "Cronus", "Top", "Left"];
 
         for ((card, sign, section), expected) in SIGNS.into_iter().zip(expected) {
             click(window, section);
@@ -184,6 +200,7 @@ mod tests {
             settings::choose_language(cx, LanguageChoice::System);
             // Chosen, and yet what they were.
             settings::choose_projects_folder(cx, projects_folder::first());
+            settings::choose_looking(cx, false);
             settings::choose_tabs_place(cx, TabsPlace::Top);
             settings::choose_theme(cx, Theme::Cronus);
         });

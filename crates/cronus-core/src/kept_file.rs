@@ -1,7 +1,7 @@
-//! A small JSON file under the user's local application data: how each of them is read and written.
-//! What stands in it is the matter of the module that keeps it.
+//! A small JSON file in the folder of the person: how each of them is read and written. Where it lies
+//! is the matter of `places`, and what stands in it that of the module that keeps it.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::{Duration, Instant, SystemTime};
 use std::{error, fmt, fs, io, thread};
 
@@ -9,11 +9,6 @@ use serde_json::{Map, Value};
 
 /// The version of the form of the files.
 const FORM_VERSION: u64 = 1;
-
-/// Where a file of this name lives, or nothing when the system names no place for application data.
-pub fn place(name: &str) -> Option<PathBuf> {
-    std::env::var_os("LOCALAPPDATA").map(|data| PathBuf::from(data).join("Cronus").join(name))
-}
 
 /// Why a file that is there gives nothing.
 #[derive(Debug)]

@@ -46,10 +46,10 @@ The general section has a field that shows the chosen language. Pressing it open
 
 ### settings.6 — Sections
 
-The side panel lists the sections under their groups, after the way back and the search button (settings.9): `Onboarding checklist`; under `Agents`: `Agent roster`, `Providers / ACP`, `Orchestration`, `Computer use`, `Voice`; under `Set up`: `General`, `Integrations`, `Process monitor`; under `Workflows`: `Git & source control`, `Task sources`, `Terminal`, `Quick commands`, `Scheduler`; under `Interface`: `Appearance`, `Input & editing`, `Notifications`. The open one is marked, and beside the panel is its page under its name. `General` holds the language and the folder of the projects (settings.11), and `Appearance` the colour scheme, the themes, the place of the strip of tabs (workspaces.8) and the side of the panel of a project (settings.10); every other page says that it is not built yet. The way back and the search stand still above the sections, which scroll (design.7), as the page does.
+The side panel lists the sections under their groups, after the way back and the search button (settings.9): `Onboarding checklist`; under `Agents`: `Agent roster`, `Providers / ACP`, `Orchestration`, `Computer use`, `Voice`; under `Set up`: `General`, `Integrations`, `Process monitor`; under `Workflows`: `Git & source control`, `Task sources`, `Terminal`, `Quick commands`, `Scheduler`; under `Interface`: `Appearance`, `Input & editing`, `Notifications`. The open one is marked, and beside the panel is its page under its name. `General` holds the language, the folder of the projects (settings.11) and the updates (delivery.5), and `Appearance` the colour scheme, the themes, the place of the strip of tabs (workspaces.8) and the side of the panel of a project (settings.10); every other page says that it is not built yet. The way back and the search stand still above the sections, which scroll (design.7), as the page does.
 
 - Accept: each section can be opened by pointer and by keys and its page carries its name; the panel and the page lie inside the window at its smallest size
-- Rev: 8 — C74
+- Rev: 9 — C95
 
 ### settings.7 — Interface file
 

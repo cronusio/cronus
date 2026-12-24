@@ -38,13 +38,13 @@ The page shows a card for each `appearance::Theme`, with a picture of the window
 
 ### settings.b4 — Kept choices
 
-`Settings` is a struct with the language choice, the colour scheme, the theme, the width the side panel was dragged to, the place of the tabs, the side of the panels of a project, the order of their entries and the folder of the projects, read and written without GPUI with the version of its form as one file under the user's local application data, through a temporary file and a rename, by `cronus_core::kept_file`, which every kept file is read and written by. The language, the scheme and the theme are read and written there by `Choices`, which the command line uses too, and what another program changed is taken up as commands.b7 says. The serialisation library is chosen, and listed with the libraries, when this unit is built.
+`Settings` is a struct with the language choice, the colour scheme, the theme, the width the side panel was dragged to, the place of the tabs, the side of the panels of a project, the order of their entries, the folder of the projects and whether Cronus may look for new versions (`look_for_versions`, left out until the switch is used), read and written without GPUI with the version of its form as the file `settings.json` in the person's folder (folders.b1), through a temporary file and a rename, by `cronus_core::kept_file`, which every kept file is read and written by. The language, the scheme and the theme are read and written there by `Choices`, which the command line uses too, and what another program changed is taken up as commands.b7 says. The serialisation library is chosen, and listed with the libraries, when this unit is built.
 
 - Defines: Settings
 - Visibility: interface
 - Realizes: settings.4
 - Accept: unit tests over a temporary directory: a round trip, a missing file, a damaged file, an unknown value
-- Rev: 8 — C79
+- Rev: 10 — C95
 
 ### settings.b5 — Language
 

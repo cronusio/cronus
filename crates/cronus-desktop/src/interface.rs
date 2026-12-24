@@ -9,7 +9,7 @@ use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use cronus_core::kept_file::{self, Stamp, stamp};
+use cronus_core::kept_file::{Stamp, stamp};
 use gpui::{App, Global, SharedString};
 use serde::Deserialize;
 
@@ -346,11 +346,6 @@ pub(crate) fn parse(text: &str) -> Result<(Interface, Vec<String>), String> {
     Ok((values, notes))
 }
 
-/// Where the file lives, or nothing when the system names no place for application data.
-pub(crate) fn default_path() -> Option<PathBuf> {
-    kept_file::place("interface.ron")
-}
-
 /// Writes the file when there is none; one that is there is left as it is.
 fn create(path: &Path) -> io::Result<()> {
     if let Some(folder) = path.parent() {
@@ -418,7 +413,7 @@ pub(crate) fn problems(cx: &App) -> &[String] {
 /// changes of it.
 pub(crate) fn start(cx: &mut App, path: Option<PathBuf>) {
     let Some(path) = path else {
-        tracing::warn!("no place for application data; the interface keeps its default shape");
+        tracing::warn!("no folder of the person; the interface keeps its default shape");
         return;
     };
     if let Err(error) = create(&path) {

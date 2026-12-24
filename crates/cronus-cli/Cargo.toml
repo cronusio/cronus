@@ -13,10 +13,10 @@ path = "src/main.rs"
 [dependencies]
 cronus-commands.workspace = true
 cronus-core.workspace = true
-sys-locale = "0.3.2"
+sys-locale.workspace = true
 
 [dev-dependencies]
-serde_json = "1.0.157"
+serde_json.workspace = true
 
 [lints]
 workspace = true

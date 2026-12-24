@@ -27,6 +27,7 @@ impl GoTo {
 pub(crate) enum Card {
     Language,
     ProjectsFolder,
+    Updates,
     ColorScheme,
     Themes,
     TabsPlace,
@@ -35,9 +36,10 @@ pub(crate) enum Card {
 
 impl Card {
     /// Every card, the cards of one page together and in the order the page shows them.
-    pub(crate) const ALL: [Self; 6] = [
+    pub(crate) const ALL: [Self; 7] = [
         Self::Language,
         Self::ProjectsFolder,
+        Self::Updates,
         Self::ColorScheme,
         Self::Themes,
         Self::TabsPlace,
@@ -47,7 +49,7 @@ impl Card {
     /// The page the card stands on.
     pub(crate) fn section(self) -> Section {
         match self {
-            Self::Language | Self::ProjectsFolder => Section::General,
+            Self::Language | Self::ProjectsFolder | Self::Updates => Section::General,
             Self::ColorScheme | Self::Themes | Self::TabsPlace | Self::PanelSide => {
                 Section::Appearance
             }
@@ -67,6 +69,7 @@ impl Card {
         match self {
             Self::Language => "card.language",
             Self::ProjectsFolder => "card.projects-folder",
+            Self::Updates => "card.updates",
             Self::ColorScheme => "card.color-scheme",
             Self::Themes => "card.themes",
             Self::TabsPlace => "card.project-tabs",
@@ -79,6 +82,7 @@ impl Card {
         match self {
             Self::Language => Text::Language,
             Self::ProjectsFolder => Text::ProjectsFolder,
+            Self::Updates => Text::Updates,
             Self::ColorScheme => Text::ColorScheme,
             Self::Themes => Text::Themes,
             Self::TabsPlace => Text::ProjectTabs,
@@ -114,6 +118,22 @@ impl Card {
                 "место",
                 "создать",
                 "новый проект",
+            ],
+            Self::Updates => &[
+                "new version",
+                "upgrade",
+                "release",
+                "check",
+                "automatic",
+                "previous version",
+                "go back",
+                "новая версия",
+                "выпуск",
+                "проверка",
+                "проверять",
+                "автоматически",
+                "прежняя версия",
+                "вернуться",
             ],
             Self::ColorScheme => &[
                 "dark",
@@ -282,6 +302,8 @@ mod tests {
         assert_eq!(found("язык", Shown::English)[0], "card.language");
         assert!(found("dark", Shown::English).contains(&"card.color-scheme"));
         assert!(found("тёмная", Shown::Russian).contains(&"card.color-scheme"));
+        assert_eq!(found("upgrade", Shown::English), ["card.updates"]);
+        assert_eq!(found("обновления", Shown::Russian)[0], "card.updates");
         assert_eq!(found("bottom", Shown::English), ["card.project-tabs"]);
         assert_eq!(found("sidebar", Shown::English), ["card.project-panel"]);
         assert!(found("панель", Shown::Russian).contains(&"card.project-panel"));
@@ -303,6 +325,6 @@ mod tests {
     fn the_cards_of_a_page_are_counted_in_the_order_it_shows_them() {
         let positions: Vec<_> = Card::ALL.into_iter().map(Card::position).collect();
 
-        assert_eq!(positions, [0, 1, 0, 1, 2, 3]);
+        assert_eq!(positions, [0, 1, 2, 0, 1, 2, 3]);
     }
 }

@@ -42,7 +42,7 @@ impl From<Trouble> for Refusal {
 fn main() -> ExitCode {
     let words: Vec<String> = env::args().skip(1).collect();
     let Some(queue) = Queue::of_device() else {
-        eprintln!("the system names no place for application data");
+        eprintln!("the folder .cronus in the home folder cannot be used");
         return ExitCode::FAILURE;
     };
     match answer(&words, &queue, LOOK_EVERY) {

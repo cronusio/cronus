@@ -111,13 +111,13 @@ Two buttons of the title strip, each given as a `Step`: its `Way`, its focus and
 
 ### shell.b9 — Version panel
 
-A view of `version_panel.rs` opened from the status item. The item fills the height of the bar, reaches its right edge and pads its text itself by `theme::even_padding`, so that its shade has no gap and stands evenly round the text; the item is given the shade `palette.hover` while the panel is open. The check is a trait that returns the newest release, so that a test replaces it; the real one asks the releases of the repository over HTTPS with no other data than the request needs. The HTTP client is chosen, and listed with the libraries, when this unit is built.
+A view of `version_panel.rs` opened from the status item. The item fills the height of the bar, reaches its right edge and pads its text itself by `theme::even_padding`, so that its shade has no gap and stands evenly round the text; the item is given the shade `palette.hover` while the panel is open. The check is the trait `updates::ReleaseSource`, so that a test replaces it; the real one, `updates::Product`, is `look` of delivery.b3. `updates::Permission`, a global, holds the answer of the installation and that of the settings; while the window is open the panel asks each minute whether it may look and the day has a turn left (delivery.b3), and then looks. A failure of such a look leaves the panel as if nothing had been asked; what a list was refused for stands in the log. `known` is the newer version of the last answer, apart from the state of the panel, and as long as there is one `kit::dot`, the badge of the library in the accent colour, stands before the number; its size is `status_bar.mark` of the style table.
 
 - Defines: VersionPanel
 - Visibility: interface
 - Realizes: shell.6, shell.7, shell.12
-- Accept: with the replaced source each state of the panel is reached; without a press on the button the source is never called; a `#[gpui::test]` finds the item at the right edge of the bar, as high as the bar, its text 9 units inside it, and shaded with the pointer elsewhere while the panel is open and not after
-- Rev: 4 — C66
+- Accept: with the replaced source each state of the panel is reached; without a press on the button or the permission the source is never called; a `#[gpui::test]` finds the item at the right edge of the bar, as high as the bar, its text 9 units inside it, and shaded with the pointer elsewhere while the panel is open and not after
+- Rev: 6 — C96
 
 ### shell.b10 — Logo
 

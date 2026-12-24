@@ -1,119 +1,143 @@
-//! Looking for a newer release of the product, only when the person asks.
+//! Whether Cronus may look for new versions by itself, what it asks when it looks, and which versions
+//! it can be replaced by. What a list of releases has to be to be believed, and how the replacing is
+//! done, is the matter of `cronus-delivery`.
 
-use std::error::Error;
+use std::io;
+use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::SystemTime;
 
+use cronus_core::places::Places;
+use cronus_delivery::installation::{Installation, Origin};
+use cronus_delivery::store::Store;
+use cronus_delivery::{handover, look, turn};
 use gpui::{App, Global};
 use semver::Version;
-use serde_json::Value;
-use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 
-/// Where the newest published release of the product is read from.
-const NEWEST_RELEASE: &str = "https://api.github.com/repos/cronusio/cronus/releases/latest";
-/// Only pages under this address are offered to the browser.
-const PAGES: &str = "https://github.com/cronusio/cronus/";
-/// How long a check may take before it is given up.
-const PATIENCE: Duration = Duration::from_secs(15);
+pub(crate) use cronus_delivery::look::{Offer, Outcome};
+pub(crate) use cronus_delivery::store::{Progress, Settled, Trouble};
 
-type Failure = Box<dyn Error + Send + Sync>;
-
-/// A release as it was published.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Published {
-    /// The tag of the release, such as `v0.2.0`.
-    pub(crate) tag: String,
-    /// The page that says what is new in it.
-    pub(crate) page: String,
-}
-
-/// What can tell the newest release.
+/// What knows of the versions of the product and brings one in. Each call may take long.
 pub(crate) trait ReleaseSource: Send + Sync {
-    /// The newest published release, or nothing when none has been published.
-    fn newest(&self) -> Result<Option<Published>, Failure>;
+    /// Whether there is a newer version than the running one.
+    fn look(&self) -> Outcome;
+    /// Receives and checks what is needed to install the offered version.
+    fn fetch(&self, offer: &Offer, progress: &Progress) -> Result<(), Trouble>;
+    /// Starts the installer of a version that was received. Once it is ready this program has to
+    /// close.
+    fn hand_over(&self, wanted: &Version) -> Result<(), Trouble>;
 }
 
-/// How a check ended.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum Outcome {
-    UpToDate,
-    Newer { version: String, page: String },
-    NoRelease,
-    Failed,
+/// What the product published.
+pub(crate) struct Product {
+    running: Version,
+    installation: Installation,
+    /// The folder of the program.
+    folder: Option<PathBuf>,
+    store: Option<Store>,
 }
 
-/// Compares the newest release with the running version. A failure is logged and reported.
-pub(crate) fn check(source: &dyn ReleaseSource, running: &str) -> Outcome {
-    let published = match source.newest() {
-        Ok(Some(published)) => published,
-        Ok(None) => return Outcome::NoRelease,
-        Err(error) => {
-            tracing::warn!(%error, "the newest release could not be read");
-            return Outcome::Failed;
+impl Product {
+    /// `running` is the version of the program, `places` where the person's files are.
+    pub(crate) fn new(
+        running: Version,
+        installation: Installation,
+        places: Option<&Places>,
+    ) -> Self {
+        let folder = std::env::current_exe()
+            .ok()
+            .and_then(|program| program.parent().map(PathBuf::from));
+        Self {
+            running,
+            installation,
+            folder,
+            store: places.map(|places| Store::new(places.installers(), places.updates())),
         }
-    };
-    let tag = published.tag.trim_start_matches('v');
-    match (Version::parse(tag), Version::parse(running)) {
-        (Ok(newest), Ok(running)) if newest > running => Outcome::Newer {
-            version: newest.to_string(),
-            page: published.page,
-        },
-        (Ok(_), Ok(_)) => Outcome::UpToDate,
-        _ => {
-            tracing::warn!("a version number could not be understood");
-            Outcome::Failed
-        }
+    }
+
+    /// What came of the last replacing.
+    pub(crate) fn settle(&self) -> Settled {
+        self.store
+            .as_ref()
+            .map(|store| store.settle(&self.running))
+            .unwrap_or_default()
+    }
+
+    fn store(&self) -> Result<&Store, Trouble> {
+        self.store
+            .as_ref()
+            .ok_or_else(|| Trouble::NotKept(io::Error::other("there is no folder of the person")))
     }
 }
 
-/// The releases of the repository. A request names the program and nothing about the person.
-pub(crate) struct GitHub;
+impl ReleaseSource for Product {
+    fn look(&self) -> Outcome {
+        let left = self.store.as_ref().and_then(Store::left);
+        look::look(&look::GitHub, &self.running, left.as_ref())
+    }
 
-impl ReleaseSource for GitHub {
-    fn newest(&self) -> Result<Option<Published>, Failure> {
-        let agent: ureq::Agent = ureq::Agent::config_builder()
-            .timeout_global(Some(PATIENCE))
-            .tls_config(
-                TlsConfig::builder()
-                    .provider(TlsProvider::NativeTls)
-                    .root_certs(RootCerts::PlatformVerifier)
-                    .build(),
-            )
-            .user_agent("Cronus")
-            .http_status_as_error(false)
-            .build()
-            .into();
-        let mut response = agent
-            .get(NEWEST_RELEASE)
-            .header("Accept", "application/vnd.github+json")
-            .call()?;
-        match response.status().as_u16() {
-            200 => Ok(Some(published(&response.body_mut().read_to_string()?)?)),
-            // The answer of a repository that has published no release.
-            404 => Ok(None),
-            status => Err(format!("the server answered {status}").into()),
-        }
+    fn fetch(&self, offer: &Offer, progress: &Progress) -> Result<(), Trouble> {
+        self.store()?.fetch(&look::GitHub, offer, progress)
+    }
+
+    fn hand_over(&self, wanted: &Version) -> Result<(), Trouble> {
+        let folder = self.folder.as_deref().ok_or_else(|| {
+            Trouble::NotInstalled("the folder of the program is not known".into())
+        })?;
+        handover::hand_over(
+            self.store()?,
+            &self.running,
+            wanted,
+            self.installation.audience,
+            folder,
+        )
     }
 }
 
-/// Reads a release out of the answer of the server.
-fn published(answer: &str) -> Result<Published, Failure> {
-    let answer: Value = serde_json::from_str(answer)?;
-    let field = |name: &str| {
-        answer
-            .get(name)
-            .and_then(Value::as_str)
-            .map(str::to_owned)
-            .ok_or_else(|| Failure::from(format!("the answer has no {name}")))
-    };
-    let page = field("html_url")?;
-    if !page.starts_with(PAGES) {
-        return Err("the page of the release is not one of the product".into());
-    }
-    Ok(Published {
-        tag: field("tag_name")?,
-        page,
-    })
+/// How this copy can be replaced, and what came of it the last time.
+#[derive(Default)]
+struct Replacing {
+    origin: Origin,
+    settled: Settled,
+    held_up: bool,
+}
+
+impl Global for Replacing {}
+
+/// Remembers who put this copy where it is, and what the start learned.
+pub(crate) fn learn(cx: &mut App, origin: Origin, settled: Settled) {
+    let held_up = std::env::args_os().any(|word| word == handover::STILL_RUNNING);
+    cx.set_global(Replacing {
+        origin,
+        settled,
+        held_up,
+    });
+}
+
+/// Who put this copy where it is: only what the installer put there is replaced from inside.
+pub(crate) fn origin(cx: &App) -> Origin {
+    cx.try_global::<Replacing>()
+        .map(|replacing| replacing.origin)
+        .unwrap_or_default()
+}
+
+/// The version there is a way back to.
+pub(crate) fn before(cx: &App) -> Option<&Version> {
+    let replacing = cx.try_global::<Replacing>()?;
+    (replacing.origin == Origin::Installer)
+        .then_some(replacing.settled.before.as_ref())
+        .flatten()
+}
+
+/// The version that was asked for before this start and did not come.
+pub(crate) fn failed(cx: &App) -> Option<&Version> {
+    cx.try_global::<Replacing>()?.settled.failed.as_ref()
+}
+
+/// Whether it did not come because another program from the same folder went on running.
+pub(crate) fn held_up(cx: &App) -> bool {
+    cx.try_global::<Replacing>()
+        .is_some_and(|replacing| replacing.held_up)
 }
 
 /// The source the running application asks.
@@ -131,94 +155,201 @@ pub(crate) fn source(cx: &App) -> Option<Arc<dyn ReleaseSource>> {
         .map(|releases| Arc::clone(&releases.0))
 }
 
+/// What the person answered to whether Cronus may look by itself.
+#[derive(Default)]
+struct Permission {
+    /// When it was installed.
+    at_first: bool,
+    /// In the settings, which counts from then on.
+    chosen: Option<bool>,
+    /// Where the day of the last looking is kept.
+    days: Option<PathBuf>,
+}
+
+impl Global for Permission {}
+
+/// Takes up what was answered at the installation. Where no day can be kept Cronus does not look by
+/// itself: every start would.
+pub(crate) fn permit(cx: &mut App, installation: Installation, days: Option<PathBuf>) {
+    let permission = cx.default_global::<Permission>();
+    permission.at_first = installation.look_for_versions;
+    permission.days = days;
+}
+
+/// What holds until the person uses the switch.
+pub(crate) fn allowed_at_first(cx: &App) -> bool {
+    cx.try_global::<Permission>()
+        .is_some_and(|permission| permission.at_first)
+}
+
+/// What the person chose in the settings, if they did.
+pub(crate) fn chosen(cx: &App) -> Option<bool> {
+    cx.try_global::<Permission>()?.chosen
+}
+
+pub(crate) fn set_chosen(cx: &mut App, allowed: Option<bool>) {
+    cx.default_global::<Permission>().chosen = allowed;
+}
+
+/// Whether Cronus may look by itself.
+pub(crate) fn allowed(cx: &App) -> bool {
+    chosen(cx).unwrap_or_else(|| allowed_at_first(cx))
+}
+
+/// Whether Cronus is to look by itself now: it may, and nobody did today. Whoever is told so has
+/// taken the turn of the day.
+pub(crate) fn take_turn(cx: &App) -> bool {
+    allowed(cx)
+        && cx
+            .try_global::<Permission>()
+            .and_then(|permission| permission.days.as_deref())
+            .is_some_and(|days| turn::take(days, SystemTime::now()))
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
+    use std::collections::BTreeMap;
     use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::{Arc, Mutex};
 
-    use super::{Failure, Outcome, Published, ReleaseSource, check, published};
+    use cronus_delivery::installation::{Installation, Origin};
+    use cronus_delivery::list::{Installer, Release};
+    use cronus_delivery::look::Received;
+    use gpui::{App, TestAppContext};
+    use semver::Version;
+
+    use super::{
+        Offer, Outcome, Progress, ReleaseSource, Replacing, Settled, Trouble, allowed, before,
+        failed, learn, permit, set_chosen, take_turn,
+    };
 
     /// A source that answers what a test tells it to and counts how often it is asked.
     pub(crate) struct Answer {
-        tag: Option<Result<&'static str, &'static str>>,
+        outcome: Outcome,
         pub(crate) asked: AtomicUsize,
+        /// How the next receiving and the next handing over end; well, when nothing is said.
+        pub(crate) fetching: Mutex<Option<Trouble>>,
+        pub(crate) handing: Mutex<Option<Trouble>>,
+        /// The versions that were received, and those whose installers were started.
+        pub(crate) fetched: Mutex<Vec<Version>>,
+        pub(crate) handed: Mutex<Vec<Version>>,
     }
 
     impl Answer {
-        fn of(tag: Option<Result<&'static str, &'static str>>) -> Self {
+        pub(crate) fn of(outcome: Outcome) -> Self {
             Self {
-                tag,
+                outcome,
                 asked: AtomicUsize::new(0),
+                fetching: Mutex::default(),
+                handing: Mutex::default(),
+                fetched: Mutex::default(),
+                handed: Mutex::default(),
             }
         }
 
-        pub(crate) fn release(tag: &'static str) -> Self {
-            Self::of(Some(Ok(tag)))
+        pub(crate) fn newer(version: &str) -> Self {
+            let installer = Installer {
+                address: String::new(),
+                length: 1,
+                sha256: String::new(),
+            };
+            Self::of(Outcome::Newer(Offer {
+                release: Release {
+                    version: version.parse().unwrap(),
+                    notes: format!("https://github.com/cronusio/cronus/releases/tag/v{version}"),
+                    installers: BTreeMap::from([("x86_64-pc-windows-msvc".into(), installer)]),
+                },
+                current: None,
+                signed: Arc::new(Received {
+                    list: Vec::new(),
+                    signature: String::new(),
+                }),
+            }))
+        }
+
+        /// What it says when it is asked.
+        pub(crate) fn outcome(&self) -> Outcome {
+            self.outcome.clone()
         }
 
         pub(crate) fn none() -> Self {
-            Self::of(None)
+            Self::of(Outcome::NoRelease)
         }
 
         pub(crate) fn failure() -> Self {
-            Self::of(Some(Err("no network")))
+            Self::of(Outcome::Failed)
         }
     }
 
     impl ReleaseSource for Answer {
-        fn newest(&self) -> Result<Option<Published>, Failure> {
+        fn look(&self) -> Outcome {
             self.asked.fetch_add(1, Ordering::SeqCst);
-            match self.tag {
-                None => Ok(None),
-                Some(Ok(tag)) => Ok(Some(Published {
-                    tag: tag.into(),
-                    page: format!("https://github.com/cronusio/cronus/releases/tag/{tag}"),
-                })),
-                Some(Err(reason)) => Err(reason.into()),
+            self.outcome.clone()
+        }
+
+        fn fetch(&self, offer: &Offer, _: &Progress) -> Result<(), Trouble> {
+            let version = offer.release.version.clone();
+            self.fetched.lock().unwrap().push(version);
+            self.fetching.lock().unwrap().take().map_or(Ok(()), Err)
+        }
+
+        fn hand_over(&self, wanted: &Version) -> Result<(), Trouble> {
+            self.handed.lock().unwrap().push(wanted.clone());
+            self.handing.lock().unwrap().take().map_or(Ok(()), Err)
+        }
+    }
+
+    /// As the installer starts a program it could not replace because of another one.
+    pub(crate) fn hold_up(cx: &mut App) {
+        cx.global_mut::<Replacing>().held_up = true;
+    }
+
+    /// An installation at which the person gave this answer.
+    pub(crate) fn installed(look_for_versions: bool) -> Installation {
+        Installation {
+            look_for_versions,
+            ..Installation::default()
+        }
+    }
+
+    #[gpui::test]
+    fn the_answer_at_the_installation_holds_until_the_switch_is_used(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            assert!(!allowed(cx));
+            for at_first in [true, false] {
+                permit(cx, installed(at_first), None);
+                assert_eq!(allowed(cx), at_first);
+                for chosen in [true, false] {
+                    set_chosen(cx, Some(chosen));
+                    assert_eq!(allowed(cx), chosen);
+                }
+                set_chosen(cx, None);
+                assert_eq!(allowed(cx), at_first);
             }
-        }
+        });
     }
 
-    #[test]
-    fn a_release_is_newer_when_its_number_is_higher() {
-        for tag in ["v0.2.0", "0.10.0", "v1.0.0"] {
-            let outcome = check(&Answer::release(tag), "0.9.0");
-            let newer = tag != "v0.2.0";
-
-            assert_eq!(matches!(outcome, Outcome::Newer { .. }), newer, "{tag}");
-        }
-        assert_eq!(
-            check(&Answer::release("v0.1.0"), "0.1.0"),
-            Outcome::UpToDate
-        );
-        assert_eq!(check(&Answer::none(), "0.1.0"), Outcome::NoRelease);
+    #[gpui::test]
+    fn only_what_the_installer_put_there_has_a_way_back(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            assert!(before(cx).is_none() && failed(cx).is_none());
+            let earlier = Version::new(0, 1, 0);
+            for origin in [Origin::Installer, Origin::Source, Origin::Package] {
+                let settled = Settled {
+                    failed: None,
+                    before: Some(earlier.clone()),
+                };
+                learn(cx, origin, settled);
+                assert_eq!(before(cx).is_some(), origin == Origin::Installer);
+            }
+        });
     }
 
-    #[test]
-    fn what_cannot_be_read_is_a_failed_check() {
-        assert_eq!(check(&Answer::failure(), "0.1.0"), Outcome::Failed);
-        assert_eq!(check(&Answer::release("nightly"), "0.1.0"), Outcome::Failed);
-    }
-
-    #[test]
-    fn a_release_is_read_from_the_answer() {
-        let answer = r#"{"tag_name": "v0.2.0",
-            "html_url": "https://github.com/cronusio/cronus/releases/tag/v0.2.0"}"#;
-
-        let release = published(answer).unwrap();
-
-        assert_eq!(release.tag, "v0.2.0");
-    }
-
-    #[test]
-    fn a_foreign_page_or_a_broken_answer_is_refused() {
-        for answer in [
-            r#"{"tag_name": "v9.0.0", "html_url": "https://example.com/get"}"#,
-            r#"{"tag_name": "v9.0.0",
-                "html_url": "https://github.com/cronusio/cronus-other/releases"}"#,
-            r#"{"html_url": "https://github.com/cronusio/cronus/releases"}"#,
-            "not an answer",
-        ] {
-            assert!(published(answer).is_err(), "{answer}");
-        }
+    #[gpui::test]
+    fn without_a_place_for_the_day_it_never_looks_by_itself(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            permit(cx, installed(true), None);
+            assert!(!take_turn(cx));
+        });
     }
 }

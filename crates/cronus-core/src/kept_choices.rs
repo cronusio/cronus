@@ -1,21 +1,13 @@
 //! What a person chose for the whole of Cronus, as it stands in the file of the settings. The file
 //! holds more than this; whoever writes it leaves the rest as it is.
 
-use std::path::PathBuf;
-
 use serde_json::{Map, Value};
 
-use crate::kept_file;
 use crate::{ColorScheme, LanguageChoice, Theme};
 
 const LANGUAGE: &str = "language";
 const COLOR_SCHEME: &str = "appearance";
 const THEME: &str = "theme";
-
-/// Where the file lives, or nothing when the system names no place for application data.
-pub fn default_path() -> Option<PathBuf> {
-    kept_file::place("settings.json")
-}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Choices {

@@ -41,6 +41,9 @@ This version holds the first visible part of the base: the main window with its 
 - P38 In (should): come to the documentation, to what is new, to the report of a problem and to the look for updates from one menu of help → workspaces, commands, shell (rev 1, C81)
 - P39 In (should): in a development build, comment on a part of the window by pointing at it, and have a queue on the device from which the comments are carried out and answered → comments, shell (rev 1, C82)
 - P40 In (should): shape each part of the interface by hand in the style table of the project, and see it in the running development build as soon as the table is saved → design (rev 1, C85)
+- P41 In (must): find everything Cronus keeps for the person in one folder of theirs, and what belongs to a project in the folder of the project, with what stays on the device apart from what may travel → folders, settings, comments (rev 1, C94)
+- P42 In (must): install Cronus with an installer, for oneself or for everyone on the computer, into a folder one chooses, and remove it without losing what is one's own → delivery, folders (rev 1, C95)
+- P43 In (must): bring an installed Cronus to a newer version from inside it, and go back to the one before → delivery, shell, settings (rev 1, C95)
 
 ## Glossary
 
@@ -61,6 +64,10 @@ This version holds the first visible part of the base: the main window with its 
 - term:part — a part of the window: anything in it that has a name in the source, such as a button, a card or a text
 - term:comment — a comment: what the person wrote about one part of the window, for whoever changes the interface
 - term:owner — the owner of a command: the part that brought it, Cronus itself or, later, a plugin
+- term:program-folder — the program folder: where the installed program lies; only an installation, an update and a removal write there
+- term:own-folder — the person's folder: the folder `.cronus` in the home folder of the person, which holds what Cronus keeps for them
+- term:project-folder — the Cronus folder of a project: the folder `.cronus` directly in the folder of the project
+- term:local-part — the local part: the folder `local` in either of the two, for what is true on this device only
 
 ## Components
 
@@ -74,6 +81,8 @@ This version holds the first visible part of the base: the main window with its 
 | settings | code | The settings page of the application and the choices it keeps: colour scheme, theme, language and the interface file | design, shell |
 | language | code | The texts of the interface in each language, and which language is in use | — |
 | comments | code | The comments left on the parts of the window in a development build: pointing, the queue on the device and the commands that work it off | commands, design, shell |
+| folders | code | Where Cronus keeps what it writes: the person's folder, the Cronus folder of a project and the local part of each | — |
+| delivery | code | How the program gets onto a computer, is brought to another version and is removed | design, folders, settings, shell |
 
 ## Cross-cutting decisions
 
@@ -81,9 +90,12 @@ This version holds the first visible part of the base: the main window with its 
 - P6 The interface shows only what is true now: a value that is not known is left out, never filled with a sample or a guess — Why: a status that may be invented cannot be relied on
 - P7 Nothing is sent outside the device unless the person has allowed it — Why: the person's data belongs to the person
 - P14 Settings have two levels: those of the application, for the whole of Cronus, and those of one project, which hold for that project alone and arrive with projects — Why: what suits one project must not change the others (rev 1, C3)
+- P46 The Cronus folder of a project may have been written by somebody else: what it holds that would run something, reach the network or widen what is allowed takes no effect before the person has agreed to it for that project, and a refusal or no answer means no — Why: a project is often taken from strangers (rev 1, C94)
 
 ## External needs
 
 - P8 Needs: a window with drawing, text and a description for assistive technology — for design, shell
 - P9 Needs: a structured log of what the program does and why it failed — for shell
 - P13 Needs: the list of published releases of the product, read over the network (rev 1, C1) — for shell
+- P44 Needs: an installer builder whose installer asks for whom and into which folder it installs, and can run without questions (rev 1, C95) — for delivery
+- P45 Needs: a check that a file was signed with the key of the product, and a digest of a file (rev 1, C95) — for delivery

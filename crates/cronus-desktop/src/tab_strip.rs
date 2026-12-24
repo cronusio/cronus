@@ -42,7 +42,7 @@ impl Global for ProjectsFile {}
 pub(crate) fn keep_projects_in(cx: &mut App, path: Option<PathBuf>) {
     match path {
         Some(path) => cx.set_global(ProjectsFile(path)),
-        None => tracing::warn!("no place for application data; open projects will not be kept"),
+        None => tracing::warn!("no folder of the person; open projects will not be kept"),
     }
 }
 

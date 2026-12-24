@@ -1,0 +1,34 @@
+[package]
+name = "cronus-delivery"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+# For trying an update out without publishing anything: the releases come from this device and are
+# signed with a key made for the trial, both named when the program is built. Never for a release.
+trial = []
+
+[dependencies]
+cronus-core.workspace = true
+# Checks that a list of releases was signed by the product. It has no dependencies of its own.
+minisign-verify = "0.3.2"
+semver = { workspace = true, features = ["serde"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+# Compares a downloaded file with what the signed list says of it.
+sha2 = { version = "0.11.3", default-features = false }
+tracing.workspace = true
+# The TLS of Windows and its certificate store: nothing to compile from C and nothing to keep fresh.
+ureq = { version = "3.6.0", default-features = false, features = [
+    "native-tls-no-default",
+] }
+
+[dev-dependencies]
+# Makes the keys and the signatures the tests need.
+minisign = "0.11.0"
+
+[lints]
+workspace = true

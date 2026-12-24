@@ -129,11 +129,15 @@
         bar: (),
         // The version. Unless written here, its words stand as far from its sides as from its top
         // and bottom.
-        version: (),
+        version: (gap: "$space_medium"),
+        // The dot before it that says that there is a newer one.
+        mark: (width: 6, height: 6),
         // The panel, which stands on the bar, its right margin away from the edge of the window.
         panel: (width: 260, padding: "$space_wide", gap: "$panel_padding", margin_right: "$panel_padding"),
         // The line that says where the check for updates stands.
         state: (padding: ["$panel_padding", 0]),
+        // The bar that shows how much of a new version is downloaded.
+        progress: (height: 4, margin: ["$space_small", 0]),
         // The button that checks.
         check: (height: "$menu_entry_height"),
     ),

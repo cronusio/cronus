@@ -8,13 +8,13 @@ The package `cronus-comments` in `crates/cronus-comments`, a library and a progr
 
 ### comments.b1 — The queue
 
-`Queue` is the file `comments.json` in the folder of the application data and the folder `comments` with the pictures beside it. It reads and changes the file through `cronus_core::kept_file` (commands.b7), under its lock. `add` writes the picture before the comment, `take`, `finish`, `rewrite` and `remove` change one by its number, and the last number given is kept in the file. What goes wrong is a `Trouble`.
+`Queue` is the file `comments.json` in the local part of the person's folder (folders.b1) and the folder `comments` with the pictures beside it. It reads and changes the file through `cronus_core::kept_file` (commands.b7), under its lock. `add` writes the picture before the comment, `take`, `finish`, `rewrite` and `remove` change one by its number, and the last number given is kept in the file. What goes wrong is a `Trouble`.
 
 - Defines: Queue, Comment, Place, State, Trouble
 - Visibility: interface
 - Realizes: comments.3
 - Accept: unit tests over a temporary directory of every change, of the numbers, of the pictures, of a damaged file and of writers at the same time
-- Rev: 1 — C82
+- Rev: 2 — C94
 
 ### comments.b2 — The parts of the window
 

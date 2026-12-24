@@ -756,10 +756,13 @@ mod tests {
             "found-section.onboarding",
             "found-section.general",
             "found-card.language",
-            "found-section.process-monitor",
+            "found-card.updates",
         ] {
             assert!(shown(window, part), "{part}");
         }
+        // The last page stands below the rows in sight, a step up from the first.
+        window.simulate_keystrokes("up");
+        assert!(shown(window, "found-section.notifications"));
 
         // The keys that opened it close it, and the settings stay.
         window.simulate_keystrokes("ctrl-f");

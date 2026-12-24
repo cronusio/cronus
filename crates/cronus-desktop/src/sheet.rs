@@ -323,10 +323,14 @@ pub(crate) struct StatusBar {
     pub(crate) bar: PartStyle,
     /// The version in the bar.
     pub(crate) version: PartStyle,
+    /// The dot before it.
+    pub(crate) mark: PartStyle,
     /// The panel the version opens.
     pub(crate) panel: PartStyle,
     /// The line of that panel that says where the check stands.
     pub(crate) state: PartStyle,
+    /// The bar of that panel that fills while a version is downloaded.
+    pub(crate) progress: PartStyle,
     /// The button of that panel that checks.
     pub(crate) check: PartStyle,
 }
@@ -338,8 +342,10 @@ pub(crate) fn status_bar(cx: &App) -> StatusBar {
     StatusBar {
         bar: part("status_bar.bar"),
         version: part("status_bar.version"),
+        mark: part("status_bar.mark"),
         panel: part("status_bar.panel"),
         state: part("status_bar.state"),
+        progress: part("status_bar.progress"),
         check: part("status_bar.check"),
     }
 }
@@ -592,6 +598,8 @@ mod tests {
             assert!(title.button.text_size.is_some() && title.window_button.text_size.is_some());
             let bar = status_bar(cx);
             assert!(bar.panel.width.is_some() && bar.check.height.is_some());
+            assert!(bar.version.gap.is_some() && bar.mark.width.is_some());
+            assert!(bar.progress.height.is_some());
         });
     }
 

@@ -35,11 +35,6 @@ pub(crate) struct Place {
     maximized: bool,
 }
 
-/// Where the file lives, or nothing when the system names no place for application data.
-pub(crate) fn default_path() -> Option<PathBuf> {
-    kept_file::place("window.json")
-}
-
 /// Reads the place. What is not whole gives nothing and a line in the log.
 fn load(path: &Path) -> Option<Place> {
     let stored = kept_file::read(path, HOLDS);
@@ -119,7 +114,7 @@ pub(crate) fn start(cx: &mut App, path: Option<PathBuf>) {
             let known = load(&path);
             cx.set_global(Store { path, known });
         }
-        None => tracing::warn!("no place for application data; the window will not be kept"),
+        None => tracing::warn!("no folder of the person; the window will not be kept"),
     }
 }
 

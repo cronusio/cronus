@@ -72,7 +72,7 @@ impl Global for Kept {}
 pub(crate) fn start(cx: &mut App, queue: Option<Queue>) {
     match queue {
         Some(queue) => cx.set_global(Kept(queue)),
-        None => tracing::warn!("no place for application data; comments cannot be kept"),
+        None => tracing::warn!("no folder of the person; comments cannot be kept"),
     }
 }
 

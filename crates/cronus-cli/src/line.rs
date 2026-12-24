@@ -4,8 +4,8 @@ use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
 use cronus_commands::{Command, Registry, Shown};
-use cronus_core::kept_choices::{self, Choices};
-use cronus_core::{OFFERS, kept_file, kept_projects};
+use cronus_core::kept_choices::Choices;
+use cronus_core::{OFFERS, kept_file, places};
 
 use crate::answer::{Answer, say};
 use crate::carried_out;
@@ -19,9 +19,10 @@ pub(crate) struct Places {
 
 impl Places {
     pub(crate) fn of_the_person() -> Self {
+        let places = places::ready();
         Self {
-            settings: kept_choices::default_path(),
-            projects: kept_projects::default_path(),
+            settings: places.as_ref().map(places::Places::settings),
+            projects: places.as_ref().map(places::Places::projects),
         }
     }
 }

@@ -3,13 +3,15 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use cronus_core::kept_projects;
+use cronus_core::places::{self, Places};
+use cronus_delivery::installation::Installation;
 use gpui::{
     App, AppContext as _, Context, DismissEvent, Entity, FocusHandle, InteractiveElement as _,
     IntoElement, KeyDownEvent, MouseButton, NavigationDirection, ParentElement as _, Render,
     SharedString, Styled as _, Subscription, Task, TitlebarOptions, Window, WindowBounds,
     WindowHandle, WindowOptions, div, px, size,
 };
+use semver::Version;
 
 use crate::appearance;
 use crate::ask_folder::ask;
@@ -35,11 +37,13 @@ use crate::tab_strip::{self, TabStrip};
 use crate::theme;
 use crate::title_strip::{Step, TitleStrip};
 use crate::updates;
-use crate::version_panel::VersionPanel;
+use crate::version_panel::{GoBack, VersionPanel};
 use crate::window_place;
 use crate::workspace_view::WorkspaceView;
 use crate::workspaces::Way;
 
+/// The version of the running program, from the one place where it is declared.
+const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Title of the main window.
 pub(crate) const WINDOW_TITLE: &str = "Cronus";
 
@@ -87,7 +91,7 @@ impl Shell {
         let tabs = cx.new(TabStrip::new);
 
         Self {
-            version_panel: cx.new(|cx| VersionPanel::new(version.clone(), cx)),
+            version_panel: cx.new(|cx| VersionPanel::new(version.clone(), window, cx)),
             version,
             focus,
             settings_button: cx.focus_handle().tab_index(0).tab_stop(true),
@@ -298,6 +302,13 @@ impl Shell {
             .update(cx, |panel, cx| panel.open_and_look(window, cx));
     }
 
+    /// Brings the version from before back, which the panel over the status bar tells of.
+    fn go_back_a_version(&mut self, _: &GoBack, window: &mut Window, cx: &mut Context<Self>) {
+        self.close_lists(window, cx);
+        self.version_panel
+            .update(cx, |panel, cx| panel.open_and_go_back(window, cx));
+    }
+
     pub(crate) fn open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         // The keys reach here with the menu still open.
         self.menu.update(cx, |menu, cx| menu.dismiss(cx));
@@ -384,6 +395,7 @@ impl Render for Shell {
             .on_action(cx.listener(Self::go_to))
             .on_action(cx.listener(Self::go_to_project_section))
             .on_action(cx.listener(Self::close_settings))
+            .on_action(cx.listener(Self::go_back_a_version))
             .on_key_down(cx.listener(Self::key_down))
             // The buttons at the side of a mouse, as in a browser.
             .on_mouse_down(
@@ -534,16 +546,28 @@ pub(crate) fn open_main_window(cx: &mut App) -> Task<gpui::Result<WindowHandle<S
     fonts::load(cx);
     commands::start(cx);
     shortcuts::bind(cx);
-    settings::start(cx, settings::default_path());
-    tab_strip::keep_projects_in(cx, kept_projects::default_path());
-    interface::start(cx, interface::default_path());
-    updates::start(cx, Arc::new(updates::GitHub));
+    // Before anything that is kept is read.
+    let places = places::ready();
+    let place = |file: fn(&Places) -> PathBuf| places.as_ref().map(file);
+    let installation = Installation::running();
+    updates::permit(cx, installation, place(Places::updates));
+    settings::start(cx, place(Places::settings));
+    tab_strip::keep_projects_in(cx, place(Places::projects));
+    interface::start(cx, place(Places::interface));
+    match Version::parse(VERSION) {
+        Ok(running) => {
+            let product = updates::Product::new(running, installation, places.as_ref());
+            updates::learn(cx, installation.origin, product.settle());
+            updates::start(cx, Arc::new(product));
+        }
+        Err(error) => tracing::error!(%error, "the running version is not understood"),
+    }
     #[cfg(feature = "devtools")]
-    crate::comments::start(cx, cronus_comments::Queue::of_device());
-    window_place::start(cx, window_place::default_path());
+    crate::comments::start(cx, place(Places::comments).map(cronus_comments::Queue::at));
+    window_place::start(cx, place(Places::window));
     let opening = cx.open_window(window_options(cx), |window, cx| {
         window_place::watch(window, cx);
-        cx.new(|cx| Shell::new(env!("CARGO_PKG_VERSION"), window, cx))
+        cx.new(|cx| Shell::new(VERSION, window, cx))
     });
     cx.spawn(async move |cx| {
         let window = opening.await?;

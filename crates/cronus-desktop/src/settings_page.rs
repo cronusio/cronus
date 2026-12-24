@@ -17,21 +17,23 @@ use crate::buttons::button;
 use crate::commands::SETTINGS_SEARCH;
 use crate::icons::icon;
 use crate::interface::{self, Side, TabsPlace};
-use crate::kit::{Choice, Select, reset_sign};
+use crate::kit::{Choice, Select, reset_sign, switch};
 use crate::language::{self, LanguageChoice, Text, fitting, shown, text, title};
 use crate::part::Part as _;
 use crate::projects_folder;
 use crate::scroll::Scrolling;
 use crate::setting_reset;
 use crate::settings::{
-    choose_color_scheme, choose_language, choose_panel_side, choose_projects_folder,
-    choose_tabs_place, choose_theme,
+    choose_color_scheme, choose_language, choose_looking, choose_panel_side,
+    choose_projects_folder, choose_tabs_place, choose_theme,
 };
 use crate::settings_index::{Card, Target};
 use crate::settings_sections::{GROUPS, Section, sections};
 use crate::sheet::{self, StyledBy as _};
 use crate::side_panel::{self, SidePanel, glyph};
 use crate::theme::{self, Palette};
+use crate::updates;
+use crate::version_panel::GoBack;
 
 actions!(
     cronus,
@@ -56,6 +58,10 @@ pub(crate) struct SettingsPage {
     language: Entity<Select<LanguageChoice>>,
     /// The button that chooses the folder of the projects.
     folder: FocusHandle,
+    /// Right before the switch of the updates, which has a stop of its own.
+    updates: FocusHandle,
+    /// The button that brings the version from before back.
+    go_back: FocusHandle,
     tabs: Entity<Select<TabsPlace>>,
     panel: Entity<Select<Side>>,
     schemes: [FocusHandle; ColorScheme::ALL.len()],
@@ -84,6 +90,8 @@ impl SettingsPage {
                 .collect(),
             language: cx.new(|cx| Select::new(3, cx)),
             folder: cx.focus_handle().tab_index(3).tab_stop(true),
+            updates: cx.focus_handle().tab_index(3).tab_stop(false),
+            go_back: cx.focus_handle().tab_index(3).tab_stop(true),
             tabs: cx.new(|cx| Select::new(3, cx)),
             panel: cx.new(|cx| Select::new(3, cx)),
             schemes: ColorScheme::ALL.map(|_| cx.focus_handle().tab_index(3).tab_stop(true)),
@@ -269,6 +277,7 @@ impl SettingsPage {
         let id = match card {
             Card::Language => "reset-language",
             Card::ProjectsFolder => "reset-folder",
+            Card::Updates => "reset-updates",
             Card::ColorScheme => "reset-scheme",
             Card::Themes => "reset-theme",
             Card::TabsPlace => "reset-tabs",
@@ -287,9 +296,15 @@ impl SettingsPage {
     /// Gives the keyboard to what the setting of a card is chosen with: the sign that had it goes
     /// away when it is pressed. Of the pictures the first stands for the first value.
     fn focus_setting(&self, card: Card, window: &mut Window, cx: &mut App) {
+        if card == Card::Updates {
+            self.updates.focus(window, cx);
+            window.focus_next(cx);
+            return;
+        }
         match card {
             Card::Language => self.language.read(cx).field().clone(),
             Card::ProjectsFolder => self.folder.clone(),
+            Card::Updates => self.updates.clone(),
             Card::ColorScheme => self.schemes[0].clone(),
             Card::Themes => self.themes[0].clone(),
             Card::TabsPlace => self.tabs.read(cx).field().clone(),
@@ -466,6 +481,82 @@ impl SettingsPage {
         .detach();
     }
 
+    /// The card of the updates: whether Cronus may look for new versions by itself.
+    fn updates_card(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        card(Text::Updates, cx)
+            .part(|| "settings-updates-card".into())
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .styled_by(&sheet::card(cx).row)
+                    .child(
+                        // The words give way, the switch keeps its place beside them.
+                        div()
+                            .min_w_0()
+                            .child(named(
+                                shown(text(cx, Text::LookForVersions))
+                                    .text_size(px(theme::text_large(cx)))
+                                    .font_weight(FontWeight::MEDIUM),
+                                self.reset(Card::Updates, cx),
+                                cx,
+                            ))
+                            .child(note(Text::LookForVersionsNote, cx)),
+                    )
+                    .child(
+                        div()
+                            .part(|| "settings-updates-switch".into())
+                            .track_focus(&self.updates)
+                            .flex_none()
+                            .child(switch(
+                                "look-for-versions",
+                                text(cx, Text::LookForVersions),
+                                updates::allowed(cx),
+                                3,
+                                cx,
+                                |allowed, window, cx| {
+                                    choose_looking(cx, allowed);
+                                    window.refresh();
+                                },
+                            )),
+                    ),
+            )
+            .children(self.previous_version(cx))
+    }
+
+    /// The version from before the last update and the button that brings it back, when there is one.
+    fn previous_version(&self, cx: &Context<Self>) -> Option<impl IntoElement + use<>> {
+        let before = updates::before(cx)?.to_string();
+        Some(
+            div()
+                .part(|| "settings-previous-version".into())
+                .flex()
+                .items_center()
+                .justify_between()
+                .styled_by(&sheet::card(cx).row)
+                .child(
+                    div()
+                        .min_w_0()
+                        .child(
+                            shown(text(cx, Text::PreviousVersion))
+                                .text_size(px(theme::text_large(cx)))
+                                .font_weight(FontWeight::MEDIUM),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(theme::text_small(cx)))
+                                .text_color(theme::palette(cx).text_secondary)
+                                .child(before),
+                        ),
+                )
+                .child(
+                    button("go-back", text(cx, Text::GoBack), &self.go_back, cx)
+                        .on_click(|_, window, cx| window.dispatch_action(Box::new(GoBack), cx)),
+                ),
+        )
+    }
+
     fn tabs_card(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         card(Text::ProjectTabs, cx)
             .part(|| "settings-tabs-card".into())
@@ -583,7 +674,8 @@ impl SettingsPage {
             .child(match self.open {
                 Section::General => column
                     .child(self.language_card(cx))
-                    .child(self.folder_card(cx)),
+                    .child(self.folder_card(cx))
+                    .child(self.updates_card(cx)),
                 Section::Appearance => column
                     .child(self.scheme_card(cx))
                     .child(self.themes_card(window, cx))
@@ -866,10 +958,14 @@ impl Render for SettingsPage {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
+    use cronus_delivery::installation::Origin;
     use gpui::{
         Bounds, KeyUpEvent, Keystroke, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent,
         TestAppContext, VisualTestContext, point, px, size,
     };
+    use semver::Version;
 
     use crate::appearance::{self, ColorScheme, Theme, Variant};
     use crate::commands::{self, Run, SETTINGS_OPEN};
@@ -880,6 +976,8 @@ mod tests {
     use crate::shell::Shell;
     use crate::style;
     use crate::theme;
+    use crate::updates::tests::Answer;
+    use crate::updates::{self, Settled, Trouble};
 
     fn settings(cx: &mut TestAppContext) -> &mut VisualTestContext {
         cx.update(|cx| {
@@ -980,6 +1078,123 @@ mod tests {
 
         let first = window.debug_bounds("language-System").unwrap();
         assert!(first.top() > field.bottom(), "{first:?} {field:?}");
+    }
+
+    #[gpui::test]
+    fn the_switch_of_the_updates_is_turned_by_pointer_and_by_keys(cx: &mut TestAppContext) {
+        let window = settings(cx);
+        let allowed =
+            |window: &mut VisualTestContext| window.update(|_, cx| crate::updates::allowed(cx));
+        assert!(!allowed(window));
+
+        // The way back, the search, every section, the language, the folder and then the switch.
+        let tabs = 2 + sections().count() + 3;
+        press_enter(window, &format!("{}enter", "tab ".repeat(tabs)));
+        assert!(allowed(window));
+
+        // The sign gives it back, and the keyboard goes on from the switch.
+        click(window, "reset-updates");
+        assert!(!allowed(window));
+        press_enter(window, "enter");
+        assert!(allowed(window));
+
+        click(window, "settings-updates-switch");
+        assert!(!allowed(window));
+        click(window, "settings-updates-switch");
+        assert!(allowed(window));
+
+        // The keyboard goes on from where the pointer was, and back to it.
+        press_enter(window, "tab shift-tab enter");
+        assert!(!allowed(window));
+    }
+
+    #[gpui::test]
+    fn the_switch_of_the_updates_stays_in_its_card_in_the_narrowest_window(
+        cx: &mut TestAppContext,
+    ) {
+        let window = settings(cx);
+        for language in ["language-Russian", "language-English"] {
+            window.simulate_resize(size(px(1280.0), px(1000.0)));
+            choose(window, language);
+            window.simulate_resize(size(px(640.0), px(400.0)));
+            let card = window.debug_bounds("settings-updates-card").unwrap();
+            let switch = window.debug_bounds("settings-updates-switch").unwrap();
+            assert!(switch.left() > card.left() && switch.right() < card.right());
+            assert!(switch.top() > card.top() && switch.bottom() < card.bottom());
+            assert!(switch.size.width >= px(20.0), "{switch:?}");
+        }
+    }
+
+    /// The settings of a copy there is a way back from, and what it asks to go back.
+    fn with_a_way_back(cx: &mut TestAppContext) -> (Arc<Answer>, &mut VisualTestContext) {
+        let answer = Arc::new(Answer::none());
+        let source = Arc::clone(&answer);
+        cx.update(|cx| {
+            updates::start(cx, source);
+            let settled = Settled {
+                failed: None,
+                before: Some(Version::new(0, 1, 0)),
+            };
+            updates::learn(cx, Origin::Installer, settled);
+        });
+        (answer, settings(cx))
+    }
+
+    #[gpui::test]
+    fn without_a_version_from_before_there_is_no_way_back(cx: &mut TestAppContext) {
+        let window = settings(cx);
+        assert!(shown(window, "settings-updates-card"));
+        assert!(!shown(window, "settings-previous-version") && !shown(window, "go-back"));
+    }
+
+    #[gpui::test]
+    fn the_version_from_before_comes_back_by_pointer_and_by_keys(cx: &mut TestAppContext) {
+        for by_keys in [false, true] {
+            let (answer, window) = with_a_way_back(cx);
+            assert!(answer.handed.lock().unwrap().is_empty());
+            if by_keys {
+                // Next to the switch.
+                let tabs = 2 + sections().count() + 4;
+                press_enter(window, &format!("{}enter", "tab ".repeat(tabs)));
+            } else {
+                click(window, "go-back");
+            }
+
+            // What goes on is told where the version stands.
+            assert!(shown(window, "status:The installer is starting..."));
+            assert_eq!(*answer.handed.lock().unwrap(), [Version::new(0, 1, 0)]);
+            assert!(answer.fetched.lock().unwrap().is_empty());
+        }
+    }
+
+    #[gpui::test]
+    fn a_way_back_that_did_not_begin_changes_nothing(cx: &mut TestAppContext) {
+        let (answer, window) = with_a_way_back(cx);
+        *answer.handing.lock().unwrap() = Some(Trouble::NotInstalled("declined".into()));
+        click(window, "go-back");
+        assert!(shown(
+            window,
+            "status:The installer did not start. Nothing was changed"
+        ));
+
+        window.simulate_keystrokes("escape");
+        click(window, "go-back");
+        assert_eq!(answer.handed.lock().unwrap().len(), 2);
+    }
+
+    #[gpui::test]
+    fn the_way_back_stays_in_its_card_in_the_narrowest_window(cx: &mut TestAppContext) {
+        let (_, window) = with_a_way_back(cx);
+        for language in ["language-Russian", "language-English"] {
+            window.simulate_resize(size(px(1280.0), px(1000.0)));
+            choose(window, language);
+            window.simulate_resize(size(px(640.0), px(400.0)));
+            let card = window.debug_bounds("settings-updates-card").unwrap();
+            let switch = window.debug_bounds("settings-updates-switch").unwrap();
+            let button = window.debug_bounds("go-back").unwrap();
+            assert!(button.left() > card.left() && button.bottom() < card.bottom());
+            assert!(button.top() > switch.bottom() && button.right() == switch.right());
+        }
     }
 
     #[gpui::test]

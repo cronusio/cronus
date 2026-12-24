@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use std::{error, fmt, fs, io};
 
 use cronus_core::kept_file::{self, Stamp, Unreadable};
+use cronus_core::places;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -96,9 +97,9 @@ pub struct Queue {
 }
 
 impl Queue {
-    /// The queue of this device, or nothing when the system names no place for application data.
+    /// The queue of this device, or nothing when the folder of the person cannot be used.
     pub fn of_device() -> Option<Self> {
-        kept_file::place("comments.json").map(Self::at)
+        places::ready().map(|places| Self::at(places.comments()))
     }
 
     pub fn at(file: PathBuf) -> Self {

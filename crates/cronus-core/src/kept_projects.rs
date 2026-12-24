@@ -1,7 +1,7 @@
 //! The open projects kept on the device: which folders, in which order, and which workspace was
 //! shown. Nothing here knows how they are shown.
 //!
-//! One JSON file of its own beside the kept choices. A path is stored as text; one that is not valid
+//! One JSON file of its own, which stays on the device. A path is stored as text; one that is not valid
 //! Unicode is stored as the numbers it is made of, so that reading it gives back the same path.
 
 use std::io;
@@ -27,11 +27,6 @@ pub struct Kept {
     /// The name each project was given for its tab, by its folder. Projects that are closed keep
     /// theirs, for when they are opened again.
     pub titles: Vec<(PathBuf, String)>,
-}
-
-/// Where the file lives, or nothing when the system names no place for application data.
-pub fn default_path() -> Option<PathBuf> {
-    kept_file::place("projects.json")
 }
 
 /// Reads what is kept. A file that is missing gives nothing, and one that cannot be read or has
