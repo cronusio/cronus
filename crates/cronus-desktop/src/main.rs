@@ -24,6 +24,8 @@ mod palette;
 mod palettes;
 mod part;
 mod player;
+#[cfg(windows)]
+mod presentation;
 mod project_dialog;
 mod project_pictures;
 mod project_settings;
@@ -62,6 +64,8 @@ use std::rc::Rc;
 use gpui::App;
 
 fn main() -> ExitCode {
+    #[cfg(windows)]
+    presentation::draw_into_the_window();
     logging::init();
 
     let failed = Rc::new(Cell::new(false));
