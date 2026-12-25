@@ -149,6 +149,23 @@ impl SidePanel {
     }
 }
 
+/// The height of a line of the head of the panel of a project, as a part of the size of its letters.
+pub(crate) const HEAD_LINE: f32 = 1.25;
+
+/// How high the head of the panel of a project is, its line included: its picture, or its two lines
+/// of words where those are higher, with the room around them. The head of a view takes the same.
+pub(crate) fn head_height(cx: &App) -> f32 {
+    let parts = sheet::panel(cx);
+    let picture = parts.picture.height.unwrap_or(theme::PROJECT_PICTURE);
+    let note = parts.note.text_size.unwrap_or(theme::PROJECT_NOTE);
+    let words = ((theme::text_body(cx) + note) * HEAD_LINE).ceil();
+    let around = parts.identity.padding;
+    picture.max(words)
+        + around.top.unwrap_or_default()
+        + around.bottom.unwrap_or_default()
+        + theme::LINE_THICKNESS
+}
+
 /// The shape of an entry of a side panel: the way back, a section, a search.
 pub(crate) fn entry(id: impl Into<ElementId>, cx: &App) -> Stateful<Div> {
     div()

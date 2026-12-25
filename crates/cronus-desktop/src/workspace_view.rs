@@ -23,6 +23,7 @@ use crate::sheet::StyledBy as _;
 use crate::side_panel::{self, SidePanel};
 use crate::tab_strip::TabStrip;
 use crate::theme;
+use crate::view_header::view_header;
 use crate::workspace_footer;
 use crate::workspaces::Workspace;
 
@@ -132,33 +133,31 @@ impl WorkspaceView {
         }
     }
 
-    /// The place of the open feature. Only the chat has anything to show yet.
+    /// The place of the open feature, under its head. Only the chat has anything to show yet.
     fn content(&self, window: &Window, cx: &Context<Self>) -> impl IntoElement + use<> {
         let page = sheet::page(window.viewport_size().width, cx);
-        let heading = text(cx, self.open.name());
         let open = self.open;
-
-        div()
-            .flex()
-            .flex_col()
-            .flex_1()
-            .min_w_0()
-            .styled_by(&page.column)
-            .child(
-                div()
-                    .id("feature-heading")
-                    .part(move || format!("heading-{}", open.found_by()))
-                    .role(Role::Heading)
-                    .aria_label(heading)
-                    .text_size(px(theme::text_heading(cx)))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child(shown(heading)),
-            )
-            .child(
+        let header = view_header("feature-heading", open.name(), None, &page.header, cx)
+            .part(move || format!("heading-{}", open.found_by()));
+        let body = div().flex().flex_col().flex_1().min_h_0();
+        let body = if open == Feature::Chat {
+            body.child(self.chat.clone())
+        } else {
+            body.styled_by(&page.column).child(
                 shown(text(cx, Text::NotBuilt))
                     .text_size(px(theme::text_large(cx)))
                     .text_color(theme::palette(cx).text_secondary),
             )
+        };
+
+        div()
+            .part(|| "project-content".into())
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w_0()
+            .child(header)
+            .child(body)
     }
 
     /// What the workspace is: its picture, its name and a line about it, over a line.
@@ -183,6 +182,7 @@ impl WorkspaceView {
             .flex_none()
             .items_center()
             .styled_by(&panel.identity)
+            .h(px(side_panel::head_height(cx)))
             .border_b(px(theme::LINE_THICKNESS))
             .border_color(palette.line)
             .child(picture)
@@ -193,7 +193,7 @@ impl WorkspaceView {
                     .flex_1()
                     .min_w_0()
                     // The two lines are as high as the picture.
-                    .line_height(relative(1.25))
+                    .line_height(relative(side_panel::HEAD_LINE))
                     .child(fitting(name).font_weight(FontWeight::SEMIBOLD))
                     .child(note),
             )
@@ -340,16 +340,7 @@ impl Render for WorkspaceView {
         let content = if workspaces.settings_open(shown) {
             self.settings.clone().into_any_element()
         } else {
-            div()
-                .part(|| "project-content".into())
-                .flex()
-                .flex_1()
-                .min_w_0()
-                .child(match self.open {
-                    Feature::Chat => self.chat.clone().into_any_element(),
-                    _ => self.content(window, cx).into_any_element(),
-                })
-                .into_any_element()
+            self.content(window, cx).into_any_element()
         };
         div()
             .part(|| "workspace".into())
@@ -502,6 +493,76 @@ mod tests {
                 assert_eq!(head.size.height, tall, "{place:?} {width}");
             }
         }
+    }
+
+    #[gpui::test]
+    fn every_view_has_a_head_as_high_as_that_of_the_panel_and_level_with_it(
+        cx: &mut TestAppContext,
+    ) {
+        let window = window(cx);
+        add(window, &["c:/work/cronus"]);
+        let level = |window: &mut VisualTestContext, head: &'static str, case: &str| {
+            let identity = bounds(window, "project-identity");
+            let head = bounds(window, head);
+            assert_eq!(head.top(), identity.top(), "{case}");
+            assert_eq!(head.size.height, identity.size.height, "{case}");
+        };
+
+        for (width, height) in [(640.0, 400.0), (1280.0, 800.0)] {
+            window.simulate_resize(size(px(width), px(height)));
+            window.run_until_parked();
+            for feature in Feature::ALL {
+                let case = format!("{} {width}", feature.found_by());
+                click(window, feature.found_by());
+                let head = format!("heading-{}", feature.found_by()).leak();
+                level(window, head, &case);
+                // It lies over the whole place for content.
+                let content = bounds(window, "project-content");
+                assert_eq!(
+                    bounds(window, head).size.width,
+                    content.size.width,
+                    "{case}"
+                );
+            }
+        }
+        // What the chat shows stays under its head and inside its place.
+        click(window, "feature-Chat");
+        let (head, content) = (
+            bounds(window, "heading-feature-Chat"),
+            bounds(window, "project-content"),
+        );
+        assert!(bounds(window, "chat").top() >= head.bottom());
+        assert!(bounds(window, "chat").bottom() <= content.bottom());
+
+        click(window, "project-settings");
+        level(window, "project-settings-heading", "project settings");
+        window.dispatch_action(Run::new(SETTINGS_OPEN.name));
+        let identity_height = window.update(|_, cx| crate::side_panel::head_height(cx));
+        let head = bounds(window, "settings-heading");
+        assert_eq!(head.size.height, px(identity_height));
+    }
+
+    #[gpui::test]
+    fn the_two_heads_grow_together_with_a_large_text(cx: &mut TestAppContext) {
+        let folder = std::env::temp_dir().join(format!("cronus-head-{}", std::process::id()));
+        let file = folder.join("interface.ron");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(&file, "(text: (size: 24))").unwrap();
+        cx.update(|cx| interface::start(cx, Some(file)));
+        let window = window(cx);
+        let plain = units(look(window).picture.height);
+
+        let (identity, head) = (
+            bounds(window, "project-identity"),
+            bounds(window, "heading-feature-Dashboard"),
+        );
+
+        // The words are higher than the picture now, and both heads follow them.
+        let padding = look(window).identity.padding;
+        let around = units(padding.top) + units(padding.bottom) + px(theme::LINE_THICKNESS);
+        assert!(identity.size.height > plain + around);
+        assert_eq!(head.size.height, identity.size.height);
+        let _ = std::fs::remove_dir_all(&folder);
     }
 
     #[gpui::test]

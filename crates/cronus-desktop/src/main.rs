@@ -49,6 +49,7 @@ mod theme;
 mod title_strip;
 mod updates;
 mod version_panel;
+mod view_header;
 mod window_place;
 mod workspace_footer;
 mod workspace_view;

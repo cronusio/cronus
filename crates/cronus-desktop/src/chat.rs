@@ -128,7 +128,7 @@ impl Chat {
             .child(
                 div()
                     .id("chat-begin")
-                    .part(|| "heading-feature-Chat".into())
+                    .part(|| "chat-begin".into())
                     .role(Role::Heading)
                     .aria_label(heading)
                     .text_center()
@@ -381,7 +381,7 @@ mod tests {
     fn what_is_typed_is_said_by_enter_and_stands_over_the_field(cx: &mut TestAppContext) {
         let window = window(cx);
         // The field is ready to be typed in once the chat was opened by the pointer.
-        assert!(shown(window, "heading-feature-Chat"));
+        assert!(shown(window, "chat-begin"));
         assert!(shown(
             window,
             "text:No assistant is connected yet: messages stay in this window until it is closed."
@@ -390,7 +390,7 @@ mod tests {
         window.simulate_input("  first ");
         window.simulate_keystrokes("enter");
         window.run_until_parked();
-        assert!(shown(window, "text:first") && !shown(window, "heading-feature-Chat"));
+        assert!(shown(window, "text:first") && !shown(window, "chat-begin"));
 
         window.simulate_input("second");
         click(window, "chat-send");
@@ -416,7 +416,7 @@ mod tests {
         window.simulate_input("   ");
         window.simulate_keystrokes("enter");
         click(window, "chat-send");
-        assert!(shown(window, "heading-feature-Chat") && !shown(window, "chat-message-0"));
+        assert!(shown(window, "chat-begin") && !shown(window, "chat-message-0"));
     }
 
     #[gpui::test]

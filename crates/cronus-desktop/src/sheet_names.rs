@@ -68,7 +68,7 @@ pub(crate) const NAMES: Names = Names {
         "status_bar.mark",
         "status_bar.progress",
         "page.column",
-        "page.rule",
+        "page.header",
         "chat.feed",
         "chat.message",
         "chat.composer",

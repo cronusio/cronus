@@ -354,8 +354,8 @@ pub(crate) fn status_bar(cx: &App) -> StatusBar {
 pub(crate) struct Page {
     /// The column of a page. The chat takes its room at the sides from it.
     pub(crate) column: PartStyle,
-    /// The line under the heading of a page of the settings.
-    pub(crate) rule: PartStyle,
+    /// The head over the column, with the name of the view.
+    pub(crate) header: PartStyle,
 }
 
 /// The parts of a page in a window that is `wide`.
@@ -369,7 +369,7 @@ pub(crate) fn page(wide: Pixels, cx: &App) -> Page {
     let part = |name| sheet.part(name, variants);
     Page {
         column: part("page.column"),
-        rule: part("page.rule"),
+        header: part("page.header"),
     }
 }
 

@@ -4,9 +4,8 @@
 use std::path::{Path, PathBuf};
 
 use gpui::{
-    Context, Div, Entity, FocusHandle, FontWeight, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, Role, StatefulInteractiveElement as _, Styled as _, Window, div,
-    px,
+    Context, Div, Entity, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _,
+    Render, Role, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 
 use crate::buttons::button;
@@ -22,6 +21,7 @@ use crate::sheet::{self, StyledBy as _};
 use crate::side_panel::{self, SidePanel, glyph};
 use crate::tab_strip::TabStrip;
 use crate::theme;
+use crate::view_header::view_header;
 use crate::workspace_view;
 use crate::workspaces::Workspace;
 
@@ -318,11 +318,18 @@ impl ProjectSettings {
         )
     }
 
-    /// The page of the section: the name and the picture of the project; the home workspace has
-    /// neither.
+    /// The page of the section, under its head: the name and the picture of the project; the home
+    /// workspace has neither.
     fn page(&self, window: &Window, cx: &Context<Self>) -> impl IntoElement + use<> {
         let page = sheet::page(window.viewport_size().width, cx);
-        let heading = text(cx, Text::General);
+        let header = view_header(
+            "project-settings-heading",
+            Text::General,
+            None,
+            &page.header,
+            cx,
+        )
+        .part(|| "project-settings-heading".into());
 
         let column = div()
             .part(|| "project-settings-column".into())
@@ -331,16 +338,7 @@ impl ProjectSettings {
             .flex_none()
             .w_full()
             .max_w(px(interface::current(cx).page.max_width))
-            .styled_by(&page.column)
-            .child(
-                div()
-                    .id("project-settings-heading")
-                    .role(Role::Heading)
-                    .aria_label(heading)
-                    .text_size(px(theme::text_heading(cx)))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child(shown(heading)),
-            );
+            .styled_by(&page.column);
         let column = match self.project(cx) {
             Some((folder, name)) => column
                 .children(self.name_card(&folder, cx))
@@ -361,9 +359,20 @@ impl ProjectSettings {
             .items_center()
             .text_size(px(theme::text_body(cx)))
             .child(column);
-        self.page_list
-            .area("project-settings-content-bar", content, theme::LIST_GAP, cx)
+        div()
             .part(|| "project-settings-page".into())
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w_0()
+            .min_h_0()
+            .child(header)
+            .child(self.page_list.area(
+                "project-settings-content-bar",
+                content,
+                theme::LIST_GAP,
+                cx,
+            ))
     }
 }
 

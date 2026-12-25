@@ -34,6 +34,7 @@ use crate::side_panel::{self, SidePanel, glyph};
 use crate::theme::{self, Palette};
 use crate::updates;
 use crate::version_panel::GoBack;
+use crate::view_header::view_header;
 
 actions!(
     cronus,
@@ -42,9 +43,6 @@ actions!(
         CloseSettings
     ]
 );
-
-/// How many blocks of a page stand before its cards: the heading, what it is about and a line.
-const BEFORE_CARDS: usize = 3;
 
 /// What tests find the button of the search by, and what holds the keys on it to the button.
 const SEARCH: &str = "settings-search";
@@ -607,20 +605,24 @@ impl SettingsPage {
             )
     }
 
-    /// The page of the open section: its name, what it is about and what it holds.
+    /// The page of the open section: its head, with its name and what it is about, over what it
+    /// holds.
     fn page(&self, window: &Window, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let palette = theme::palette(cx);
         let page = sheet::page(window.viewport_size().width, cx);
         let gap = page.column.gap.unwrap_or_default();
-        let heading = text(cx, self.open.name());
-        let about = text(
+        let about = match self.open {
+            Section::General => Some(Text::GeneralAbout),
+            Section::Appearance => Some(Text::AppearanceAbout),
+            _ => None,
+        };
+        let header = view_header(
+            "settings-heading",
+            self.open.name(),
+            about,
+            &page.header,
             cx,
-            match self.open {
-                Section::General => Text::GeneralAbout,
-                Section::Appearance => Text::AppearanceAbout,
-                _ => Text::NotBuilt,
-            },
-        );
+        )
+        .part(|| "settings-heading".into());
 
         let scrolled = (Rc::clone(&self.scroll_to), self.page_list.handle.clone());
         let column = div()
@@ -636,7 +638,7 @@ impl SettingsPage {
                 let Some(card) = wanted.get() else {
                     return;
                 };
-                let Some(block) = blocks.get(BEFORE_CARDS + card.position()) else {
+                let Some(block) = blocks.get(card.position()) else {
                     return;
                 };
                 wanted.set(None);
@@ -648,21 +650,12 @@ impl SettingsPage {
                 let view = window.current_view();
                 cx.defer(move |cx| cx.notify(view));
             })
-            .child(
-                div()
-                    .id("settings-heading")
-                    .role(Role::Heading)
-                    .aria_label(heading)
-                    .text_size(px(theme::text_heading(cx)))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child(shown(heading)),
-            )
-            .child(
-                shown(about)
+            // A section that is not built yet says so where its cards would be.
+            .children(about.is_none().then(|| {
+                shown(text(cx, Text::NotBuilt))
                     .text_size(px(theme::text_large(cx)))
-                    .text_color(palette.text_secondary),
-            )
-            .child(div().flex_none().styled_by(&page.rule).bg(palette.line));
+                    .text_color(theme::palette(cx).text_secondary)
+            }));
 
         let content = div()
             .id("settings-content")
@@ -683,8 +676,17 @@ impl SettingsPage {
                     .child(self.panel_card(cx)),
                 _ => column,
             });
-        self.page_list
-            .area("settings-content-bar", content, theme::LIST_GAP, cx)
+        div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w_0()
+            .min_h_0()
+            .child(header)
+            .child(
+                self.page_list
+                    .area("settings-content-bar", content, theme::LIST_GAP, cx),
+            )
     }
 }
 

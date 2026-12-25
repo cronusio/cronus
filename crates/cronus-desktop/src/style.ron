@@ -199,9 +199,9 @@
         // The column of a page: the room at its sides, above and below it, and between its heading
         // and what stands under it.
         column: (padding: [40, 52], gap: "$space_wide"),
-        // The line under the heading of a page of the settings of the application: its thickness
-        // and the room above and below it.
-        rule: (height: "$line_thickness", margin: ["$space_wide", 0]),
+        // The head over the column, with the name of the view: the room at its sides and between
+        // the name and what is said about it. It is as high as the head of the panel of a project.
+        header: (padding: [0, 16], gap: 10),
 
         // What differs in a window narrower than `narrow_window`.
         narrow: (
